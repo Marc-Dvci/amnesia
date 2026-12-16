@@ -4,8 +4,11 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+/** Pays this account inside the pool when set (a private transfer); otherwise a fresh address outside it. */
+const PAY_TO = process.env.PAY_TO;
+
 /** Where the run is saved: the routing report reads it. */
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'results', 'browser', 'live-payment.json');
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'results', 'browser', PAY_TO ? 'live-transfer.json' : 'live-payment.json');
 
 interface Contact {
   how: 'http' | 'websocket';
@@ -71,20 +74,24 @@ test('one private payment on the live page, and every host the browser contacted
   await page.getByRole('button', { name: 'Open the paying end' }).click();
   await until(page, async () => (await page.getByLabel('To', { exact: true }).count()) > 0, 8);
   mark('paying end open, note found');
-  await page.getByRole('button', { name: 'Use a new address' }).click();
+  if (PAY_TO) await page.getByLabel('To', { exact: true }).fill(PAY_TO);
+  else await page.getByRole('button', { name: 'Use a new address' }).click();
   await page.getByRole('button', { name: 'Review' }).click();
   await until(page, () => enabled(page.getByRole('button', { name: 'Pay', exact: true })), 4);
   mark('quote received');
+  if (PAY_TO) await expect(page.locator('.quote')).toContainText('stays inside the pool');
   await page.getByRole('button', { name: 'Pay', exact: true }).click();
   await until(page, async () => (await page.locator('.payments li').count()) > 0 && !(await page.locator('.status').innerText()).trim(), 5);
   mark('recipient paid');
 
+  const quoteKind = PAY_TO ? 'pool' : 'address';
   const verdict = (await page.locator('.network .verdict').first().innerText()).trim();
   const payments = await page.locator('.payments li').allInnerTexts();
   const result = {
     url: baseURL,
     at: new Date(startedAt).toISOString(),
     seconds: Math.round((Date.now() - startedAt) / 1000),
+    paid: quoteKind,
     steps,
     verdict,
     payments,
