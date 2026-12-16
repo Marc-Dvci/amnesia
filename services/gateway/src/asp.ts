@@ -43,6 +43,8 @@ export interface AspOptions {
   postmanKey: Hex;
   approvalDelaySec: number;
   now?: () => number;
+  /** Publishes a root on chain and resolves once it is mined. Defaults to `updateASPRoot` from the postman key. */
+  publishRoot?: (root: bigint) => Promise<void>;
 }
 
 const hexToBytes = (hex: Hex): Uint8Array => Uint8Array.from(Buffer.from(hex.slice(2), 'hex'));
@@ -160,6 +162,12 @@ export class AspService {
     if (due.length === 0) return;
     const count = this.approvedCount + due.length;
     const root = await this.rootOf(this.labels.slice(0, count).map((l) => l.leaf));
+    await (this.options.publishRoot ?? ((r: bigint) => this.publishOnChain(r)))(root);
+    this.approvedCount = count;
+    this.publishedRoot = root;
+  }
+
+  private async publishOnChain(root: bigint): Promise<void> {
     const hash = await this.wallet.writeContract({
       address: this.options.deployment.aspRegistryAddress,
       abi: ASP_REGISTRY_ABI,
@@ -170,8 +178,6 @@ export class AspService {
     });
     const receipt = await this.reader.waitForTransactionReceipt({ hash });
     if (receipt.status !== 'success') throw new Error(`updateASPRoot reverted in ${hash}`);
-    this.approvedCount = count;
-    this.publishedRoot = root;
   }
 
   /** `/association-set/root` */

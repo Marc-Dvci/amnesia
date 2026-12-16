@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+
+import { createApp } from '../src/app.js';
+import type { AspService } from '../src/asp.js';
+import type { GatewayConfig } from '../src/config.js';
+import { ChainIndexer } from '../src/indexer.js';
+import type { NymExits } from '../src/nym-exits.js';
+import { ProviderLog } from '../src/provider-log.js';
+import { DEPLOYMENT, FakeUpstream } from './fixtures.js';
+
+const config: GatewayConfig = {
+  port: 0,
+  upstreamRpc: 'fake://upstream',
+  deployment: DEPLOYMENT,
+  postmanKey: `0x${'01'.repeat(32)}`,
+  aspPrivateKey: `0x${'02'.repeat(32)}`,
+  faucetDripWei: 1n,
+  faucetDailyLimit: 1,
+  approvalDelaySec: 1,
+  relayerUpstream: 'http://relayer.test',
+  logSecret: 'secret',
+  publicRetentionMs: 3_600_000,
+  logsChunk: 1000n,
+};
+
+const EXIT_IP = '193.70.87.192';
+const HOME_IP = '203.0.113.7';
+
+function build() {
+  const upstream = new FakeUpstream(120n, []);
+  const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
+  const asp = {
+    tick: () => Promise.resolve(),
+    stats: () => ({ labels: 0, approved: 0, publishedRoot: '0', undecryptable: 0 }),
+    rootResponse: () => ({ root: '0' }),
+    leavesResponse: () => ({ leaves: [] }),
+    statusOf: () => ({ status: 'unknown' }),
+    publicKeyResponse: () => ({ publicKey: '0x00' }),
+    labelOfDeposit: () => undefined,
+    publicKey: '0x00',
+  } as unknown as AspService;
+  const exits = { has: (ip: string) => ip === EXIT_IP, size: 1 } as unknown as NymExits;
+  const log = new ProviderLog({ secret: 'secret', retentionMs: 3_600_000, isMixnetExit: (ip) => exits.has(ip) });
+  const relayed: { url: string; body?: string }[] = [];
+  const fetchFn = ((url: string, init?: RequestInit) => {
+    relayed.push({ url, body: init?.body as string | undefined });
+    return Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } }));
+  }) as typeof fetch;
+  const app = createApp({ config, upstream: upstream.asUpstream(), indexer, asp, log, exits, fetchFn });
+  return { app, log, upstream, relayed };
+}
+
+const rpc = (body: unknown, ip = HOME_IP): RequestInit => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
+  body: JSON.stringify(body),
+});
+
+describe('gateway routes', () => {
+  it('forwards an allowed JSON-RPC call and logs who sent it', async () => {
+    const { app, log, upstream } = build();
+    const response = await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }));
+    expect(response.status).toBe(200);
+    expect(upstream.calls).toHaveLength(1);
+    expect(log.raw()[0]).toMatchObject({ provider: 'rpc', source: HOME_IP, methods: ['eth_chainId'] });
+  });
+
+  it('refuses a method it does not serve with a JSON-RPC error, without contacting the upstream', async () => {
+    const { app, upstream } = build();
+    const response = await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 7, method: 'debug_traceTransaction', params: [] }));
+    const body = (await response.json()) as { id: number; error: { code: number } };
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({ id: 7, error: { code: -32601 } });
+    expect(upstream.calls).toHaveLength(0);
+  });
+
+  it('hides the ASP admin API', async () => {
+    const { app } = build();
+    expect((await app.request('/asp/admin/approve-label', { method: 'POST' })).status).toBe(404);
+  });
+
+  it('logs the label a status request names', async () => {
+    const { app, log } = build();
+    await app.request('/asp/labels/255/status', { headers: { 'x-forwarded-for': HOME_IP } });
+    expect(log.raw()[0]).toMatchObject({ provider: 'asp', action: 'label-status', label: '0xff' });
+  });
+
+  it('proxies the relayer and logs the recipient of a relay request', async () => {
+    const { app, log, relayed } = build();
+    const recipient = '0x00000000000000000000000000000000000f4e51';
+    await app.request('/relayer/v1/relay/evm/97/withdrawal', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': EXIT_IP },
+      body: JSON.stringify({ withdrawal: { recipient } }),
+    });
+    expect(relayed[0]?.url).toBe('http://relayer.test/v1/relay/evm/97/withdrawal');
+    expect(log.raw()[0]).toMatchObject({ provider: 'relayer', action: 'relay-submit', recipient, source: EXIT_IP });
+  });
+
+  it('echoes the source address and whether it is a Nym exit', async () => {
+    const { app } = build();
+    const viaExit = (await (await app.request('/echo', { headers: { 'x-forwarded-for': EXIT_IP } })).json()) as { ip: string; viaMixnet: boolean };
+    const direct = (await (await app.request('/echo', { headers: { 'x-forwarded-for': HOME_IP } })).json()) as { ip: string; viaMixnet: boolean };
+    expect(viaExit).toMatchObject({ ip: EXIT_IP, viaMixnet: true });
+    expect(direct).toMatchObject({ ip: HOME_IP, viaMixnet: false });
+  });
+
+  it('shows provider events with tagged sources, never the address', async () => {
+    const { app } = build();
+    await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }));
+    const body = await (await app.request('/provider/events')).text();
+    expect(body).not.toContain(HOME_IP);
+    expect(body).toMatch(/src-[0-9a-f]{8}/);
+  });
+
+  it('uses the first X-Forwarded-For hop as the source', async () => {
+    const { app, log } = build();
+    await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }, `${HOME_IP}, 10.0.0.1`));
+    expect(log.raw()[0]?.source).toBe(HOME_IP);
+  });
+});
+
+describe('ProviderLog', () => {
+  it('gives one source one tag, and two sources two tags', () => {
+    const log = new ProviderLog({ secret: 's', retentionMs: 1000, isMixnetExit: () => false });
+    expect(log.tag('a')).toBe(log.tag('a'));
+    expect(log.tag('a')).not.toBe(log.tag('b'));
+  });
+
+  it('changes every tag when the secret changes', () => {
+    const one = new ProviderLog({ secret: 's1', retentionMs: 1000, isMixnetExit: () => false });
+    const two = new ProviderLog({ secret: 's2', retentionMs: 1000, isMixnetExit: () => false });
+    expect(one.tag('a')).not.toBe(two.tag('a'));
+  });
+
+  it('drops events older than the retention window', () => {
+    let now = 0;
+    const log = new ProviderLog({ secret: 's', retentionMs: 1000, isMixnetExit: () => false, now: () => now });
+    log.add({ t: 0, provider: 'rpc', source: 'a', action: 'read', path: '/rpc', status: 200, ms: 1 });
+    now = 5_000;
+    log.add({ t: 5_000, provider: 'rpc', source: 'b', action: 'read', path: '/rpc', status: 200, ms: 1 });
+    expect(log.raw().map((e) => e.source)).toEqual(['b']);
+  });
+});

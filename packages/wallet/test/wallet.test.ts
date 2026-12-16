@@ -1,0 +1,71 @@
+import { x25519 } from '@noble/curves/ed25519.js';
+import { describe, expect, it } from 'vitest';
+
+import { chainFor, createAccountKeys, parseAccountKeys, parseDeployment, viewingPublicKeyOf } from '../src/index.js';
+
+const seeded = (): ((n: number) => Uint8Array) => {
+  let i = 1;
+  return (n) => Uint8Array.from({ length: n }, () => (i++ * 37) % 251);
+};
+
+const deployment = {
+  network: 'bsc-testnet',
+  chainId: 97,
+  accessRouterAddress: '0x568752fA8a8f55F81130a44f9A9c50636c4322Dd',
+  keystoreAddress: '0xd59943fc96eE7a16Bf9C24292eAB111ce8D4a8A5',
+  aspRegistryAddress: '0x9370F4837ac8fc7847A358fc16FaaD827D4e2290',
+  poolAddress: '0x9710c976e29F1A1b31Fd3029519Ce4804842B4d9',
+  entrypointAddress: '0x2829ad1C830Ab490B18eED9AaB7F46d8519B0ABe',
+  privacyPoolRelayAddress: '0xFcAF2D5562398d4C1a27CD57De608342dDd1a011',
+  deploymentBlock: 148800000,
+};
+
+describe('account keys', () => {
+  it('derives a viewing public key that matches x25519', () => {
+    const keys = createAccountKeys(seeded());
+    const expected = `0x${Buffer.from(x25519.getPublicKey(Buffer.from(keys.viewingPrivateKey.slice(2), 'hex'))).toString('hex')}`;
+    expect(keys.viewingPublicKey).toBe(expected);
+    expect(viewingPublicKeyOf(keys.viewingPrivateKey)).toBe(expected);
+  });
+
+  it('gives every key its own random bytes', () => {
+    const keys = createAccountKeys(seeded());
+    const secrets = [keys.walletPrivateKey, keys.privateNullifyingKey, keys.privateRevocableKey, keys.viewingPrivateKey];
+    expect(new Set(secrets).size).toBe(4);
+  });
+
+  it('round-trips through storage', () => {
+    const keys = createAccountKeys(seeded());
+    expect(parseAccountKeys(JSON.parse(JSON.stringify(keys)))).toEqual(keys);
+  });
+
+  it('refuses stored keys whose address does not match the wallet key', () => {
+    const keys = createAccountKeys(seeded());
+    expect(() => parseAccountKeys({ ...keys, address: '0x0000000000000000000000000000000000000001' })).toThrow('does not match');
+  });
+
+  it('refuses a malformed key', () => {
+    const keys = createAccountKeys(seeded());
+    expect(() => parseAccountKeys({ ...keys, privateNullifyingKey: '0x1234' })).toThrow('32-byte');
+  });
+});
+
+describe('deployment', () => {
+  it('accepts a complete record', () => {
+    expect(parseDeployment(deployment)).toEqual(deployment);
+  });
+
+  it.each([
+    ['a bad address', { poolAddress: '0x12' }],
+    ['an unknown network', { network: 'mainnet' }],
+    ['a negative block', { deploymentBlock: -1 }],
+  ])('refuses %s', (_name, patch) => {
+    expect(() => parseDeployment({ ...deployment, ...patch })).toThrow();
+  });
+
+  it('uses BSC testnet chain metadata with the session RPC', () => {
+    const chain = chainFor(parseDeployment(deployment), 'https://gw.example/rpc');
+    expect(chain.id).toBe(97);
+    expect(chain.rpcUrls.default.http).toEqual(['https://gw.example/rpc']);
+  });
+});

@@ -1,0 +1,121 @@
+import { HttpASPDataProvider, type IHTTPClient } from '@0xbow/privacy-pools-v2-sdk';
+import { describe, expect, it } from 'vitest';
+
+import { ChainIndexer } from '../src/indexer.js';
+import { ABIS, DEPLOYMENT, FakeUpstream, NATIVE, rawLog } from './fixtures.js';
+
+const ALICE = '0x00000000000000000000000000000000000a11ce';
+const FRESH = '0x0000000000000000000000000000000000f4e511';
+const TX_DEPOSIT = `0x${'d1'.repeat(32)}` as const;
+const TX_WITHDRAW = `0x${'e2'.repeat(32)}` as const;
+const TX_KEYSTORE = `0x${'c3'.repeat(32)}` as const;
+
+function chain(): FakeUpstream {
+  return new FakeUpstream(130n, [
+    rawLog(ABIS.keystore, 'LeafInserted', { _newLeaf: 11n, _root: 12n, _leafIndex: 0n }, { address: DEPLOYMENT.keystoreAddress, block: 101, tx: TX_KEYSTORE, index: 0 }),
+    rawLog(ABIS.entrypoint, 'Deposited', { _asset: NATIVE, _depositor: ALICE, _value: 10n ** 16n, _fee: 0n }, { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 }),
+    rawLog(ABIS.pool, 'Deposited', { outputCommitment: 777n, asset: NATIVE, depositedValue: 10n ** 16n, caller: DEPLOYMENT.entrypointAddress }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 2 }),
+    rawLog(ABIS.pool, 'LeavesInserted', { _newLeaves: [777n, 778n], _root: 999n, _startIndex: 4n }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 3 }),
+    rawLog(ABIS.pool, 'Note', { hint: `0x${'ab'.repeat(32)}`, data: `0x${'11'.repeat(32)}${'22'.repeat(40)}` }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 4 }),
+    rawLog(ABIS.registry, 'LabelRegistered', { _ciphertext: '0x1234' }, { address: DEPLOYMENT.aspRegistryAddress, block: 102, tx: TX_DEPOSIT, index: 5 }),
+    rawLog(ABIS.pool, 'Transacted', { outputCommitments: [5n], nullifierHashes: [6n], asset: NATIVE, withdrawnValue: 4n * 10n ** 15n, caller: DEPLOYMENT.privacyPoolRelayAddress }, { address: DEPLOYMENT.poolAddress, block: 120, tx: TX_WITHDRAW, index: 0 }),
+    rawLog(ABIS.relay, 'Relayed', { _asset: NATIVE, _recipient: FRESH, _recipientAmount: 4n * 10n ** 15n, _feeRecipient: ALICE, _fee: 10n ** 13n, _gasFunding: 0n }, { address: DEPLOYMENT.privacyPoolRelayAddress, block: 120, tx: TX_WITHDRAW, index: 1 }),
+    rawLog(ABIS.registry, 'ASPRootUpdated', { _root: 4242n, _ipfsCID: '0x01' }, { address: DEPLOYMENT.aspRegistryAddress, block: 125, tx: `0x${'f5'.repeat(32)}`, index: 0 }),
+  ]);
+}
+
+/** The SDK's own ASP client, reading the gateway's responses instead of the network. */
+function sdkClientOver(indexer: ChainIndexer): HttpASPDataProvider {
+  const http: IHTTPClient = {
+    get: <T>(url: string) => {
+      const u = new URL(url);
+      if (u.pathname.endsWith('/public/event-snapshot/payload')) return Promise.resolve(indexer.snapshot() as T);
+      if (u.pathname.endsWith('/public/note-events')) {
+        const since = u.searchParams.get('since');
+        return Promise.resolve(indexer.noteEvents(since ? BigInt(since) : undefined) as T);
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    },
+    post: () => Promise.reject(new Error('unexpected post')),
+    getBinary: () => Promise.reject(new Error('unexpected binary')),
+  };
+  return new HttpASPDataProvider({ aspUrl: 'https://gateway.test/asp', chainId: 97, entrypointAddress: DEPLOYMENT.entrypointAddress, httpClient: http });
+}
+
+describe('ChainIndexer', () => {
+  it('indexes from the deployment block to the head in chunks', async () => {
+    const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT, 7n);
+    await indexer.sync();
+    expect(indexer.indexedThrough).toBe(130n);
+    expect(indexer.deposits).toHaveLength(1);
+    expect(indexer.transacts).toHaveLength(1);
+  });
+
+  it('serves a snapshot the Privacy Pools SDK parses without dropping a row', async () => {
+    const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+    await indexer.sync();
+    const snapshot = await sdkClientOver(indexer).getEventSnapshot();
+    expect(snapshot.deposits).toHaveLength(1);
+    expect(snapshot.transacts).toHaveLength(1);
+    expect(snapshot.leaves).toHaveLength(2);
+    expect(snapshot.keystoreLeaves).toHaveLength(1);
+    expect((snapshot as { drops?: unknown }).drops).toBeUndefined();
+    expect(BigInt(snapshot.snapshotBlockNumber)).toBe(130n);
+  });
+
+  it('names the depositor from the Entrypoint, not the PoolVault caller', async () => {
+    const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+    await indexer.sync();
+    const [row] = indexer.snapshot().deposits as { depositAddress: string }[];
+    expect(row?.depositAddress).toBe(ALICE);
+    expect(indexer.chainDeposits()).toEqual([{ txHash: TX_DEPOSIT, depositor: ALICE, time: 102_000 }]);
+  });
+
+  it('expands a batch of leaves into one row per leaf index', async () => {
+    const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+    await indexer.sync();
+    expect(indexer.leaves.map((l) => [l.leafIndex, l.leaf])).toEqual([
+      [4n, 777n],
+      [5n, 778n],
+    ]);
+  });
+
+  it('serves note events the SDK parses, split into key and payload', async () => {
+    const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+    await indexer.sync();
+    const page = await sdkClientOver(indexer).getNoteEvents('0x0' as never, undefined);
+    const events = (page as { events: { ephemeralPubKey: string; encryptedPayload: string }[] }).events;
+    expect(events).toHaveLength(1);
+    expect(events[0]?.ephemeralPubKey).toBe(`0x${'11'.repeat(32)}`);
+    expect(events[0]?.encryptedPayload).toBe(`0x${'22'.repeat(40)}`);
+  });
+
+  it('reads withdrawal recipients from the relay and the latest published root', async () => {
+    const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+    await indexer.sync();
+    expect(indexer.chainWithdrawals()).toEqual([{ txHash: TX_WITHDRAW, recipient: FRESH, time: 120_000 }]);
+    expect(indexer.latestRoot()).toBe(4242n);
+    expect(indexer.labelRegistrations.map((r) => r.ciphertext)).toEqual(['0x1234']);
+  });
+
+  it('picks up new blocks on the next sync without duplicating old events', async () => {
+    const upstream = chain();
+    const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
+    await indexer.sync();
+    upstream.head = 140n;
+    upstream.logsList.push(
+      rawLog(ABIS.pool, 'Deposited', { outputCommitment: 888n, asset: NATIVE, depositedValue: 1n, caller: DEPLOYMENT.entrypointAddress }, { address: DEPLOYMENT.poolAddress, block: 135, tx: `0x${'a9'.repeat(32)}`, index: 0 }),
+    );
+    await indexer.sync();
+    expect(indexer.deposits.map((d) => d.outputCommitment)).toEqual([777n, 888n]);
+  });
+
+  it('ignores logs from addresses it does not follow', async () => {
+    const upstream = new FakeUpstream(110n, [
+      rawLog(ABIS.pool, 'Deposited', { outputCommitment: 1n, asset: NATIVE, depositedValue: 1n, caller: ALICE }, { address: '0x000000000000000000000000000000000000dEaD', block: 105, tx: TX_DEPOSIT, index: 0 }),
+    ]);
+    const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
+    await indexer.sync();
+    expect(indexer.deposits).toEqual([]);
+  });
+});
