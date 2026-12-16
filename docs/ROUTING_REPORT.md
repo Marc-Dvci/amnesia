@@ -59,7 +59,7 @@ Over 6 Amnesia payments, 668 of 668 service requests left by the mixnet (100 %).
 
 <!-- /generated:flows -->
 
-### The three clearnet exceptions
+### Clearnet exceptions
 
 1. **The page shell** (HTML, scripts, styles and fonts) comes from the page's own origin on Cloudflare
    Pages. A browser has to load the wallet before the wallet can open a tunnel. Every visitor loads the
@@ -69,10 +69,19 @@ Over 6 Amnesia payments, 668 of 668 service requests left by the mixnet (100 %).
    and the SDK checks each one against the SHA-256 it pins. The host never learns which circuit a
    payment uses, or when. Sending 46 MB through the mixnet would add minutes to the first payment and
    hide nothing more.
-3. **The Nym directory** (`validator.nymtech.net`) tells the mixnet client which nodes exist. The
-   client needs that list before it has a mixnet to send through. Nym learns that this address starts a
-   mixnet client. The entry gateway that follows is the mixnet itself: it sees the address and
-   encrypted Sphinx packets, never the destination.
+3. **Nym's own hosts, while a tunnel is set up.** The mixnet client first asks the Nym directory
+   (`validator.nymtech.net`) which nodes exist, then opens a WebSocket to an entry gateway picked from
+   that list. The worker's Content-Security-Policy also lets it reach Nym's fallback hosts
+   (`nym-frontdoor.vercel.app`, `nym-frontdoor.global.ssl.fastly.net`, `rpc.nymtech.net`), and WebSockets
+   to any host, because the entry gateway is chosen from the live directory. The guard narrows this to
+   the setup itself: it allows these hosts only until the tunnel is open, then nothing but the worker's
+   own origin. Nym learns that this address starts a mixnet client; the entry gateway sees the address and
+   encrypted Sphinx packets, never the destination. In the recorded run below, the browser contacted the
+   directory and two entry gateways, and none of the fallback hosts.
+
+On testnet I run both the page and the services, so one operator could see a visitor's own address at
+page load and the Nym exits at payment time. Anyone can serve the page from their own machine
+([Run it](../README.md#run-it)) to keep the two apart.
 
 The RPC, the ASP, the relayer, the faucet and the echo service are never reached on the clearnet.
 
@@ -103,18 +112,21 @@ The same check runs at both ends of every payment in the linkage experiment. The
 
 Six layers stop a request from leaving outside the tunnel, or from linking the two ends inside it.
 
-| Layer                                                                                   | Where                                                                                                                                       | What it stops                                                                                        | Checked by                                                                                                                               |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Page Content-Security-Policy, `connect-src 'self'`                                      | [`apps/web/public/_headers`](../apps/web/public/_headers)                                                                                   | Any request from the page to another origin, including images                                        | [`apps/web/test/headers.test.ts`](../apps/web/test/headers.test.ts), [`apps/web/e2e/page.e2e.ts`](../apps/web/e2e/page.e2e.ts)           |
-| Worker Content-Security-Policy                                                          | same file, `/workers/*`                                                                                                                     | Any request from a worker except its own origin, the Nym directory and WebSockets to Nym gateways    | same                                                                                                                                     |
-| Network guard on `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `sendBeacon` | [`packages/mixnet/src/guard.ts`](../packages/mixnet/src/guard.ts), installed in the page at load and in each worker once its tunnel is open | A script, a dependency or the SDK reaching a service directly                                        | [`packages/mixnet/test/guard.test.ts`](../packages/mixnet/test/guard.test.ts), [`apps/web/e2e/page.e2e.ts`](../apps/web/e2e/page.e2e.ts) |
-| Requests that name the depositor are refused                                            | [`packages/mixnet/src/routed-fetch.ts`](../packages/mixnet/src/routed-fetch.ts) (`neverName`)                                               | The paying end naming the deposit account, whatever the route                                        | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
-| Key reads answered on the device                                                        | [`packages/mixnet/src/sdk.ts`](../packages/mixnet/src/sdk.ts) (`PrivateRpcInteractor`)                                                      | The SDK reading `nullifyingKeys(owner)` and `viewingKeys(owner)` from the RPC before each proof      | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
-| Two ends, two exits                                                                     | [`apps/web/src/lib/wallet.ts`](../apps/web/src/lib/wallet.ts) (`open`)                                                                      | The paying end leaving through the deposit end's exit: the page opens a new tunnel, up to four times | the echo tags in every session                                                                                                           |
+| Layer                                                                                                                         | Where                                                                                                                                                                                                                                                                 | What it stops                                                                                                                                                                                         | Checked by                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Page Content-Security-Policy, `connect-src 'self'`                                                                            | [`apps/web/public/_headers`](../apps/web/public/_headers)                                                                                                                                                                                                             | Any request from the page to another origin, including images                                                                                                                                         | [`apps/web/test/headers.test.ts`](../apps/web/test/headers.test.ts), [`apps/web/e2e/page.e2e.ts`](../apps/web/e2e/page.e2e.ts)           |
+| Worker Content-Security-Policy                                                                                                | same file, `/workers/*`                                                                                                                                                                                                                                               | Any request from a worker except its own origin, four Nym hosts and WebSockets (the entry gateway comes from the live directory, so this layer lets any `wss:` host through and the guard narrows it) | same                                                                                                                                     |
+| Network guard on `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `sendBeacon`, and no WebRTC peer connection at all | [`packages/mixnet/src/guard.ts`](../packages/mixnet/src/guard.ts), installed in the page at load and in each worker from its first line ([`carry.ts`](../apps/web/src/worker/carry.ts)): Nym's hosts only while a tunnel is set up, then the worker's own origin only | A script, a dependency or the SDK reaching a service directly; a peer connection revealing the device's address                                                                                       | [`packages/mixnet/test/guard.test.ts`](../packages/mixnet/test/guard.test.ts), [`apps/web/e2e/page.e2e.ts`](../apps/web/e2e/page.e2e.ts) |
+| Requests that name the depositor are refused                                                                                  | [`packages/mixnet/src/routed-fetch.ts`](../packages/mixnet/src/routed-fetch.ts) (`neverName`)                                                                                                                                                                         | The paying end naming the deposit account, whatever the route                                                                                                                                         | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
+| Key reads answered on the device                                                                                              | [`packages/mixnet/src/sdk.ts`](../packages/mixnet/src/sdk.ts) (`PrivateRpcInteractor`)                                                                                                                                                                                | The SDK reading `nullifyingKeys(owner)` and `viewingKeys(owner)` from the RPC before each proof                                                                                                       | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
+| Two ends, two exits                                                                                                           | [`apps/web/src/lib/wallet.ts`](../apps/web/src/lib/wallet.ts) (`open`)                                                                                                                                                                                                | The paying end leaving through the deposit end's exit: the page opens a new tunnel, and after four tunnels through the same exit it stops and says so                                                 | the echo tags in every session                                                                                                           |
 
-The page also runs the check on demand: **Can anything go around the tunnel?** tries every network API
-against the RPC, the ASP and the relayer, from the page and from inside the worker that holds the
-paying end's tunnel. CI runs the page half on every push, in headless Chromium with axe-core.
+The page also runs the check on demand: **Can anything go around the tunnel?** tries `fetch`,
+`XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, an image load and a WebRTC peer connection
+against the RPC, the ASP and the relayer, from the page and from inside the worker that holds the paying
+end's tunnel. A refusal counts only when it is proven: the guard threw its own error, or the browser
+reported a Content-Security-Policy violation. Any other failure is shown as "failed for another reason",
+never as a refusal. CI runs the page half on every push, in headless Chromium with axe-core.
 
 <!-- generated:bypass -->
 
@@ -146,7 +158,10 @@ fails each one with `csp` before anything is sent.
 ## 4. Latency, plain network against the mixnet
 
 Medians and 90th percentiles over every request of every experiment payment, plain network against
-Amnesia (two Nym tunnels per payment). Failed attempts count in `n` and are left out of the times.
+Amnesia (two Nym tunnels per payment), for every flow measured in both. Failed attempts count in `n` and
+are left out of the times. The echo is the first request through each new tunnel, so its time includes
+the tunnel's first round trip: in the echo comparison above, the first of three readings through Nym took
+3.8 to 7.9 s and the next two 0.4 to 0.8 s.
 
 <!-- generated:latency -->
 
@@ -156,9 +171,12 @@ Amnesia (two Nym tunnels per payment). Failed attempts count in `n` and are left
 | RPC event sync (pool logs)              |             578 |          653 | 192 |              1371 |           3624 | 309 |            2.4x |
 | RPC transaction broadcast               |             200 |          260 |  28 |               962 |           2762 |  24 |            4.8x |
 | ASP association-set leaves              |             140 |          175 |  55 |               880 |           2125 |  23 |            6.3x |
+| ASP encryption key                      |             136 |          158 |   7 |               620 |            768 |   6 |            4.6x |
 | ASP pool event snapshot                 |             633 |          751 |  41 |              2407 |           5783 |  11 |            3.8x |
+| ASP note events                         |             835 |         1526 |  41 |              3375 |           5306 |  11 |            4.0x |
 | Relayer fee quote                       |             228 |          485 |   7 |               798 |           1804 |   6 |            3.5x |
 | Relayer submission                      |            1667 |         2962 |   7 |              2446 |           6913 |   6 |            1.5x |
+| Test-money faucet                       |             644 |         1346 |   7 |              1529 |           8466 |   6 |            2.4x |
 | Echo service (measurement only)         |             153 |          227 |  14 |              6809 |           9497 |  12 |           44.5x |
 
 A whole payment, from the faucet to the recipient paid, includes the 30-second approval delay of the ASP and the proofs:

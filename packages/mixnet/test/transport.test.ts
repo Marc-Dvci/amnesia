@@ -79,6 +79,16 @@ describe('createRoutedFetch', () => {
     ]);
   });
 
+  it('classifies a Request object by its own body, and never repeats it when it is a broadcast', async () => {
+    const recorder = new FlowRecorder(clock().now);
+    const { transport, calls } = flaky(1);
+    const routed = createRoutedFetch({ transport, recorder, endpoints, side: 'withdraw', retries: 3 });
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_sendRawTransaction', params: ['0x00'] });
+    await expect(routed(new Request('https://gw.example/rpc', { method: 'POST', body }))).rejects.toThrow('operation timed out');
+    expect(calls()).toBe(1);
+    expect(recorder.all()[0]).toMatchObject({ kind: 'rpc.broadcast', method: 'POST', bytesOut: body.length });
+  });
+
   it('gives up once the retries are spent', async () => {
     const recorder = new FlowRecorder(clock().now);
     const { transport, calls } = flaky(5);
@@ -205,16 +215,35 @@ describe('MixnetHttpClient', () => {
     expect(calls).toBe(3);
   });
 
+  it('never sends a POST twice: a relay that timed out may have arrived', async () => {
+    let calls = 0;
+    const client = new MixnetHttpClient({
+      retryAttempts: 2,
+      retryDelayMs: 0,
+      fetch: (() => {
+        calls += 1;
+        return Promise.reject(new Error('operation timed out'));
+      }) as FetchFn,
+    });
+    await expect(client.post('https://x/relayer/v1/relay/evm/97/withdrawal', {})).rejects.toBeInstanceOf(HTTPRequestFailed);
+    expect(calls).toBe(1);
+  });
+
   it('returns bytes for binary downloads', async () => {
     const client = new MixnetHttpClient({ fetch: (async () => new Response(new Uint8Array([1, 2, 3]))) as FetchFn });
     expect(Array.from(await client.getBinary('https://x/z'))).toEqual([1, 2, 3]);
   });
 
-  it('gives up on a request that exceeds its timeout', async () => {
+  it('gives up on a request that exceeds its timeout, and aborts it', async () => {
+    let signal: AbortSignal | undefined;
     const client = new MixnetHttpClient({
       retryAttempts: 0,
-      fetch: (() => new Promise<Response>(() => undefined)) as FetchFn,
+      fetch: ((_url, init) => {
+        signal = init?.signal ?? undefined;
+        return new Promise<Response>(() => undefined);
+      }) as FetchFn,
     });
     await expect(client.get('https://x/y', { timeout: 20 })).rejects.toThrow('timed out');
+    expect(signal?.aborted).toBe(true);
   });
 });

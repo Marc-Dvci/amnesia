@@ -2,7 +2,7 @@
   "name": "amnesia",
   "version": "0.1.0",
   "private": true,
-  "description": "A Privacy Pools wallet for BNB Chain that sends every request through the Nym mixnet.",
+  "description": "A Privacy Pools v2 wallet for BNB Chain that sends every request to the RPC, the ASP and the relayer through the Nym mixnet.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.27.0",

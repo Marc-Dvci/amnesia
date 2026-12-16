@@ -70,6 +70,16 @@ describe('a routed fetch with accounts it must never name', () => {
     expect(recorder.all()[0]).toMatchObject({ route: 'blocked', ok: false });
   });
 
+  it('refuses a Request object whose own body names the depositor', async () => {
+    const { sent, fetch } = build();
+    const request = new Request('https://gw.example/rpc', {
+      method: 'POST',
+      body: JSON.stringify({ method: 'eth_call', params: [{ to: KEYSTORE, data: calldata }] }),
+    });
+    await expect(fetch(request)).rejects.toBeInstanceOf(NamedAccountError);
+    expect(sent).toEqual([]);
+  });
+
   it('lets every other request through', async () => {
     const { sent, fetch } = build();
     await fetch('https://gw.example/rpc', post({ method: 'eth_call', params: [{ to: KEYSTORE, data: `0x${SHOP.slice(2)}` }] }));

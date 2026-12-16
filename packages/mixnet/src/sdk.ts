@@ -9,16 +9,22 @@ export interface MixnetHttpClientOptions {
   fetch: FetchFn;
   /** Default timeout per request. Mixnet round trips take about a second, so the default is generous. */
   timeoutMs?: number;
-  /** Retries after a transport failure. HTTP error statuses are not retried. */
+  /**
+   * Retries of a GET after a transport failure. A POST (a relayer quote or a relay) is never sent twice: the
+   * first copy may have arrived. HTTP error statuses are not retried.
+   */
   retryAttempts?: number;
   retryDelayMs?: number;
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, ms: number, controller?: AbortController): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`request timed out after ${ms} ms`)), ms);
+    const timer = setTimeout(() => {
+      controller?.abort();
+      reject(new Error(`request timed out after ${ms} ms`));
+    }, ms);
     promise.then(
       (value) => {
         clearTimeout(timer);
@@ -37,7 +43,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
  *
  * Plugged in with `PoolSessionBuilder.withHttpClient`, it carries every ASP, relayer and proof-artifact
  * request. It keeps the SDK's own semantics: JSON in and out, `HTTPResponseError` for an error status,
- * `HTTPRequestFailed` after the last failed attempt.
+ * `HTTPRequestFailed` after the last failed attempt. A request that times out is aborted.
  */
 export class MixnetHttpClient implements IHTTPClient {
   private readonly fetchFn: FetchFn;
@@ -71,9 +77,11 @@ export class MixnetHttpClient implements IHTTPClient {
     const timeoutMs = options?.timeout ?? this.timeoutMs;
     const headers = { 'Content-Type': 'application/json', ...options?.headers };
     let lastError: Error | undefined;
-    for (let attempt = 0; attempt <= this.retryAttempts; attempt++) {
+    const retries = init.method === 'GET' ? this.retryAttempts : 0;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const controller = new AbortController();
       try {
-        const response = await withTimeout(this.fetchFn(url, { ...init, headers }), timeoutMs);
+        const response = await withTimeout(this.fetchFn(url, { ...init, headers, signal: controller.signal }), timeoutMs, controller);
         if (!response.ok) {
           const errorBody = await response.text().catch(() => undefined);
           throw new HTTPResponseError(response.status, response.statusText, errorBody);
@@ -83,7 +91,7 @@ export class MixnetHttpClient implements IHTTPClient {
       } catch (error) {
         if (error instanceof HTTPResponseError) throw error;
         lastError = error instanceof Error ? error : new Error(String(error));
-        if (attempt < this.retryAttempts) await sleep(this.retryDelayMs);
+        if (attempt < retries) await sleep(this.retryDelayMs);
       }
     }
     throw new HTTPRequestFailed(lastError?.message ?? 'request failed');

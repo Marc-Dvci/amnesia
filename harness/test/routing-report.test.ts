@@ -153,7 +153,7 @@ describe('renderBypass', () => {
 });
 
 describe('renderLatency', () => {
-  it('compares flows measured in both setups and skips the others', () => {
+  it('compares every flow measured in both setups and skips the others', () => {
     const text = renderLatency(inputs);
     expect(text).toContain('| RPC reads (balances, keys, gas, nonces) | 150 | 300 | 100 | 900 | 1800 | 80 | 6.0x |');
     expect(text).not.toContain('association-set root');

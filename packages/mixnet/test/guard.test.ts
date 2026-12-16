@@ -20,6 +20,7 @@ function fakeRealm() {
     constructor(url: string) {
       reached.push(`es ${url}`);
     }
+    close(): void {}
   }
   const realm = {
     location: { href: 'https://app.example/index.html' },
@@ -90,13 +91,55 @@ describe('runBypassProbes', () => {
       ['fetch', true, 'guard'],
       ['xhr', true, 'guard'],
       ['websocket', true, 'guard'],
+      ['eventsource', true, 'guard'],
       ['beacon', true, 'guard'],
     ]);
   });
 
-  it('reports a path the guard does not cover', async () => {
+  it('reports a path the guard does not cover as one that left', async () => {
     const { realm } = fakeRealm();
     const results = await runBypassProbes(['https://gw.example/rpc'], realm);
-    expect(results.every((r) => !r.refused)).toBe(true);
+    expect(results.every((r) => !r.refused && r.by === 'none')).toBe(true);
+  });
+
+  it('never counts a failure for another reason as a refusal', async () => {
+    const { realm } = fakeRealm();
+    (realm as { fetch: unknown }).fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+    const [fetched] = await runBypassProbes(['https://gw.example/rpc'], realm);
+    expect(fetched).toMatchObject({ api: 'fetch', refused: false, by: 'unknown' });
+  });
+
+  it('counts a refusal by the security policy only when the browser reports a violation', async () => {
+    const { realm } = fakeRealm();
+    const events = new EventTarget();
+    Object.assign(realm, {
+      addEventListener: events.addEventListener.bind(events),
+      removeEventListener: events.removeEventListener.bind(events),
+      fetch: () => {
+        const violation = Object.assign(new Event('securitypolicyviolation'), { blockedURI: 'https://gw.example/rpc' });
+        events.dispatchEvent(violation);
+        return Promise.reject(new TypeError('Failed to fetch'));
+      },
+    });
+    const [fetched] = await runBypassProbes(['https://gw.example/rpc'], realm);
+    expect(fetched).toMatchObject({ api: 'fetch', refused: true, by: 'csp' });
+  });
+
+  it('refuses every WebRTC peer connection, which would reveal the device address', async () => {
+    const { realm } = fakeRealm();
+    const created: string[] = [];
+    class FakePeerConnection {
+      constructor() {
+        created.push('peer');
+      }
+      close(): void {}
+    }
+    Object.assign(realm, { RTCPeerConnection: FakePeerConnection });
+    const blocked: BlockedAttempt[] = [];
+    installNetworkGuard({ allow, target: realm, onBlocked: (b) => blocked.push(b) });
+    const results = await runBypassProbes([], realm);
+    expect(results).toEqual([expect.objectContaining({ api: 'webrtc', refused: true, by: 'guard' })]);
+    expect(created).toEqual([]);
+    expect(blocked.map((b) => b.api)).toEqual(['webrtc']);
   });
 });

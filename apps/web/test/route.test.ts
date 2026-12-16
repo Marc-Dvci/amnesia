@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isRouteFailure } from '../src/lib/route';
+import { SAME_EXIT, isRouteFailure } from '../src/lib/route';
 
 describe('isRouteFailure', () => {
   it.each([
@@ -11,6 +11,10 @@ describe('isRouteFailure', () => {
     'Failed to fetch',
   ])('reads "%s" as a dropped route', (message) => {
     expect(isRouteFailure(new Error(message))).toBe(true);
+  });
+
+  it('leaves the shared-exit refusal its own message', () => {
+    expect(isRouteFailure(new Error(SAME_EXIT))).toBe(false);
   });
 
   it.each(['RelayerRejected: HTTP 400: Bad Request', 'no single deposit covers this amount', 'faucet refused: HTTP 429'])(

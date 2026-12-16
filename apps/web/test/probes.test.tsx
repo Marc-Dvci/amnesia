@@ -10,7 +10,7 @@ const probe = (api: Probe['api'], from: Probe['from'], by: Probe['by'], target =
   from,
   target,
   by,
-  refused: by !== 'none',
+  refused: by === 'guard' || by === 'csp',
   detail: '',
 });
 
@@ -27,7 +27,7 @@ const allRefused: Probe[] = [
 
 describe('summarizeProbes', () => {
   it('counts every refusal and what made it', () => {
-    expect(summarizeProbes(allRefused)).toEqual({ total: 8, refused: 8, byGuard: 7, byPolicy: 1, leaked: [] });
+    expect(summarizeProbes(allRefused)).toEqual({ total: 8, refused: 8, byGuard: 7, byPolicy: 1, leaked: [], unknown: [] });
   });
 
   it('lists the attempts that left the browser', () => {
@@ -38,7 +38,13 @@ describe('summarizeProbes', () => {
   });
 
   it('counts nothing when nothing was tried', () => {
-    expect(summarizeProbes([])).toEqual({ total: 0, refused: 0, byGuard: 0, byPolicy: 0, leaked: [] });
+    expect(summarizeProbes([])).toEqual({ total: 0, refused: 0, byGuard: 0, byPolicy: 0, leaked: [], unknown: [] });
+  });
+
+  it('keeps a failure for another reason apart from the refusals', () => {
+    const odd = probe('fetch', 'page', 'unknown');
+    const summary = summarizeProbes([...allRefused, odd]);
+    expect(summary).toMatchObject({ total: 9, refused: 8, leaked: [], unknown: [odd] });
   });
 });
 
@@ -48,6 +54,7 @@ describe('cellOf', () => {
     ['policy', [probe('fetch', 'page', 'csp')]],
     ['both', [probe('fetch', 'page', 'guard'), probe('fetch', 'page', 'csp', 'https://gw.example/asp')]],
     ['left', [probe('fetch', 'page', 'guard'), probe('fetch', 'page', 'none', 'https://gw.example/asp')]],
+    ['unknown', [probe('fetch', 'page', 'guard'), probe('fetch', 'page', 'unknown', 'https://gw.example/asp')]],
   ] as const)('reads %s for one API in one place', (expected, probes) => {
     expect(cellOf(probes, 'fetch', 'page')).toBe(expected);
   });
@@ -76,6 +83,19 @@ describe('Probes', () => {
     expect(html).toContain('7 by the wallet&#x27;s guard, 1 by the page&#x27;s security policy');
     expect(html.match(/<tr>/g)).toHaveLength(1 + 5);
     expect(html).toContain('not available here');
+  });
+
+  it('names the EventSource and WebRTC rows when they were tried', () => {
+    const html = renderToStaticMarkup(<Probes wallet={wallet([...allRefused, probe('eventsource', 'page', 'guard'), probe('webrtc', 'page', 'guard')])} />);
+    expect(html).toContain('<th scope="row">EventSource</th>');
+    expect(html).toContain('<th scope="row">WebRTC peer connection</th>');
+    expect(html).toContain('10 of 10 refused');
+  });
+
+  it('never reports an unproven refusal as one', () => {
+    const html = renderToStaticMarkup(<Probes wallet={wallet([...allRefused, probe('fetch', 'tunnel worker', 'unknown')])} />);
+    expect(html).toContain('0 left the browser, 1 failed for another reason');
+    expect(html).toContain('<td class="left">failed for another reason</td>');
   });
 
   it('names a leak in red', () => {

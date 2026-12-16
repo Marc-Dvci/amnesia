@@ -2,9 +2,10 @@
 /**
  * Carries one end of a payment: its own mixnet tunnel, its own Privacy Pools session, its own proofs.
  *
- * The page holds no network access at all. Everything that leaves the wallet leaves from here, through the
- * tunnel, and is recorded on the way out. Code in this realm that tries the plain network is refused by
- * the guard, then by the worker's own Content-Security-Policy.
+ * The page reaches only its own files. Every request to a service leaves from here, through the tunnel, and
+ * is recorded on the way out. The guard is on from the first line: while a tunnel is being set up it lets
+ * through only this origin and Nym's own hosts, and once the tunnel is open only this origin (the circuit
+ * files). The worker's Content-Security-Policy is the second layer.
  */
 import { DEFAULT_CIRCUIT_MANIFEST, NoteStatus, type ILogger } from '@0xbow/privacy-pools-v2-sdk';
 import { FlowRecorder, clearnetTransport, createRoutedFetch, openMixnetTunnel, type Endpoints, type FetchFn, type Transport } from '@amnesia/mixnet';
@@ -21,7 +22,26 @@ const CIRCUIT_BASE = `${scope.location.origin}/circuits`;
 const DOLLAR = parseAbi(['function balanceOf(address) view returns (uint256)']);
 const KEYSTORE = parseAbi(['function viewingKeys(address) view returns (bytes32)']);
 
-const hostFetch: FetchFn = scope.fetch.bind(scope);
+/** Nym's own hosts, reachable only while a tunnel is being set up: the same list as the worker's CSP. */
+const NYM_SETUP_HOSTS = new Set(['validator.nymtech.net', 'nym-frontdoor.vercel.app', 'nym-frontdoor.global.ssl.fastly.net', 'rpc.nymtech.net']);
+let settingUp = false;
+installNetworkGuard({
+  allow: (url) =>
+    url.origin === scope.location.origin ||
+    url.protocol === 'data:' ||
+    url.protocol === 'blob:' ||
+    (settingUp && (url.protocol === 'wss:' || NYM_SETUP_HOSTS.has(url.hostname))),
+  target: scope as unknown as typeof globalThis,
+});
+
+/** The plain `fetch`, kept for the local test stack only (VITE_LOCAL), where there is no mixnet. */
+const plainFetch: FetchFn = scope.fetch.bind(scope);
+
+/** This origin's own files: the circuit files. Anything else is refused here, before the guard sees it. */
+const hostFetch: FetchFn = (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input.toString(), scope.location.href);
+  return url.origin === scope.location.origin ? scope.fetch(input, init) : Promise.reject(new Error(`only ${scope.location.origin} is reachable here`));
+};
 const send = (reply: EndReply): void => scope.postMessage(reply);
 const step = (text: string): void => send({ type: 'step', text });
 
@@ -87,15 +107,19 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     let transport: Transport;
     let setupMs = 0;
     if (import.meta.env.VITE_LOCAL === 'true' && params.route === 'clearnet') {
-      transport = { ...clearnetTransport, fetch: hostFetch };
+      transport = { ...clearnetTransport, fetch: plainFetch };
     } else {
       step('Opening a mixnet tunnel');
-      const tunnel = await openMixnetTunnel({ clientId: `amnesia-${params.end}-${crypto.randomUUID()}` });
-      transport = tunnel.transport;
-      setupMs = tunnel.setupMs;
+      settingUp = true;
+      try {
+        const tunnel = await openMixnetTunnel({ clientId: `amnesia-${params.end}-${crypto.randomUUID()}` });
+        transport = tunnel.transport;
+        setupMs = tunnel.setupMs;
+      } finally {
+        // From here on, this realm reaches its own origin only; everything else goes through the tunnel.
+        settingUp = false;
+      }
     }
-    // From here on this realm has no plain network left.
-    installNetworkGuard({ allow: (url) => url.origin === scope.location.origin, target: scope as unknown as typeof globalThis });
 
     const routed = createRoutedFetch({
       transport,

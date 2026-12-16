@@ -1,3 +1,6 @@
+/** What the page says when four new tunnels in a row came out of the other end's exit. */
+export const SAME_EXIT = 'This tunnel came out of the same Nym exit as your other end, four times in a row. Press the button again in a minute.';
+
 /** What the page says when a mixnet route stops answering. */
 export const ROUTE_DROPPED = 'The mixnet route stopped answering. Press the button again: Amnesia opens a new tunnel for this step.';
 
@@ -7,5 +10,6 @@ export const ROUTE_DROPPED = 'The mixnet route stopped answering. Press the butt
  */
 export function isRouteFailure(cause: unknown): boolean {
   const message = cause instanceof Error ? cause.message : String(cause);
+  if (message === SAME_EXIT) return false;
   return /timed out|tunnel|ExitSilent|connection closed|hyper error|Failed to fetch|NetworkError/i.test(message);
 }

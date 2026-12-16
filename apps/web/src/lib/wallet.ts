@@ -5,7 +5,7 @@ import type { Address, Hex } from 'viem';
 
 import { EndClient } from './end';
 import { DEPLOYMENT, SERVICES } from './network';
-import { ROUTE_DROPPED, isRouteFailure } from './route';
+import { ROUTE_DROPPED, SAME_EXIT, isRouteFailure } from './route';
 import type { Echo, End, Quote, ServiceEvent } from './protocol';
 
 const STORE = 'amnesia.wallet.v1';
@@ -82,7 +82,8 @@ export function useWallet() {
           const route = import.meta.env.VITE_LOCAL === 'true' ? 'clearnet' : 'mixnet';
           const { echo } = await client.call('open', { end, deployment: DEPLOYMENT, services: SERVICES, keys: state.current.keys, route });
           const other = state.current.sources[end === 'pay' ? 'deposit' : 'pay'];
-          if (route === 'mixnet' && other?.tag === echo.tag && attempt < 4) throw new Error('same exit as the other end');
+          // Both ends through one exit would give the services one address to join: never accepted.
+          if (route === 'mixnet' && other?.tag === echo.tag) throw new Error(SAME_EXIT);
           update((s) => ({ sources: { ...s.sources, [end]: echo } }));
           ends.current[end] = client;
           return client;

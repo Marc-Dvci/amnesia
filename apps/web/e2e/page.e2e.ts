@@ -58,6 +58,12 @@ test('scripts on the page cannot reach the RPC, the ASP or the relayer', async (
       } catch (error) {
         row.websocket = (error as Error).name;
       }
+      try {
+        new EventSource(target).close();
+        row.eventsource = 'opened';
+      } catch (error) {
+        row.eventsource = (error as Error).name;
+      }
       row.beacon = navigator.sendBeacon(target, '{}') ? 'queued' : 'refused';
       row.image = await new Promise<string>((resolve) => {
         const onViolation = (event: SecurityPolicyViolationEvent): void => {
@@ -78,11 +84,25 @@ test('scripts on the page cannot reach the RPC, the ASP or the relayer', async (
       fetch: 'BypassBlockedError',
       xhr: 'BypassBlockedError',
       websocket: 'BypassBlockedError',
+      eventsource: 'BypassBlockedError',
       beacon: 'refused',
       image: 'csp img-src',
     });
   }
   expect(sent.filter((url) => SERVICES.some((s) => url.startsWith(new URL(s).origin)))).toEqual([]);
+});
+
+test('scripts on the page cannot open a WebRTC peer connection', async ({ page }) => {
+  await page.goto('/');
+  const outcome = await page.evaluate(() => {
+    try {
+      new RTCPeerConnection().close();
+      return 'created';
+    } catch (error) {
+      return (error as Error).name;
+    }
+  });
+  expect(outcome).toBe('BypassBlockedError');
 });
 
 test('every response carries the security headers', async ({ page }) => {

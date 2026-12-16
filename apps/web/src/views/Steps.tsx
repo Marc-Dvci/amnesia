@@ -141,7 +141,8 @@ export function Steps({ wallet }: { wallet: Wallet }) {
           <ul className="payments">
             {saved.payments.map((p) => (
               <li key={p.txHash}>
-                {dollars(p.received)} tUSDT to {short(p.to)}. <a href={txUrl(p.txHash)}>See the payment</a>
+                {dollars(p.received)} tUSDT to {short(p.to)}
+                {p.kind === 'pool' ? ', inside the pool' : ''}. <a href={txUrl(p.txHash)}>See the payment</a>
               </li>
             ))}
           </ul>

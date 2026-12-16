@@ -178,8 +178,8 @@ const SETUP_NAMES: Record<SessionResult['setup'], string> = {
   amnesia: 'Amnesia',
 };
 
-/** Flows compared in section 4, in order. */
-const LATENCY_FLOWS: FlowKind[] = ['rpc.read', 'rpc.logs', 'rpc.broadcast', 'asp.leaves', 'asp.snapshot', 'relayer.quote', 'relayer.relay', 'echo'];
+/** Section 4 lists every flow measured in both setups, in this order. */
+const LATENCY_FLOWS: FlowKind[] = FLOW_KINDS.filter((k) => k !== 'other');
 
 /** Section 4: latency, plain network against Amnesia. */
 export function renderLatency(inputs: RoutingInputs): string {

@@ -94,7 +94,14 @@ function byteLength(body: unknown): number {
 export function createRoutedFetch(options: RoutedFetchOptions): FetchFn {
   const { transport, recorder, endpoints, side } = options;
   const neverName = (options.neverName ?? []).map((account) => account.toLowerCase().replace(/^0x/, ''));
-  return async (input, init) => {
+  return async (input, given) => {
+    // A Request carries its own method, headers and body: read them, so classification and the refusal below
+    // see the same body the service would.
+    let init = given;
+    if (typeof Request !== 'undefined' && input instanceof Request && given?.body === undefined) {
+      const body = input.method === 'GET' || input.method === 'HEAD' ? undefined : await input.clone().text();
+      init = { method: input.method, headers: input.headers, body, ...given };
+    }
     const url = urlOf(input);
     const parsed = new URL(url);
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();

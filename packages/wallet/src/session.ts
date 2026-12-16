@@ -100,7 +100,7 @@ export async function ownKeyRecord(keystore: Address, keys: AccountKeys): Promis
   };
 }
 
-/** The SDK requires a RelaySwaps address; Amnesia uses no swaps, so it points at a contract that has none. */
+/** The SDK requires a RelaySwaps address. Amnesia makes no swaps, so the SDK never calls this one. */
 const NO_SWAPS: Address = '0x0000000000000000000000000000000000000001';
 
 /**

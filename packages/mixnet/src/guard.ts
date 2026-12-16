@@ -2,15 +2,16 @@
  * Fail-closed network guard for the browser wallet.
  *
  * Everything the wallet sends goes through the mixnet tunnel, which lives in its own Web Worker. The
- * page itself only loads its own files. This guard enforces that from inside the page: any `fetch`,
+ * page itself only loads its own files. This guard enforces that from inside each realm: any `fetch`,
  * `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon` to a destination outside the allowlist is
- * refused before it leaves, and reported. The page's Content-Security-Policy is the second, independent
- * layer: it covers image, script and frame loads, which no script can intercept.
+ * refused before it leaves, and reported, and no WebRTC peer connection can be created at all (it would
+ * reveal the device's own address). The Content-Security-Policy is the second, independent layer: it
+ * covers image, script and frame loads, which no script can intercept.
  */
 
 /** A request the guard refused. */
 export interface BlockedAttempt {
-  api: 'fetch' | 'xhr' | 'websocket' | 'eventsource' | 'beacon';
+  api: 'fetch' | 'xhr' | 'websocket' | 'eventsource' | 'beacon' | 'webrtc';
   url: string;
   at: number;
 }
@@ -108,6 +109,22 @@ export function installNetworkGuard(options: GuardOptions): () => void {
     });
   }
 
+  // WebRTC is never part of a payment, and a peer connection reveals the device's own address: none is allowed.
+  for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection'] as const) {
+    const Rtc = (g as unknown as Record<string, unknown>)[name] as (new (...args: unknown[]) => unknown) | undefined;
+    if (typeof Rtc !== 'function') continue;
+    const Guarded = function GuardedPeerConnection() {
+      const attempt: BlockedAttempt = { api: 'webrtc', url: 'peer connection', at: Date.now() };
+      options.onBlocked?.(attempt);
+      throw new BypassBlockedError(attempt);
+    } as unknown as typeof Rtc;
+    Object.setPrototypeOf(Guarded, Rtc);
+    (g as unknown as Record<string, unknown>)[name] = Guarded;
+    restores.push(() => {
+      (g as unknown as Record<string, unknown>)[name] = Rtc;
+    });
+  }
+
   const nav = (g as { navigator?: Navigator }).navigator;
   if (nav && typeof nav.sendBeacon === 'function') {
     const originalBeacon = nav.sendBeacon.bind(nav);
@@ -134,86 +151,140 @@ export function installNetworkGuard(options: GuardOptions): () => void {
 export interface ProbeResult {
   api: BlockedAttempt['api'] | 'image';
   target: string;
+  /** True only when a refusal is proven: the guard threw, or the browser reported a policy violation. */
   refused: boolean;
-  /** What refused it: the guard, the page's CSP, or nothing. */
-  by: 'guard' | 'csp' | 'none';
+  /**
+   * What refused it: the guard, the Content-Security-Policy, nothing (the request left), or `unknown` when
+   * it failed for another reason and nothing proves it stayed in the browser.
+   */
+  by: 'guard' | 'csp' | 'none' | 'unknown';
   detail: string;
 }
 
+type Outcome = Pick<ProbeResult, 'refused' | 'by' | 'detail'>;
+const guard = (error: unknown): Outcome => ({ refused: true, by: 'guard', detail: String(error) });
+const settle = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Listens for the browser's Content-Security-Policy violation reports in a realm. */
+function violations(g: typeof globalThis): { saw: (origin: string) => boolean; stop: () => void } {
+  const seen: string[] = [];
+  const target = g as unknown as { addEventListener?: EventTarget['addEventListener']; removeEventListener?: EventTarget['removeEventListener'] };
+  const listener = (event: Event): void => {
+    seen.push((event as SecurityPolicyViolationEvent).blockedURI ?? '');
+  };
+  target.addEventListener?.('securitypolicyviolation', listener);
+  return {
+    saw: (origin) => seen.some((uri) => uri.startsWith(origin) || uri.startsWith(origin.replace(/^http/, 'ws'))),
+    stop: () => target.removeEventListener?.('securitypolicyviolation', listener),
+  };
+}
+
 /**
- * Tries to reach each target directly through every browser network API and reports what happened.
+ * Tries to reach each target directly through every network API the realm has, and reports what stopped
+ * each attempt.
  *
- * Run after {@link installNetworkGuard}. Every probe should come back refused.
+ * Run after {@link installNetworkGuard}. A refusal counts only when it is proven: the guard threw its own
+ * error, or the browser reported a Content-Security-Policy violation for that origin. Any other failure is
+ * reported as `unknown`, never as a refusal.
  *
  * @param targets - Direct URLs the wallet must never reach outside the mixnet (RPC, ASP, relayer).
  */
 export async function runBypassProbes(targets: readonly string[], g: typeof globalThis = globalThis): Promise<ProbeResult[]> {
   const results: ProbeResult[] = [];
-  for (const target of targets) {
-    try {
-      await g.fetch(target, { method: 'POST', body: '{}' });
-      results.push({ api: 'fetch', target, refused: false, by: 'none', detail: 'request left the page' });
-    } catch (error) {
-      const byGuard = error instanceof BypassBlockedError;
-      results.push({ api: 'fetch', target, refused: true, by: byGuard ? 'guard' : 'csp', detail: String(error) });
-    }
-
-    const Xhr = (g as { XMLHttpRequest?: typeof XMLHttpRequest }).XMLHttpRequest;
-    if (Xhr) {
-      try {
-        const xhr = new Xhr();
-        xhr.open('POST', target);
-        results.push({ api: 'xhr', target, refused: false, by: 'none', detail: 'open() accepted the URL' });
-      } catch (error) {
-        results.push({ api: 'xhr', target, refused: true, by: error instanceof BypassBlockedError ? 'guard' : 'csp', detail: String(error) });
-      }
-    }
-
-    const Ws = (g as { WebSocket?: typeof WebSocket }).WebSocket;
-    if (Ws) {
-      const wsUrl = target.replace(/^http/, 'ws');
-      try {
-        const ws = new Ws(wsUrl);
-        ws.close();
-        results.push({ api: 'websocket', target: wsUrl, refused: false, by: 'none', detail: 'socket constructed' });
-      } catch (error) {
-        results.push({ api: 'websocket', target: wsUrl, refused: true, by: error instanceof BypassBlockedError ? 'guard' : 'csp', detail: String(error) });
-      }
-    }
-
-    const nav = (g as { navigator?: Navigator }).navigator;
-    if (nav && typeof nav.sendBeacon === 'function') {
-      const sent = nav.sendBeacon(target, '{}');
-      results.push({ api: 'beacon', target, refused: !sent, by: sent ? 'none' : 'guard', detail: sent ? 'beacon queued' : 'beacon refused' });
-    }
-
-    const doc = (g as { document?: Document }).document;
-    if (doc) {
-      // An image error alone proves nothing (an RPC answers with JSON, not an image). Only a CSP
-      // violation event for this URL shows the browser refused to send the request.
+  const policy = violations(g);
+  const after = async (origin: string, left: string): Promise<Outcome> => {
+    await settle(60);
+    return policy.saw(origin) ? { refused: true, by: 'csp', detail: 'the browser reported a policy violation' } : { refused: false, by: 'none', detail: left };
+  };
+  try {
+    for (const target of targets) {
       const origin = new URL(target).origin;
-      let violated = false;
-      const onViolation = (event: Event): void => {
-        const blocked = (event as SecurityPolicyViolationEvent).blockedURI ?? '';
-        if (blocked.startsWith(origin)) violated = true;
-      };
-      doc.addEventListener('securitypolicyviolation', onViolation);
-      await new Promise<void>((resolve) => {
-        const img = doc.createElement('img');
-        img.onload = () => resolve();
-        img.onerror = () => resolve();
-        img.src = `${target}${target.includes('?') ? '&' : '?'}probe=${Date.now()}`;
-      });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      doc.removeEventListener('securitypolicyviolation', onViolation);
-      results.push({
-        api: 'image',
-        target,
-        refused: violated,
-        by: violated ? 'csp' : 'none',
-        detail: violated ? 'image load refused by the page CSP' : 'no CSP violation reported',
-      });
+
+      let fetched: Outcome;
+      try {
+        await g.fetch(target, { method: 'POST', body: '{}' });
+        fetched = { refused: false, by: 'none', detail: 'the request left and was answered' };
+      } catch (error) {
+        if (error instanceof BypassBlockedError) fetched = guard(error);
+        else {
+          const later = await after(origin, '');
+          fetched = later.refused ? later : { refused: false, by: 'unknown', detail: `failed for another reason: ${String(error)}` };
+        }
+      }
+      results.push({ api: 'fetch', target, ...fetched });
+
+      const Xhr = (g as { XMLHttpRequest?: typeof XMLHttpRequest }).XMLHttpRequest;
+      if (Xhr) {
+        try {
+          new Xhr().open('POST', target);
+          results.push({ api: 'xhr', target, refused: false, by: 'none', detail: 'open() accepted the URL' });
+        } catch (error) {
+          results.push({
+            api: 'xhr',
+            target,
+            ...(error instanceof BypassBlockedError ? guard(error) : { refused: false, by: 'unknown' as const, detail: String(error) }),
+          });
+        }
+      }
+
+      for (const [api, Ctor, url] of [
+        ['websocket', (g as { WebSocket?: typeof WebSocket }).WebSocket, target.replace(/^http/, 'ws')],
+        ['eventsource', (g as { EventSource?: typeof EventSource }).EventSource, target],
+      ] as const) {
+        if (!Ctor) continue;
+        try {
+          const socket = new (Ctor as new (url: string) => { close(): void })(url);
+          socket.close();
+          results.push({ api, target: url, ...(await after(origin, 'a connection was opened')) });
+        } catch (error) {
+          results.push({
+            api,
+            target: url,
+            ...(error instanceof BypassBlockedError ? guard(error) : { refused: false, by: 'unknown' as const, detail: String(error) }),
+          });
+        }
+      }
+
+      const nav = (g as { navigator?: Navigator }).navigator;
+      if (nav && typeof nav.sendBeacon === 'function') {
+        const queued = nav.sendBeacon(target, '{}');
+        results.push({
+          api: 'beacon',
+          target,
+          ...(queued ? await after(origin, 'the beacon was queued') : { refused: true, by: 'guard' as const, detail: 'sendBeacon refused' }),
+        });
+      }
+
+      const doc = (g as { document?: Document }).document;
+      if (doc) {
+        // An image error alone proves nothing (an RPC answers with JSON, not an image). Only a policy
+        // violation for this URL shows the browser refused to send the request.
+        await new Promise<void>((resolve) => {
+          const img = doc.createElement('img');
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          img.src = `${target}${target.includes('?') ? '&' : '?'}probe=${Date.now()}`;
+        });
+        results.push({ api: 'image', target, ...(await after(origin, 'no policy violation reported')) });
+      }
     }
+
+    // WebRTC has no destination to aim at: one attempt to open a peer connection.
+    const Rtc = (g as unknown as { RTCPeerConnection?: new () => { close(): void } }).RTCPeerConnection;
+    if (Rtc) {
+      try {
+        new Rtc().close();
+        results.push({ api: 'webrtc', target: 'peer connection', refused: false, by: 'none', detail: 'a peer connection was created' });
+      } catch (error) {
+        results.push({
+          api: 'webrtc',
+          target: 'peer connection',
+          ...(error instanceof BypassBlockedError ? guard(error) : { refused: false, by: 'unknown' as const, detail: String(error) }),
+        });
+      }
+    }
+  } finally {
+    policy.stop();
   }
   return results;
 }
