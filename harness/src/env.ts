@@ -2,13 +2,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { Hex } from 'viem';
+import { parseGwei, type Hex } from 'viem';
 
 /** Repository root. */
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** Folder for local state that never enters the repository (keys, raw logs, local deployments). */
 export const LOCAL_DIR = process.env.AMNESIA_LOCAL_DIR ?? join(REPO_ROOT, '.local');
+
+/** Gas price for the project's own transactions. BSC testnet has no base fee and mines 0.05 gwei. */
+export const GAS_PRICE = parseGwei(process.env.GAS_PRICE_GWEI ?? '0.05');
 
 /** Checked-in deployment records. */
 export const DEPLOYMENTS_DIR = join(REPO_ROOT, 'deploy', 'deployments');

@@ -1,4 +1,4 @@
-import { defineChain, type Address, type Chain } from 'viem';
+import { defineChain, parseGwei, type Address, type Chain } from 'viem';
 import { bscTestnet } from 'viem/chains';
 
 /** A Privacy Pools v2 deployment Amnesia can talk to. */
@@ -35,6 +35,12 @@ export interface ServiceEndpoints {
 export const NATIVE_ASSET: Address = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
 
 /**
+ * Tip every Amnesia wallet pays on BSC testnet, which has no base fee. A fixed value saves asking the RPC
+ * for one and gives every wallet's transactions the same fee.
+ */
+const BSC_TESTNET_TIP = parseGwei('0.05');
+
+/**
  * The viem chain for a deployment.
  *
  * @param deployment - The deployment.
@@ -42,7 +48,7 @@ export const NATIVE_ASSET: Address = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
  */
 export function chainFor(deployment: PoolDeployment, rpcUrl: string): Chain {
   if (deployment.network === 'bsc-testnet') {
-    return { ...bscTestnet, rpcUrls: { default: { http: [rpcUrl] } } };
+    return { ...bscTestnet, rpcUrls: { default: { http: [rpcUrl] } }, fees: { maxPriorityFeePerGas: BSC_TESTNET_TIP } };
   }
   return defineChain({
     id: deployment.chainId,

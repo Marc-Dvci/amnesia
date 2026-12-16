@@ -11,16 +11,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { parseDeployment, type PoolDeployment } from '@amnesia/wallet';
-import { createPublicClient, formatEther, http, parseEther } from 'viem';
+import { createPublicClient, formatEther, http } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { bscTestnet } from 'viem/chains';
 
 import { finishDeployment } from './assets.js';
 import { ERC5564_ANNOUNCER, POSEIDON_T3, POSEIDON_T4, deployPool } from './deploy.js';
-import { DEPLOYMENTS_DIR, readKeyFile, requireEnv } from './env.js';
+import { DEPLOYMENTS_DIR, GAS_PRICE, readKeyFile, requireEnv } from './env.js';
 
-/** Deploying the pool costs about 32 million gas: 0.0033 tBNB at BSC testnet's 0.1 gwei. */
-const MIN_BALANCE = parseEther('0.004');
+/** Deploying the pool costs about 32 million gas. Forge also reserves headroom, so half as much again. */
+const MIN_BALANCE = 48_000_000n * GAS_PRICE;
 
 async function main(): Promise<void> {
   const rpcUrl = process.env.BSC_TESTNET_RPC ?? 'https://bsc-testnet-dataseed.bnbchain.org';

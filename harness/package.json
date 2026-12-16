@@ -11,6 +11,7 @@
     "local-chain": "tsx --env-file-if-exists=../.env src/local-chain.ts",
     "deploy:testnet": "tsx --env-file-if-exists=../.env src/deploy-testnet.ts",
     "balances": "tsx --env-file-if-exists=../.env src/balances.ts",
+    "fund": "tsx --env-file-if-exists=../.env src/fund.ts",
     "rehearse": "tsx --env-file-if-exists=../.env src/rehearse.ts"
   },
   "dependencies": {

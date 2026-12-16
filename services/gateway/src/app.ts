@@ -26,12 +26,15 @@ export interface AppDeps {
 }
 
 /**
- * The address a request came from, as the service sees it: the first `X-Forwarded-For` hop behind a
- * load balancer, else the socket's peer.
+ * The address a request came from, as the service sees it.
+ *
+ * Behind Cloud Run the front end appends the caller's address to `X-Forwarded-For`, so the last hop is the
+ * one it saw itself. Earlier hops are whatever the caller wrote, and are ignored.
  */
 export function sourceOf(c: Context): string {
-  const forwarded = c.req.header('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0]!.trim();
+  const hops = c.req.header('x-forwarded-for')?.split(',') ?? [];
+  const last = hops.at(-1)?.trim();
+  if (last) return last;
   const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming;
   return incoming?.socket?.remoteAddress ?? 'unknown';
 }

@@ -106,6 +106,22 @@ describe('gateway routes', () => {
     expect(direct).toMatchObject({ ip: HOME_IP, viaMixnet: false });
   });
 
+  it('ignores the addresses a caller writes into X-Forwarded-For', async () => {
+    const { app } = build();
+    const forged = { headers: { 'x-forwarded-for': `${EXIT_IP}, ${HOME_IP}` } };
+    expect(await (await app.request('/echo', forged)).json()).toMatchObject({ ip: HOME_IP, viaMixnet: false });
+  });
+
+  it('shows one source its own events and nobody else\'s', async () => {
+    const { app } = build();
+    const call = { jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] };
+    await app.request('/rpc', rpc(call, HOME_IP));
+    await app.request('/rpc', rpc(call, EXIT_IP));
+    const { tag } = (await (await app.request('/echo', { headers: { 'x-forwarded-for': EXIT_IP } })).json()) as { tag: string };
+    const { events } = (await (await app.request(`/provider/events?source=${tag}`)).json()) as { events: { source: string }[] };
+    expect(events.map((e) => e.source)).toEqual([tag]);
+  });
+
   it('shows provider events with tagged sources, never the address', async () => {
     const { app } = build();
     await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }));

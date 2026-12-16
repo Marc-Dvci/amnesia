@@ -1,0 +1,14 @@
+{
+  "network": "bsc-testnet",
+  "chainId": 97,
+  "accessRouterAddress": "0xd59943fc96eE7a16Bf9C24292eAB111ce8D4a8A5",
+  "keystoreAddress": "0x9370F4837ac8fc7847A358fc16FaaD827D4e2290",
+  "aspRegistryAddress": "0x228a05f1DEec5d23cf753F74e797615DecBdFaEa",
+  "poolAddress": "0x2829ad1C830Ab490B18eED9AaB7F46d8519B0ABe",
+  "entrypointAddress": "0x7dec99C1d29AbE07ED79d8678C56471C2564ccF2",
+  "privacyPoolRelayAddress": "0x33A55a8E365A6271302eA20F134d174786F219DF",
+  "deploymentBlock": 148814380,
+  "testDollarAddress": "0x1f61d90c71234a5735717c782ef5e6fd9ae9fa17",
+  "deployer": "0x48472224270Ee40A8e36Bb571d568468f662aB82",
+  "operator": "0x663bf3D2d0918b13074305d76a590F5903Fcff34"
+}

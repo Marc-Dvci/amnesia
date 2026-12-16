@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { PoolDeployment } from '@amnesia/wallet';
 import type { Address, Hex } from 'viem';
 
-import { foundryBin, monorepoDir } from './env.js';
+import { GAS_PRICE, foundryBin, monorepoDir } from './env.js';
 
 /** Canonical CREATE2 addresses of the Poseidon libraries the pool contracts link against. */
 export const POSEIDON_T3: Address = '0x3333333C0A88F9BE4fd23ed0536F9B6c427e3B93';
@@ -72,6 +72,7 @@ export function deployPool(rpcUrl: string, deployerKey: Hex, network: PoolDeploy
       rpcUrl,
       '--broadcast',
       '--slow',
+      ...(network === 'bsc-testnet' ? ['--with-gas-price', String(GAS_PRICE), '--priority-gas-price', String(GAS_PRICE)] : []),
       '--libraries',
       `poseidon-solidity/PoseidonT3.sol:PoseidonT3:${POSEIDON_T3}`,
       '--libraries',
