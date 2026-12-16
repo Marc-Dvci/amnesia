@@ -20,5 +20,7 @@ for (const dir of PACKAGES) {
   skipped += r.numPendingTests + r.numTodoTests;
   rows.push(`| ${dir} | ${r.numPassedTests} of ${r.numTotalTests} | ${total ? pct(total.lines.pct) : ''} | ${total ? pct(total.branches.pct) : ''} |`);
 }
-console.log(['| Package | Tests passed | Lines | Branches |', '|---|---:|---:|---:|', ...rows, '', `${tests} tests, ${failed} failed, ${skipped} skipped.`].join('\n'));
+console.log(
+  ['| Package | Tests passed | Lines | Branches |', '|---|---:|---:|---:|', ...rows, '', `${tests} tests, ${failed} failed, ${skipped} skipped.`].join('\n'),
+);
 if (failed > 0 || skipped > 0) process.exit(1);
