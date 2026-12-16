@@ -130,25 +130,27 @@ never as a refusal. CI runs the page half on every push, in headless Chromium wi
 
 <!-- generated:bypass -->
 
-Live page, 2026-12-16: "24 of 24 refused before leaving the browser: 21 by the wallet's guard, 3 by the page's security policy."
+Live page, 2026-12-16: "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy."
 
-| API            | From the page                  | From the tunnel worker |
-| -------------- | ------------------------------ | ---------------------- |
-| fetch          | refused by the guard           | refused by the guard   |
-| XMLHttpRequest | refused by the guard           | refused by the guard   |
-| WebSocket      | refused by the guard           | refused by the guard   |
-| sendBeacon     | refused by the guard           | not available here     |
-| image load     | refused by the security policy | not available here     |
+| API                    | From the page                  | From the tunnel worker |
+| ---------------------- | ------------------------------ | ---------------------- |
+| fetch                  | refused by the guard           | refused by the guard   |
+| XMLHttpRequest         | refused by the guard           | refused by the guard   |
+| WebSocket              | refused by the guard           | refused by the guard   |
+| EventSource            | refused by the guard           | refused by the guard   |
+| sendBeacon             | refused by the guard           | not available here     |
+| image load             | refused by the security policy | not available here     |
+| WebRTC peer connection | refused by the guard           | not available here     |
 
-Every host the browser contacted during that visit, which also made one full payment (149 s, "Nothing to join. Two sources, and no request from the second names the first."):
+Every host the browser contacted during that visit, which also made one full payment (163 s, "Nothing to join. Two sources, and no request from the second names the first."):
 
 | Kind      | Host                                    | Requests | Role                                   |
 | --------- | --------------------------------------- | -------: | -------------------------------------- |
 | http      | amnesia-gateway-jviijqrfdq-ew.a.run.app |        3 | refused by the page policy, never sent |
 | http      | amnesia-wallet.pages.dev                |       19 | the page and its circuit files         |
 | http      | validator.nymtech.net                   |       17 | Nym directory                          |
-| websocket | nym-exit-no01.hermes-stakepool.de:9001  |        2 | Nym entry gateway                      |
-| websocket | nym-exit-pl02.hermes-stakepool.de:9001  |        2 | Nym entry gateway                      |
+| websocket | exit-node.finland-16.nym.cat:9001       |        2 | Nym entry gateway                      |
+| websocket | pulse13.nymgateway.com:9001             |        2 | Nym entry gateway                      |
 
 <!-- /generated:bypass -->
 

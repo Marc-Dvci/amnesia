@@ -89,10 +89,12 @@ test('one private payment on the live page, and every host the browser contacted
   mark('paying end open, note found');
   if (PAY_TO) await page.getByLabel('To', { exact: true }).fill(PAY_TO);
   else await page.getByRole('button', { name: 'Use a new address' }).click();
+  const gasTopUp = await page.getByLabel('Add a little BNB so they can spend it').isChecked();
   await page.getByRole('button', { name: 'Review' }).click();
   await until(page, () => enabled(page.getByRole('button', { name: 'Pay', exact: true })), 4);
   mark('quote received');
   if (PAY_TO) await expect(page.locator('.quote')).toContainText('stays inside the pool');
+  const quote = (await page.locator('.quote').innerText()).replace(/\s+/g, ' ').trim();
   await page.getByRole('button', { name: 'Pay', exact: true }).click();
   await until(page, async () => (await page.locator('.payments li').count()) > 0 && !(await page.locator('.status').innerText()).trim(), 5);
   mark('recipient paid');
@@ -112,6 +114,8 @@ test('one private payment on the live page, and every host the browser contacted
     at: new Date(startedAt).toISOString(),
     seconds: Math.round((Date.now() - startedAt) / 1000),
     paid: quoteKind,
+    gasTopUp,
+    quote,
     steps,
     verdict,
     payments,

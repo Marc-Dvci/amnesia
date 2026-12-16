@@ -1,43 +1,46 @@
 {
   "url": "https://amnesia-wallet.pages.dev",
-  "at": "2026-12-16T16:47:19.416Z",
-  "seconds": 149,
+  "at": "2026-12-16T17:42:08.021Z",
+  "seconds": 163,
+  "paid": "address",
+  "gasTopUp": true,
+  "quote": "300 tUSDT reaches 0xd470…E8F7. The relayer charges 0.13 tUSDT on top. The chain shows the amount, the time and this address. It does not show which deposit paid. Pay Change",
   "steps": [
     {
       "step": "page loaded",
-      "seconds": 1
+      "seconds": 2
     },
     {
       "step": "bypass check done",
-      "seconds": 16
+      "seconds": 17
     },
     {
       "step": "paid by the client",
-      "seconds": 36
+      "seconds": 33
     },
     {
       "step": "deposited and approved",
-      "seconds": 77
+      "seconds": 98
     },
     {
       "step": "paying end open, note found",
-      "seconds": 118
+      "seconds": 133
     },
     {
       "step": "quote received",
-      "seconds": 128
+      "seconds": 144
     },
     {
       "step": "recipient paid",
-      "seconds": 149
+      "seconds": 163
     }
   ],
   "verdict": "Nothing to join. Two sources, and no request from the second names the first.",
   "payments": [
-    "300 tUSDT to 0xa54a…6b1b. See the payment"
+    "300 tUSDT to 0xd470…E8F7. See the payment"
   ],
   "probes": {
-    "verdict": "24 of 24 refused before leaving the browser: 21 by the wallet's guard, 3 by the page's security policy.",
+    "verdict": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
     "rows": [
       [
         "fetch",
@@ -55,6 +58,11 @@
         "refused by the guard"
       ],
       [
+        "EventSource",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
         "sendBeacon",
         "refused by the guard",
         "not available here"
@@ -62,6 +70,11 @@
       [
         "image load",
         "refused by the security policy",
+        "not available here"
+      ],
+      [
+        "WebRTC peer connection",
+        "refused by the guard",
         "not available here"
       ]
     ]
@@ -84,12 +97,12 @@
     },
     {
       "how": "websocket",
-      "host": "nym-exit-no01.hermes-stakepool.de:9001",
+      "host": "exit-node.finland-16.nym.cat:9001",
       "count": 2
     },
     {
       "how": "websocket",
-      "host": "nym-exit-pl02.hermes-stakepool.de:9001",
+      "host": "pulse13.nymgateway.com:9001",
       "count": 2
     }
   ],

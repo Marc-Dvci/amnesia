@@ -15,12 +15,12 @@ In the payment-system audits I worked on, the metadata around a payment said mor
 Pools withdrawal looks unlinked on BscScan, while the RPC, the ASP and the relayer each logged the same home
 address at the deposit and at the payment. Amnesia closes that gap and measures it.
 
-|             |                                                                                                                                   |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Live wallet | [amnesia-wallet.pages.dev](https://amnesia-wallet.pages.dev), BSC testnet, test money from a built-in faucet, no sign-in          |
-| Tracks      | Nym: Network Privacy for Wallets, Apps and Agents · Privacy Pools v2: Private Payments                                            |
-| Built with  | Privacy Pools v2 SDK 1.1.0 · `@nymproject/mix-fetch` 3.1.2 · BSC testnet (chain 97) · viem · React · Cloud Run · Cloudflare Pages |
-| Headline    | The services' logs tied 18 of 18 payments to their deposit without Amnesia, and 0 of 6 through it                                 |
+|             |                                                                                                                                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Live wallet | [amnesia-wallet.pages.dev](https://amnesia-wallet.pages.dev), BSC testnet, test money from a built-in faucet, no sign-in. Services: [health](https://amnesia-gateway-jviijqrfdq-ew.a.run.app/health) |
+| Tracks      | Nym: Network Privacy for Wallets, Apps and Agents · Privacy Pools v2: Private Payments                                                                                                               |
+| Built with  | Privacy Pools v2 SDK 1.1.0 · `@nymproject/mix-fetch` 3.1.2 · BSC testnet (chain 97) · viem · React · Cloud Run · Cloudflare Pages                                                                    |
+| Headline    | The services' logs tied 18 of 18 payments to their deposit without Amnesia, and 0 of 6 through it                                                                                                    |
 
 [For judges](#for-judges) · [See it work](#see-it-work) · [How it works](#how-it-works) · [Evidence](#evidence) · [Run it](#run-it) · [Routing report](docs/ROUTING_REPORT.md)
 
@@ -58,7 +58,7 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 6. **Can anything go around the tunnel?** One button tries seven browser APIs against the RPC, the ASP and the
    relayer, from the page and from the worker that holds the tunnel. A refusal counts only when it is proven.
 
-A whole payment takes about two and a half minutes (149 seconds in the [recorded run](results/browser/live-payment.json)) on the public page, most of it the ASP's approval delay and the proofs.
+A whole payment takes about under three minutes (163 seconds in the [recorded run](results/browser/live-payment.json), which also adds a little BNB for the recipient) on the public page, most of it the ASP's approval delay and the proofs.
 
 ## Who it is for
 
@@ -158,12 +158,21 @@ Reproduce the scoring from the committed logs: `pnpm --filter @amnesia/harness l
 
 ### Routing
 
-- **Echo address.** From three GitHub runners, the echo service saw a Microsoft Azure address on the plain network
-  and a Nym exit listed in the Nym directory through the tunnel, every time ([§2](docs/ROUTING_REPORT.md#2-source-address-plain-network-against-the-mixnet)).
-- **Bypass.** On the public page, 24 of 24 attempts to reach the RPC, the ASP or the relayer around the tunnel were
-  refused before leaving the browser ([§3](docs/ROUTING_REPORT.md#3-bypass-detection-and-prevention)). CI repeats the
-  page half on every push.
-- **Latency.** Through Amnesia an RPC read takes 869 ms at the median against 198 ms on the plain network, a relayer submission 2.4 s against 1.7 s, and a whole payment 194 s against 112 s ([§4](docs/ROUTING_REPORT.md#4-latency-plain-network-against-the-mixnet)).
+The echo service's view from three fresh GitHub runners, each asking over the plain network and then through a new
+Nym tunnel ([§2](docs/ROUTING_REPORT.md#2-source-address-plain-network-against-the-mixnet)):
+
+| Runner | Plain network: address seen | Listed Nym exit? | Through Nym: address seen | Listed Nym exit? |
+| -----: | --------------------------- | ---------------- | ------------------------- | ---------------- |
+|      1 | 20.64.183.36                | no               | 185.100.84.191            | yes              |
+|      2 | 52.224.247.69               | no               | 51.159.103.135            | yes              |
+|      3 | 135.119.237.89              | no               | 85.17.180.17              | yes              |
+
+- **Bypass.** On the public page, 31 of 31 refused attempts to reach the RPC, the ASP or the relayer around the tunnel were
+  refused before leaving the browser, each refusal proven by the guard's own error or a policy-violation report
+  ([§3](docs/ROUTING_REPORT.md#3-bypass-detection-and-prevention)). CI repeats the page half on every push.
+- **Latency.** Through Amnesia an RPC read takes 869 ms at the median against 198 ms on the plain network, a relayer
+  submission 2.4 s against 1.7 s, and a whole payment 194 s against 112 s
+  ([§4](docs/ROUTING_REPORT.md#4-latency-plain-network-against-the-mixnet)).
 
 ### Tests
 
