@@ -37,7 +37,7 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 | **Privacy Pools**: use of v2 features (25 %)    | [How the SDK is used](#how-the-sponsors-are-used): Keystore registration, deposit, relayed withdrawal with change, private transfer inside the pool, ragequit (taking an untouched deposit back), note approval from the ASP's association set, the SDK's transport hooks                                                                                                                                                                                                                                                                   |
 | **Privacy Pools**: user experience (20 %)       | Three steps on one screen, with what each service saw beside them, a timer on each step, keys sealed under a passphrase with an encrypted backup file: [`apps/web/src/views/`](apps/web/src/views)                                                                                                                                                                                                                                                                                                                                          |
 | **Privacy Pools**: privacy design (15 %)        | [What stays private and what does not](#what-stays-private), the [linkage experiment](results/linkage/LINKAGE.md), and [what timing alone shows](#what-timing-alone-shows), measured and told to the user before each payment                                                                                                                                                                                                                                                                                                               |
-| **Privacy Pools**: technical execution (10 %)   | 300 tests, decision core coverage 93.4 % of lines, 89.4 % of branches, six browser tests with axe-core, CI on every push: [Evidence](#evidence)                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Privacy Pools**: technical execution (10 %)   | 337 tests, decision core coverage 94.1 % of lines, 90.0 % of branches, six browser tests with axe-core, CI on every push: [Evidence](#evidence)                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ## See it work
 
@@ -223,8 +223,8 @@ Nym tunnel ([§2](docs/ROUTING_REPORT.md#2-source-address-plain-network-against-
 
 ### Tests
 
-300 unit and integration tests and 6 browser tests, all run in CI in random order, with 0 skipped. Decision core
-coverage: 93.4 % of lines, 89.4 % of branches over 16 modules (CI fails under 85 % of lines). Every package and module: [`docs/TESTS.md`](docs/TESTS.md), and the summary of each CI run.
+337 unit and integration tests and 6 browser tests, all run in CI in random order, with 0 skipped. Decision core
+coverage: 94.1 % of lines, 90.0 % of branches over 18 modules (CI fails under 85 % of lines). Every package and module: [`docs/TESTS.md`](docs/TESTS.md), and the summary of each CI run.
 
 ```bash
 pnpm install && pnpm build && pnpm test:ci && node scripts/test-summary.mjs

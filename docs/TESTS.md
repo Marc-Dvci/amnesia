@@ -2,22 +2,22 @@
 
 Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the same tables on every run page.
 
-| Package          | Tests passed |  Lines | Branches |
-| ---------------- | -----------: | -----: | -------: |
-| packages/linker  |     25 of 25 | 50.8 % |   98.4 % |
-| packages/mixnet  |     73 of 73 | 89.5 % |   87.5 % |
-| packages/wallet  |     15 of 15 | 60.2 % |   81.8 % |
-| services/gateway |     64 of 64 | 57.8 % |   79.7 % |
-| apps/web         |     92 of 92 | 24.6 % |   89.2 % |
-| harness          |     31 of 31 | 33.4 % |   87.2 % |
+| Package          | Tests passed |   Lines | Branches |
+| ---------------- | -----------: | ------: | -------: |
+| packages/linker  |     33 of 33 | 100.0 % |   95.8 % |
+| packages/mixnet  |     73 of 73 |  89.5 % |   87.5 % |
+| packages/wallet  |     15 of 15 |  60.2 % |   81.8 % |
+| services/gateway |     64 of 64 |  66.5 % |   80.3 % |
+| apps/web         |   119 of 119 |  43.0 % |   93.8 % |
+| harness          |     33 of 33 |  38.4 % |   90.7 % |
 
-300 tests, 0 failed, 0 skipped.
+337 tests, 0 failed, 0 skipped.
 
-**Decision core, 16 modules: 93.4 % of lines, 89.4 % of branches** (floor 85 % of lines).
+**Decision core, 18 modules: 94.1 % of lines, 90.0 % of branches** (floor 85 % of lines).
 
 | Module                               |   Lines | Branches |
 | ------------------------------------ | ------: | -------: |
-| packages/linker/src/link.ts          | 100.0 % |  100.0 % |
+| packages/linker/src/link.ts          | 100.0 % |   95.7 % |
 | packages/mixnet/src/flows.ts         |  98.5 % |   94.2 % |
 | packages/mixnet/src/guard.ts         |  95.4 % |   84.2 % |
 | packages/mixnet/src/routed-fetch.ts  | 100.0 % |   86.4 % |
@@ -31,5 +31,7 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | apps/web/src/lib/verdict.ts          | 100.0 % |  100.0 % |
 | apps/web/src/lib/probes.ts           | 100.0 % |  100.0 % |
 | apps/web/src/lib/exposure.ts         | 100.0 % |  100.0 % |
-| harness/src/linkage.ts               |  87.2 % |   96.3 % |
+| apps/web/src/lib/timing.ts           | 100.0 % |  100.0 % |
+| apps/web/src/lib/vault.ts            | 100.0 % |  100.0 % |
+| harness/src/linkage.ts               |  88.5 % |   96.4 % |
 | harness/src/routing-report.ts        |  83.2 % |   86.7 % |
