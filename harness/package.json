@@ -15,7 +15,8 @@
     "rehearse": "tsx --env-file-if-exists=../.env src/rehearse.ts",
     "circuits": "tsx src/circuits.ts",
     "collect": "tsx src/collect.ts",
-    "linkage": "tsx src/linkage.ts"
+    "linkage": "tsx src/linkage.ts",
+    "echo": "tsx src/echo.ts"
   },
   "dependencies": {
     "@amnesia/linker": "workspace:*",
