@@ -3,36 +3,26 @@
  * Carries one end of a payment: its own mixnet tunnel, its own Privacy Pools session, its own proofs.
  *
  * The page reaches only its own files. Every request to a service leaves from here, through the tunnel, and
- * is recorded on the way out. The guard is on from the first line: while a tunnel is being set up it lets
- * through only this origin and Nym's own hosts, and once the tunnel is open only this origin (the circuit
- * files). The worker's Content-Security-Policy is the second layer.
+ * is recorded on the way out. The network guard ([`./guard`](./guard.ts)) is installed by the worker's entry
+ * before this module loads: while a tunnel is being set up it lets through only this origin and Nym's own
+ * hosts, and once the tunnel is open only this origin (the circuit files). The worker's
+ * Content-Security-Policy is the second layer.
  */
 import { DEFAULT_CIRCUIT_MANIFEST, NoteStatus, type ILogger } from '@0xbow/privacy-pools-v2-sdk';
 import { FlowRecorder, clearnetTransport, createRoutedFetch, openMixnetTunnel, type Endpoints, type FetchFn, type Transport } from '@amnesia/mixnet';
-import { installNetworkGuard, runBypassProbes } from '@amnesia/mixnet/guard';
+import { runBypassProbes } from '@amnesia/mixnet/guard';
 import { createAmnesiaSession, type AmnesiaSession } from '@amnesia/wallet';
 import { parseAbi, toHex, zeroHash, type Address, type Hex } from 'viem';
 
 import type { Echo, EndApi, EndReply, EndRequest, OpenParams, Quote, ServiceEvent } from '../lib/protocol';
 import { prefetchCircuits, readCircuit } from './circuits';
+import { setTunnelSetup } from './guard';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const CIRCUITS = ['deposit', 'transact_1x1', 'transact_1x2'] as const;
 const CIRCUIT_BASE = `${scope.location.origin}/circuits`;
 const DOLLAR = parseAbi(['function balanceOf(address) view returns (uint256)']);
 const KEYSTORE = parseAbi(['function viewingKeys(address) view returns (bytes32)']);
-
-/** Nym's own hosts, reachable only while a tunnel is being set up: the same list as the worker's CSP. */
-const NYM_SETUP_HOSTS = new Set(['validator.nymtech.net', 'nym-frontdoor.vercel.app', 'nym-frontdoor.global.ssl.fastly.net', 'rpc.nymtech.net']);
-let settingUp = false;
-installNetworkGuard({
-  allow: (url) =>
-    url.origin === scope.location.origin ||
-    url.protocol === 'data:' ||
-    url.protocol === 'blob:' ||
-    (settingUp && (url.protocol === 'wss:' || NYM_SETUP_HOSTS.has(url.hostname))),
-  target: scope as unknown as typeof globalThis,
-});
 
 /** The plain `fetch`, kept for the local test stack only (VITE_LOCAL), where there is no mixnet. */
 const plainFetch: FetchFn = scope.fetch.bind(scope);
@@ -80,6 +70,8 @@ function endpointsOf({ services }: OpenParams): Endpoints {
     artifacts: [],
     faucet: services.faucetUrl ? [services.faucetUrl] : [],
     echo: services.echoUrl ? [services.echoUrl] : [],
+    // The read-back of the services' log (`seen` below) lives next to the echo service.
+    providerLog: services.echoUrl ? [new URL('./provider/events', services.echoUrl).toString()] : [],
   };
 }
 
@@ -110,14 +102,14 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
       transport = { ...clearnetTransport, fetch: plainFetch };
     } else {
       step('Opening a mixnet tunnel');
-      settingUp = true;
+      setTunnelSetup(true);
       try {
         const tunnel = await openMixnetTunnel({ clientId: `amnesia-${params.end}-${crypto.randomUUID()}` });
         transport = tunnel.transport;
         setupMs = tunnel.setupMs;
       } finally {
         // From here on, this realm reaches its own origin only; everything else goes through the tunnel.
-        settingUp = false;
+        setTunnelSetup(false);
       }
     }
 

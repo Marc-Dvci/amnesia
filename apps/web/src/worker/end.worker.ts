@@ -1,5 +1,9 @@
 /// <reference lib="webworker" />
-/** Worker entry: the SDK's proving libraries read a global Buffer as they load, so it is set first. */
+/**
+ * Worker entry. The network guard is imported first, so it is installed before any other module is evaluated;
+ * then the SDK's proving libraries read a global Buffer as they load, so it is set before the SDK is loaded.
+ */
+import './guard';
 import { Buffer } from 'buffer';
 
 import type { EndReply, EndRequest } from '../lib/protocol';

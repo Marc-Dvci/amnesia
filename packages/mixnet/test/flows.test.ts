@@ -10,6 +10,7 @@ const endpoints: Endpoints = {
   artifacts: ['https://app.example/circuits'],
   faucet: [`${GW}/faucet`],
   echo: [`${GW}/echo`],
+  providerLog: [`${GW}/provider/events`],
 };
 const call = (method: string): string => JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: [] });
 
@@ -32,6 +33,7 @@ describe('classify', () => {
     ['https://app.example/circuits/transact_2x2/groth16_pkey.zkey', undefined, 'artifact'],
     [`${GW}/faucet`, undefined, 'faucet'],
     [`${GW}/echo`, undefined, 'echo'],
+    [`${GW}/provider/events?since=1&source=src-1`, undefined, 'provider.log'],
     ['https://elsewhere.example/', undefined, 'other'],
   ])('%s → %s', (url, body, kind) => {
     expect(classify(url, body, endpoints).kind).toBe(kind);

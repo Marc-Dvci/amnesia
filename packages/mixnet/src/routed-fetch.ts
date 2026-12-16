@@ -44,6 +44,7 @@ const REPEATABLE: ReadonlySet<FlowKind> = new Set<FlowKind>([
   'relayer.quote',
   'artifact',
   'echo',
+  'provider.log',
 ]);
 
 /**
@@ -57,16 +58,23 @@ export function isRepeatable(kind: FlowKind): boolean {
 
 /** Thrown in place of a request that would have named an account in {@link RoutedFetchOptions.neverName}. */
 export class NamedAccountError extends Error {
-  constructor(readonly kind: FlowKind) {
-    super(`Refused a ${kind} request: it names the account that made the deposit`);
+  constructor(
+    readonly kind: FlowKind,
+    reason = 'it names the account that made the deposit',
+  ) {
+    super(`Refused a ${kind} request: ${reason}`);
     this.name = 'NamedAccountError';
   }
 }
 
-function textOf(body: unknown): string {
+/** A body's text, or `undefined` for a body that cannot be read without consuming it (Blob, FormData, stream). */
+function textOf(body: unknown): string | undefined {
+  if (body === undefined || body === null) return '';
   if (typeof body === 'string') return body;
-  if (body instanceof Uint8Array || body instanceof ArrayBuffer) return new TextDecoder().decode(body);
-  return '';
+  if (body instanceof URLSearchParams) return body.toString();
+  if (body instanceof ArrayBuffer) return new TextDecoder().decode(body);
+  if (ArrayBuffer.isView(body)) return new TextDecoder().decode(new Uint8Array(body.buffer, body.byteOffset, body.byteLength));
+  return undefined;
 }
 
 function urlOf(input: string | URL | Request): string {
@@ -107,9 +115,13 @@ export function createRoutedFetch(options: RoutedFetchOptions): FetchFn {
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const { kind, rpcMethods } = classify(url, init?.body, endpoints);
     const startedAt = recorder.time();
-    const carried = `${url}\n${textOf(init?.body)}`.toLowerCase();
-    if (neverName.some((account) => carried.includes(account))) {
-      const error = new NamedAccountError(kind);
+    // On an end that must never name an account, a body that cannot be read here is refused too: the check
+    // would otherwise pass it unseen. The SDK and viem send text bodies, so nothing they send is refused this way.
+    const text = textOf(init?.body);
+    const carried = `${url}\n${text ?? ''}`.toLowerCase();
+    const unreadable = neverName.length > 0 && text === undefined;
+    if (unreadable || neverName.some((account) => carried.includes(account))) {
+      const error = unreadable ? new NamedAccountError(kind, 'its body cannot be checked for the account that made the deposit') : new NamedAccountError(kind);
       recorder.add({
         kind,
         route: 'blocked',

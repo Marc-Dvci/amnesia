@@ -33,6 +33,19 @@ export class BypassBlockedError extends Error {
   }
 }
 
+/** Recent refusals in this realm, newest last: the proof a probe reads when an API reports failure without an error. */
+const refusals: BlockedAttempt[] = [];
+
+/**
+ * Whether the guard refused this API for this origin since `since`.
+ *
+ * `sendBeacon` reports a refusal as `false`, the same answer the browser gives for its own reasons, so a
+ * probe confirms the refusal here before it counts it.
+ */
+export function guardRefused(api: BlockedAttempt['api'], origin: string, since: number): boolean {
+  return refusals.some((r) => r.api === api && r.at >= since && r.url.startsWith(origin));
+}
+
 function resolveUrl(raw: string | URL, base: string | undefined): URL {
   return new URL(raw, base);
 }
@@ -51,6 +64,8 @@ export function installNetworkGuard(options: GuardOptions): () => void {
     const url = resolveUrl(raw, base);
     if (options.allow(url)) return;
     const attempt: BlockedAttempt = { api, url: url.toString(), at: Date.now() };
+    refusals.push(attempt);
+    if (refusals.length > 200) refusals.shift();
     options.onBlocked?.(attempt);
     throw new BypassBlockedError(attempt);
   };
@@ -247,12 +262,16 @@ export async function runBypassProbes(targets: readonly string[], g: typeof glob
 
       const nav = (g as { navigator?: Navigator }).navigator;
       if (nav && typeof nav.sendBeacon === 'function') {
+        const sent = Date.now();
         const queued = nav.sendBeacon(target, '{}');
-        results.push({
-          api: 'beacon',
-          target,
-          ...(queued ? await after(origin, 'the beacon was queued') : { refused: true, by: 'guard' as const, detail: 'sendBeacon refused' }),
-        });
+        // A beacon answers false both when the guard refused it and when the browser declined it for its own
+        // reasons: only the guard's own record of the refusal proves which.
+        const declined: Outcome = guardRefused('beacon', origin, sent)
+          ? { refused: true, by: 'guard', detail: 'the guard refused the beacon' }
+          : await after(origin, '').then((later) =>
+              later.refused ? later : { refused: false, by: 'unknown' as const, detail: 'failed for another reason: sendBeacon returned false' },
+            );
+        results.push({ api: 'beacon', target, ...(queued ? await after(origin, 'the beacon was queued') : declined) });
       }
 
       const doc = (g as { document?: Document }).document;

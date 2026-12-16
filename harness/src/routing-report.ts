@@ -71,12 +71,14 @@ const FLOW_NAMES: Record<FlowKind, string> = {
   artifact: 'Circuit files',
   faucet: 'Test-money faucet',
   echo: 'Echo service (measurement only)',
+  'provider.log': "Read-back of the services' log, for the page's panel",
   other: 'Other',
 };
 
 /** Why a flow carried nothing in the Amnesia payments. */
 const NOT_SENT: Partial<Record<FlowKind, string>> = {
   'rpc.receipt': 'none: confirmations come from the bulk event reads above',
+  'provider.log': "page only: after each step, through that step's tunnel",
 };
 
 const pct = (n: number, d: number): string => (d === 0 ? '' : `${Math.round((100 * n) / d)} %`);

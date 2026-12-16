@@ -23,6 +23,7 @@ export const FLOW_KINDS = [
   'artifact',
   'faucet',
   'echo',
+  'provider.log',
   'other',
 ] as const;
 
@@ -52,6 +53,7 @@ export const FLOW_EXPOSURE: Record<FlowKind, string> = {
   artifact: 'The host learns that the client uses Privacy Pools.',
   faucet: 'The faucet learns the address it funds.',
   echo: 'The echo service learns nothing beyond the source address it reports.',
+  'provider.log': 'The gateway learns that this source asks for its own requests since the end opened.',
   other: 'Unclassified request.',
 };
 
@@ -86,6 +88,8 @@ export interface Endpoints {
   artifacts: string[];
   faucet: string[];
   echo: string[];
+  /** The services' own request log, which the page reads back through each end's tunnel. */
+  providerLog?: string[];
 }
 
 const RPC_BROADCAST = new Set(['eth_sendRawTransaction', 'eth_sendTransaction']);
@@ -185,6 +189,7 @@ export function classify(input: string | URL, body: unknown, endpoints: Endpoint
     ['artifacts', endpoints.artifacts],
     ['faucet', endpoints.faucet],
     ['echo', endpoints.echo],
+    ['providerLog', endpoints.providerLog ?? []],
   ];
   let role: keyof Endpoints | undefined;
   let baseLength = -1;
@@ -213,6 +218,8 @@ export function classify(input: string | URL, body: unknown, endpoints: Endpoint
       return { kind: 'faucet', rpcMethods: [] };
     case 'echo':
       return { kind: 'echo', rpcMethods: [] };
+    case 'providerLog':
+      return { kind: 'provider.log', rpcMethods: [] };
     default:
       return { kind: 'other', rpcMethods: [] };
   }

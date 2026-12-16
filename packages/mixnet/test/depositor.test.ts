@@ -80,6 +80,34 @@ describe('a routed fetch with accounts it must never name', () => {
     expect(sent).toEqual([]);
   });
 
+  it.each([
+    ['a Blob', () => new Blob([calldata])],
+    ['FormData', () => new FormData()],
+  ])('refuses a body it cannot read (%s), since it could carry the depositor unseen', async (_kind, body) => {
+    const { sent, recorder, fetch } = build();
+    await expect(fetch('https://gw.example/rpc', { method: 'POST', body: body() })).rejects.toThrow(/cannot be checked/);
+    expect(sent).toEqual([]);
+    expect(recorder.all()[0]).toMatchObject({ route: 'blocked' });
+  });
+
+  it('reads URL-encoded and typed-array bodies', async () => {
+    const { sent, fetch } = build();
+    await expect(fetch('https://gw.example/relayer/v1/quote', { method: 'POST', body: new URLSearchParams({ to: OWNER }) })).rejects.toBeInstanceOf(
+      NamedAccountError,
+    );
+    const bytes = new TextEncoder().encode(JSON.stringify({ data: calldata }));
+    await expect(fetch('https://gw.example/rpc', { method: 'POST', body: new DataView(bytes.buffer) })).rejects.toBeInstanceOf(NamedAccountError);
+    expect(sent).toEqual([]);
+  });
+
+  it('lets an end with nothing to hide send any body', async () => {
+    const sent: string[] = [];
+    const transport = { route: 'mixnet' as const, fetch: ((url) => (sent.push(String(url)), Promise.resolve(new Response('{}')))) as FetchFn };
+    const fetch = createRoutedFetch({ transport, recorder: new FlowRecorder(() => 0), endpoints, side: 'deposit' });
+    await fetch('https://gw.example/rpc', { method: 'POST', body: new Blob(['{}']) });
+    expect(sent).toHaveLength(1);
+  });
+
   it('lets every other request through', async () => {
     const { sent, fetch } = build();
     await fetch('https://gw.example/rpc', post({ method: 'eth_call', params: [{ to: KEYSTORE, data: `0x${SHOP.slice(2)}` }] }));

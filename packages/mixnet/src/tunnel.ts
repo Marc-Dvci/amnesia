@@ -6,7 +6,7 @@ export interface TunnelOptions {
   clientId?: string;
   /** Pins the exit (IP Packet Router). Omitted, the client picks one from the live directory. */
   preferredIpr?: string;
-  /** Loopix cover traffic. On by default; the routing report measures both settings. */
+  /** Loopix cover traffic and Poisson-timed sending. On by default, and on in every run the routing report uses. */
   coverTraffic?: boolean;
   /**
    * Setup attempts in this realm. Defaults to 1: a setup that hangs can leave the realm's tunnel unusable,

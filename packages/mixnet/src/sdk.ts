@@ -219,6 +219,7 @@ export class PrivateRpcInteractor extends ViemRPCInteractor {
       const logs = await this.client.getLogs({ address: this.watch, fromBlock: from, toBlock: 'latest' });
       const own = logs.filter((log) => log.transactionHash?.toLowerCase() === target);
       if (own.length > 0) {
+        // A reverted transaction leaves no logs, so finding this hash among the pool's logs means it succeeded.
         const first = own[0]!;
         return {
           txHash: hash,

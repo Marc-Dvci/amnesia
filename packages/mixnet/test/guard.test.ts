@@ -102,6 +102,14 @@ describe('runBypassProbes', () => {
     expect(results.every((r) => !r.refused && r.by === 'none')).toBe(true);
   });
 
+  it('counts a beacon that comes back false as a refusal only when the guard refused it', async () => {
+    const { realm } = fakeRealm();
+    // No guard in this realm: the browser itself declines the beacon.
+    (realm.navigator as { sendBeacon: unknown }).sendBeacon = () => false;
+    const results = await runBypassProbes(['https://declined.example/rpc'], realm);
+    expect(results.find((r) => r.api === 'beacon')).toMatchObject({ refused: false, by: 'unknown' });
+  });
+
   it('never counts a failure for another reason as a refusal', async () => {
     const { realm } = fakeRealm();
     (realm as { fetch: unknown }).fetch = () => Promise.reject(new TypeError('Failed to fetch'));
