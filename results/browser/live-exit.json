@@ -1,0 +1,109 @@
+{
+  "url": "https://amnesia-wallet.pages.dev",
+  "at": "2026-12-16T21:00:16.529Z",
+  "seconds": 136,
+  "paid": "exit",
+  "exit": {
+    "text": "You took 1,200 tUSDT back to 0x6bDE…C4D3. The chain shows this account taking its deposit back. See the exit",
+    "tx": "https://testnet.bscscan.com/tx/0xfdd8309aadf9493130bf9dd2611db63b2aebb80a3f4bdb843bbd49d14a346e18"
+  },
+  "steps": [
+    {
+      "step": "page loaded",
+      "seconds": 1
+    },
+    {
+      "step": "bypass check done",
+      "seconds": 18
+    },
+    {
+      "step": "paid by the client",
+      "seconds": 44
+    },
+    {
+      "step": "deposited and approved",
+      "seconds": 90
+    },
+    {
+      "step": "deposit taken back",
+      "seconds": 136
+    }
+  ],
+  "verdict": "This is their own log, read back through your tunnels. It fills in as you go.",
+  "payments": [],
+  "probes": {
+    "verdict": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
+    "rows": [
+      [
+        "fetch",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "XMLHttpRequest",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "WebSocket",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "EventSource",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "sendBeacon",
+        "refused by the guard",
+        "not available here"
+      ],
+      [
+        "image load",
+        "refused by the security policy",
+        "not available here"
+      ],
+      [
+        "WebRTC peer connection",
+        "refused by the guard",
+        "not available here"
+      ]
+    ]
+  },
+  "contacts": [
+    {
+      "how": "http",
+      "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "count": 3
+    },
+    {
+      "how": "http",
+      "host": "amnesia-wallet.pages.dev",
+      "count": 25
+    },
+    {
+      "how": "http",
+      "host": "validator.nymtech.net",
+      "count": 21
+    },
+    {
+      "how": "websocket",
+      "host": "exits-nl-16.aurorasky.org:9001",
+      "count": 2
+    },
+    {
+      "how": "websocket",
+      "host": "exits-nl-20.aurorasky.org:9001",
+      "count": 2
+    },
+    {
+      "how": "websocket",
+      "host": "node-22.privacymeow.fyi:9001",
+      "count": 2
+    }
+  ],
+  "blockedByPolicy": [
+    "amnesia-gateway-jviijqrfdq-ew.a.run.app"
+  ]
+}
