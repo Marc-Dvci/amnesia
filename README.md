@@ -42,7 +42,7 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 ## See it work
 
 <p align="center">
-  <img src="docs/screen-yours.png" width="860" alt="After a live payment through Amnesia: the deposit end reached the services from one Nym exit, drawn in red, the paying end from another, drawn in blue, and no paying-end request names the depositor. Verdict: nothing to join. Below, what stays public on the chain: both amounts and both times.">
+  <img src="docs/screen-yours.png" width="860" alt="After a live payment through Amnesia: the deposit end reached the services from one Nym exit, drawn in red, the paying end from another, drawn in blue, and no paying-end request names the depositor. Verdict: the network joins nothing; timing still can, because this deposit was the last one before the payment. Below, what stays public on the chain: both amounts and both times.">
 </p>
 
 1. Open [amnesia-wallet.pages.dev](https://amnesia-wallet.pages.dev). The first screen shows three real payments
@@ -62,7 +62,7 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 6. **Can anything go around the tunnel?** One button tries seven browser APIs against the RPC, the ASP and the
    relayer, from the page and from the worker that holds the tunnel. A refusal counts only when it is proven.
 
-A whole payment takes under three minutes on the public page: 163 seconds in the [recorded run](results/browser/live-payment.json), which also adds a little BNB for the recipient. Each step shows its time against that run. In the experiment the same payment took 112 s on the plain network (the ASP's 30-second approval, the proofs and the blocks) and 194 s through Amnesia: the mixnet adds about 80 s. The demo pays a minute after the deposit to keep the run short, and then timing alone points at the deposit: the quote says so before you pay, and the verdict after ([what timing shows](#what-timing-alone-shows)).
+A whole payment takes about three minutes on the public page: 184 seconds in the [recorded run](results/browser/live-payment.json), which also adds a little BNB for the recipient. Each step shows its time against that run. In the experiment the same payment took 112 s on the plain network (the ASP's 30-second approval, the proofs and the blocks) and 194 s through Amnesia: the mixnet adds about 80 s. The demo pays a minute after the deposit to keep the run short, and then timing alone points at the deposit: the quote says so before you pay, and the verdict after ([what timing shows](#what-timing-alone-shows)).
 
 ## Who it is for
 

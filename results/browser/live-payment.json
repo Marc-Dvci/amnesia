@@ -1,43 +1,43 @@
 {
   "url": "https://amnesia-wallet.pages.dev",
-  "at": "2026-12-16T17:42:08.021Z",
-  "seconds": 163,
+  "at": "2026-12-16T22:11:32.607Z",
+  "seconds": 184,
   "paid": "address",
   "gasTopUp": true,
-  "quote": "300 tUSDT reaches 0xd470…E8F7. The relayer charges 0.13 tUSDT on top. The chain shows the amount, the time and this address. It does not show which deposit paid. Pay Change",
+  "quote": "300 tUSDT reaches 0x772a…77F1. The relayer charges 0.13 tUSDT on top. The chain shows the amount, the time and this address. It does not show which deposit paid. Timing: yours is still the last deposit in the pool, made under a minute ago. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out. Pay Change",
   "steps": [
     {
       "step": "page loaded",
-      "seconds": 2
+      "seconds": 1
     },
     {
       "step": "bypass check done",
-      "seconds": 17
+      "seconds": 16
     },
     {
       "step": "paid by the client",
-      "seconds": 33
+      "seconds": 32
     },
     {
       "step": "deposited and approved",
-      "seconds": 98
+      "seconds": 100
     },
     {
       "step": "paying end open, note found",
-      "seconds": 133
+      "seconds": 145
     },
     {
       "step": "quote received",
-      "seconds": 144
+      "seconds": 158
     },
     {
       "step": "recipient paid",
-      "seconds": 163
+      "seconds": 179
     }
   ],
-  "verdict": "Nothing to join. Two sources, and no request from the second names the first.",
+  "verdict": "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 1 min apart.",
   "payments": [
-    "300 tUSDT to 0xd470…E8F7. See the payment"
+    "300 tUSDT to 0x772a…77F1. See the payment"
   ],
   "probes": {
     "verdict": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
@@ -88,21 +88,21 @@
     {
       "how": "http",
       "host": "amnesia-wallet.pages.dev",
-      "count": 19
+      "count": 22
     },
     {
       "how": "http",
       "host": "validator.nymtech.net",
-      "count": 17
+      "count": 14
     },
     {
       "how": "websocket",
-      "host": "exit-node.finland-16.nym.cat:9001",
+      "host": "exits-nl-10.aurorasky.org:9001",
       "count": 2
     },
     {
       "how": "websocket",
-      "host": "pulse13.nymgateway.com:9001",
+      "host": "gw-at-02.nym.aethergate.org:9001",
       "count": 2
     }
   ],

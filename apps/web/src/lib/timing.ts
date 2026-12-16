@@ -7,10 +7,10 @@ import { gap } from './exposure';
 export const RECORDED_SECONDS = {
   probe: 15,
   receive: 16,
-  deposit: 65,
-  findNotes: 35,
-  review: 11,
-  pay: 19,
+  deposit: 68,
+  findNotes: 45,
+  review: 13,
+  pay: 21,
 } as const;
 
 /** Something the wallet does that the person waits for. */
