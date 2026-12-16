@@ -1,4 +1,5 @@
 import {
+  DEFAULT_CIRCUIT_MANIFEST,
   PoolSessionBuilder,
   type CircuitManifest,
   type ILogger,
@@ -12,10 +13,26 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { chainFor, type PoolDeployment, type ServiceEndpoints } from './deployment.js';
 import type { AccountKeys } from './keys.js';
 
-/** Where proofs read their circuit files from. */
+/** Where proofs read their circuit files from. Files from a gateway are checked against the SDK's pinned hashes. */
 export type CircuitSource =
   | { kind: 'directory'; path: string }
-  | { kind: 'gateway'; urls: string[]; manifest: CircuitManifest };
+  | { kind: 'gateway'; urls: string[] };
+
+/**
+ * The SDK's pinned circuit files, with every SHA-256 in the `0x` form its session builder accepts.
+ *
+ * The published manifest writes the digests bare, and the builder's schema refuses them that way.
+ */
+export function pinnedCircuits(): CircuitManifest {
+  return Object.fromEntries(
+    Object.entries(DEFAULT_CIRCUIT_MANIFEST).map(([name, files]) => [
+      name,
+      Object.fromEntries(
+        Object.entries(files).map(([key, value]) => [key, key.endsWith('Sha256') && !value.startsWith('0x') ? `0x${value}` : value]),
+      ),
+    ]),
+  ) as CircuitManifest;
+}
 
 /** Options for {@link createAmnesiaSession}. */
 export interface AmnesiaSessionOptions {
@@ -67,7 +84,7 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
   const circuitConfig =
     options.circuits.kind === 'directory'
       ? { circuitArtifactsDir: options.circuits.path }
-      : { circuitGatewayUrls: options.circuits.urls, circuitManifest: options.circuits.manifest };
+      : { circuitGatewayUrls: options.circuits.urls, circuitManifest: pinnedCircuits() };
 
   const builder = PoolSessionBuilder.fromConfig({
     chainId: deployment.chainId,

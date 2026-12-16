@@ -1,7 +1,8 @@
+import { DEFAULT_CIRCUIT_MANIFEST } from '@0xbow/privacy-pools-v2-sdk';
 import { x25519 } from '@noble/curves/ed25519.js';
 import { describe, expect, it } from 'vitest';
 
-import { chainFor, createAccountKeys, parseAccountKeys, parseDeployment, viewingPublicKeyOf } from '../src/index.js';
+import { chainFor, createAccountKeys, parseAccountKeys, parseDeployment, pinnedCircuits, viewingPublicKeyOf } from '../src/index.js';
 
 const seeded = (): ((n: number) => Uint8Array) => {
   let i = 1;
@@ -67,5 +68,15 @@ describe('deployment', () => {
     const chain = chainFor(parseDeployment(deployment), 'https://gw.example/rpc');
     expect(chain.id).toBe(97);
     expect(chain.rpcUrls.default.http).toEqual(['https://gw.example/rpc']);
+  });
+});
+
+describe('pinnedCircuits', () => {
+  it('keeps every published digest and writes it the way the session builder accepts', () => {
+    const { transact_1x2: pinned } = pinnedCircuits();
+    const published = DEFAULT_CIRCUIT_MANIFEST.transact_1x2!;
+    expect(pinned!.provingKey).toBe(published.provingKey);
+    expect(pinned!.provingKeySha256).toBe(`0x${published.provingKeySha256}`);
+    expect(Object.keys(pinnedCircuits())).toEqual(Object.keys(DEFAULT_CIRCUIT_MANIFEST));
   });
 });

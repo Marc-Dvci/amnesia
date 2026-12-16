@@ -76,11 +76,13 @@ export class ProviderLog {
    *
    * @param since - Milliseconds since the epoch.
    * @param limit - Most recent events to return.
+   * @param source - Only events from the source with this tag.
    */
-  publicView(since = 0, limit = 500): PublicEvent[] {
+  publicView(since = 0, limit = 500, source?: string): PublicEvent[] {
     return this.raw()
       .filter((e) => e.t >= since)
-      .slice(-limit)
-      .map((e) => ({ ...e, source: this.tag(e.source), viaMixnet: this.options.isMixnetExit(e.source) }));
+      .map((e) => ({ ...e, source: this.tag(e.source), viaMixnet: this.options.isMixnetExit(e.source) }))
+      .filter((e) => source === undefined || e.source === source)
+      .slice(-limit);
   }
 }

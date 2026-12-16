@@ -178,7 +178,7 @@ export function createApp(deps: AppDeps): Hono {
 
   app.get('/provider/events', (c) => {
     const since = Number(c.req.query('since') ?? 0);
-    return c.json({ events: log.publicView(since) });
+    return c.json({ events: log.publicView(since, 500, c.req.query('source')) });
   });
 
   app.get('/provider/links', async (c) => {
