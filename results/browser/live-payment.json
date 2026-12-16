@@ -1,0 +1,99 @@
+{
+  "url": "https://amnesia-wallet.pages.dev",
+  "at": "2026-12-16T16:47:19.416Z",
+  "seconds": 149,
+  "steps": [
+    {
+      "step": "page loaded",
+      "seconds": 1
+    },
+    {
+      "step": "bypass check done",
+      "seconds": 16
+    },
+    {
+      "step": "paid by the client",
+      "seconds": 36
+    },
+    {
+      "step": "deposited and approved",
+      "seconds": 77
+    },
+    {
+      "step": "paying end open, note found",
+      "seconds": 118
+    },
+    {
+      "step": "quote received",
+      "seconds": 128
+    },
+    {
+      "step": "recipient paid",
+      "seconds": 149
+    }
+  ],
+  "verdict": "Nothing to join. Two sources, and no request from the second names the first.",
+  "payments": [
+    "300 tUSDT to 0xa54a…6b1b. See the payment"
+  ],
+  "probes": {
+    "verdict": "24 of 24 refused before leaving the browser: 21 by the wallet's guard, 3 by the page's security policy.",
+    "rows": [
+      [
+        "fetch",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "XMLHttpRequest",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "WebSocket",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "sendBeacon",
+        "refused by the guard",
+        "not available here"
+      ],
+      [
+        "image load",
+        "refused by the security policy",
+        "not available here"
+      ]
+    ]
+  },
+  "contacts": [
+    {
+      "how": "http",
+      "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "count": 3
+    },
+    {
+      "how": "http",
+      "host": "amnesia-wallet.pages.dev",
+      "count": 19
+    },
+    {
+      "how": "http",
+      "host": "validator.nymtech.net",
+      "count": 17
+    },
+    {
+      "how": "websocket",
+      "host": "nym-exit-no01.hermes-stakepool.de:9001",
+      "count": 2
+    },
+    {
+      "how": "websocket",
+      "host": "nym-exit-pl02.hermes-stakepool.de:9001",
+      "count": 2
+    }
+  ],
+  "blockedByPolicy": [
+    "amnesia-gateway-jviijqrfdq-ew.a.run.app"
+  ]
+}

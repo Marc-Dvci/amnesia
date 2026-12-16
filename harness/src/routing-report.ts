@@ -1,0 +1,257 @@
+/**
+ * Writes the routing report from the saved runs, so every number in it traces back to a file.
+ *
+ * Usage: pnpm --filter @amnesia/harness routing-report <results-dir> <out.md>
+ *   Reads <results>/linkage/linkage.json, <results>/linkage/sessions/*.json, <results>/echo/*.json and
+ *   <results>/browser/live-payment.json.
+ */
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+import { FLOW_EXPOSURE, FLOW_KINDS, type FlowKind } from '@amnesia/mixnet';
+
+import type { EchoRun } from './echo.js';
+import type { LinkageReport } from './linkage.js';
+import type { SessionResult } from './session.js';
+
+/** One echo comparison, as `echo` saves it. */
+export interface EchoComparison {
+  at: string;
+  plain: EchoRun;
+  mixnet: EchoRun;
+  tunnelSetupMs: number;
+}
+
+/** One live run of the page, as `e2e:live` saves it. */
+export interface BrowserRun {
+  url: string;
+  at: string;
+  seconds: number;
+  verdict: string;
+  probes: { verdict: string; rows: string[][] };
+  contacts: { how: 'http' | 'websocket'; host: string; count: number }[];
+  blockedByPolicy: string[];
+}
+
+/** Everything the report is built from. */
+export interface RoutingInputs {
+  linkage: LinkageReport;
+  sessions: SessionResult[];
+  echoes: EchoComparison[];
+  browser?: BrowserRun;
+}
+
+/** Requests per flow kind and route, over the sessions of one setup. */
+export function routeCounts(sessions: readonly SessionResult[], setup: SessionResult['setup']): Map<FlowKind, Record<string, number>> {
+  const out = new Map<FlowKind, Record<string, number>>();
+  for (const session of sessions.filter((s) => s.setup === setup)) {
+    for (const record of session.records) {
+      const row = out.get(record.kind) ?? {};
+      row[record.route] = (row[record.route] ?? 0) + 1;
+      out.set(record.kind, row);
+    }
+  }
+  return out;
+}
+
+const FLOW_NAMES: Record<FlowKind, string> = {
+  'rpc.read': 'RPC reads (balances, keys, gas, nonces)',
+  'rpc.logs': 'RPC event sync (pool logs)',
+  'rpc.broadcast': 'RPC transaction broadcast',
+  'rpc.receipt': 'RPC receipt polling',
+  'asp.root': 'ASP association-set root',
+  'asp.leaves': 'ASP association-set leaves',
+  'asp.label': 'ASP status of one deposit',
+  'asp.pubkey': 'ASP encryption key',
+  'asp.snapshot': 'ASP pool event snapshot',
+  'asp.notes': 'ASP note events',
+  'relayer.details': 'Relayer details',
+  'relayer.quote': 'Relayer fee quote',
+  'relayer.relay': 'Relayer submission',
+  artifact: 'Circuit files',
+  faucet: 'Test-money faucet',
+  echo: 'Echo service (measurement only)',
+  other: 'Other',
+};
+
+const pct = (n: number, d: number): string => (d === 0 ? '' : `${Math.round((100 * n) / d)} %`);
+const median = (values: readonly number[]): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.length === 0 ? 0 : (sorted[Math.ceil(sorted.length / 2) - 1] ?? 0);
+};
+
+/** Section 1: every flow the wallet sends, and how it left in the Amnesia sessions. */
+export function renderFlowTable(inputs: RoutingInputs): string {
+  const counts = routeCounts(inputs.sessions, 'amnesia');
+  const payments = inputs.sessions.filter((s) => s.setup === 'amnesia').length;
+  const rows = FLOW_KINDS.filter((k) => k !== 'other' && k !== 'artifact').map((kind) => {
+    const c = counts.get(kind) ?? {};
+    const mixnet = c.mixnet ?? 0;
+    const clearnet = c.clearnet ?? 0;
+    const blocked = c.blocked ?? 0;
+    const total = mixnet + clearnet + blocked;
+    const seen = total === 0 ? 'not sent: answered on the device' : `${mixnet} of ${total} by mixnet${blocked ? `, ${blocked} refused` : ''}`;
+    return `| ${FLOW_NAMES[kind]} | Mixnet | ${seen} | ${FLOW_EXPOSURE[kind]} |`;
+  });
+  const total = [...counts.values()].reduce((sum, c) => sum + (c.mixnet ?? 0) + (c.clearnet ?? 0) + (c.blocked ?? 0), 0);
+  const mixnet = [...counts.values()].reduce((sum, c) => sum + (c.mixnet ?? 0), 0);
+  return [
+    `Over ${payments} Amnesia payments, ${mixnet} of ${total} service requests left by the mixnet (${pct(mixnet, total)}). The rest of this table lists the browser's own requests, which the harness does not make.`,
+    '',
+    '| Flow | Route | Requests in the Amnesia payments | What the receiving service learns |',
+    '|---|---|---|---|',
+    ...rows,
+    `| ${FLOW_NAMES.artifact} | Clearnet, page origin (exception 2) | loaded once per browser | ${FLOW_EXPOSURE.artifact} |`,
+    '| Page shell: HTML, scripts, styles, fonts | Clearnet, page origin (exception 1) | loaded once per visit | The host learns that someone opened Amnesia. |',
+    '| Nym directory, validator.nymtech.net | Clearnet (exception 3) | before each tunnel | Nym learns that this address starts a mixnet client. |',
+    '| Nym entry gateway, WebSocket on port 9001 | The mixnet itself | one socket per tunnel | The entry gateway sees the address and encrypted Sphinx packets, never the destination. |',
+  ].join('\n');
+}
+
+/** Section 2: the source address the echo service saw. */
+export function renderEcho(inputs: RoutingInputs): string {
+  const rows = inputs.echoes.map(
+    (e, i) =>
+      `| ${i + 1} | ${e.plain.ip} | ${e.plain.viaMixnet ? 'yes' : 'no'} | ${median(e.plain.ms)} | ${e.mixnet.ip} | ${e.mixnet.viaMixnet ? 'yes' : 'no'} | ${median(e.mixnet.ms)} |`,
+  );
+  const setups = inputs.linkage.setups.map(
+    (s) => `| ${SETUP_NAMES[s.setup]} | ${s.sessions} | ${s.sameSourceBothEnds} of ${s.sessions} | ${s.mixnetBothEnds} of ${s.sessions} |`,
+  );
+  return [
+    'Each row is a fresh GitHub runner. It asks the echo service for its own address over the plain network, then through a new Nym tunnel. The echo service checks the address against the exit nodes in the Nym directory.',
+    '',
+    '| Run | Plain network: address seen | Nym exit? | Median ms | Through Nym: address seen | Nym exit? | Median ms |',
+    '|---:|---|---|---:|---|---|---:|',
+    ...rows,
+    '',
+    'The same check runs at both ends of every payment in the linkage experiment. The echo service keeps a keyed tag of each address, never the address.',
+    '',
+    '| Setup | Payments | One address at both ends | Nym exit at both ends |',
+    '|---|---:|---:|---:|',
+    ...setups,
+  ].join('\n');
+}
+
+/** Section 3: what the live page reported when it tried to go around its own tunnel. */
+export function renderBypass(inputs: RoutingInputs): string {
+  const { browser } = inputs;
+  if (!browser) return 'No live browser run saved yet.';
+  const table = browser.probes.rows.map((cells) => `| ${cells.join(' | ')} |`);
+  const pageHost = new URL(browser.url).host;
+  const hosts = browser.contacts.map((c) => {
+    const role =
+      c.host === pageHost
+        ? 'the page and its circuit files'
+        : c.host === 'validator.nymtech.net'
+          ? 'Nym directory'
+          : c.how === 'websocket'
+            ? 'Nym entry gateway'
+            : browser.blockedByPolicy.includes(c.host)
+              ? 'refused by the page policy, never sent'
+              : 'unexpected';
+    return `| ${c.how} | ${c.host} | ${c.count} | ${role} |`;
+  });
+  return [
+    `Live page, ${browser.at.slice(0, 10)}: "${browser.probes.verdict}"`,
+    '',
+    '| API | From the page | From the tunnel worker |',
+    '|---|---|---|',
+    ...table,
+    '',
+    `Every host the browser contacted during that visit, which also made one full payment (${browser.seconds} s, "${browser.verdict}"):`,
+    '',
+    '| Kind | Host | Requests | Role |',
+    '|---|---|---:|---|',
+    ...hosts,
+  ].join('\n');
+}
+
+const SETUP_NAMES: Record<SessionResult['setup'], string> = {
+  direct: 'Plain network',
+  'one-tunnel': 'One Nym tunnel for both ends',
+  'two-tunnels': 'Two Nym tunnels, stock SDK',
+  amnesia: 'Amnesia',
+};
+
+/** Flows compared in section 4, in order. */
+const LATENCY_FLOWS: FlowKind[] = ['rpc.read', 'rpc.logs', 'rpc.broadcast', 'asp.leaves', 'asp.snapshot', 'relayer.quote', 'relayer.relay', 'echo'];
+
+/** Section 4: latency, plain network against Amnesia. */
+export function renderLatency(inputs: RoutingInputs): string {
+  const rows = LATENCY_FLOWS.flatMap((kind) => {
+    const flow = inputs.linkage.latency.find((l) => l.kind === kind);
+    const plain = flow?.bySetup.direct;
+    const amnesia = flow?.bySetup.amnesia;
+    if (!plain || !amnesia) return [];
+    const ratio = plain.medianMs > 0 ? `${(amnesia.medianMs / plain.medianMs).toFixed(1)}x` : '';
+    return [`| ${FLOW_NAMES[kind]} | ${plain.medianMs} | ${plain.p90Ms} | ${plain.n} | ${amnesia.medianMs} | ${amnesia.p90Ms} | ${amnesia.n} | ${ratio} |`];
+  });
+  const whole = inputs.linkage.setups.map(
+    (s) => `| ${SETUP_NAMES[s.setup]} | ${s.sessions} | ${s.medianSeconds} | ${s.medianTunnelMs === null ? 'no tunnel' : s.medianTunnelMs} |`,
+  );
+  return [
+    '| Flow | Plain median ms | Plain p90 ms | n | Amnesia median ms | Amnesia p90 ms | n | Amnesia / plain |',
+    '|---|---:|---:|---:|---:|---:|---:|---:|',
+    ...rows,
+    '',
+    'A whole payment, from the faucet to the recipient paid, includes the 30-second approval delay of the ASP and the proofs:',
+    '',
+    '| Setup | Payments | Median seconds | Tunnel setup, median ms |',
+    '|---|---:|---:|---:|',
+    ...whole,
+  ].join('\n');
+}
+
+function readJsonDir<T>(dir: string): T[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as T);
+}
+
+/** Loads the saved runs. */
+export function readInputs(results: string): RoutingInputs {
+  const browserPath = join(results, 'browser', 'live-payment.json');
+  return {
+    linkage: JSON.parse(readFileSync(join(results, 'linkage', 'linkage.json'), 'utf8')) as LinkageReport,
+    sessions: readJsonDir<SessionResult>(join(results, 'linkage', 'sessions')),
+    echoes: readJsonDir<EchoComparison>(join(results, 'echo')),
+    browser: existsSync(browserPath) ? (JSON.parse(readFileSync(browserPath, 'utf8')) as BrowserRun) : undefined,
+  };
+}
+
+/** The four sections the Nym track asks for, as Markdown fragments keyed by marker name. */
+export function renderSections(inputs: RoutingInputs): Record<'flows' | 'echo' | 'bypass' | 'latency', string> {
+  return { flows: renderFlowTable(inputs), echo: renderEcho(inputs), bypass: renderBypass(inputs), latency: renderLatency(inputs) };
+}
+
+/**
+ * Replaces the text between `<!-- generated:name -->` and `<!-- /generated:name -->` in a document.
+ *
+ * @throws {Error} When a marker is missing, so a renamed heading cannot drop a table unnoticed.
+ */
+export function fillMarkers(doc: string, sections: Record<string, string>): string {
+  let out = doc;
+  for (const [name, body] of Object.entries(sections)) {
+    const open = `<!-- generated:${name} -->`;
+    const close = `<!-- /generated:${name} -->`;
+    const start = out.indexOf(open);
+    const end = out.indexOf(close);
+    if (start < 0 || end < start) throw new Error(`marker ${name} missing`);
+    out = `${out.slice(0, start + open.length)}\n${body}\n${out.slice(end)}`;
+  }
+  return out;
+}
+
+function main(): void {
+  const [resultsArg, docArg] = process.argv.slice(2).filter((a) => a !== '--');
+  if (!resultsArg || !docArg) throw new Error('usage: routing-report <results-dir> <doc.md>');
+  const cwd = process.env.INIT_CWD ?? process.cwd();
+  const doc = resolve(cwd, docArg);
+  const filled = fillMarkers(readFileSync(doc, 'utf8'), renderSections(readInputs(resolve(cwd, resultsArg))));
+  writeFileSync(doc, filled);
+  console.log(`wrote ${doc}`);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) main();

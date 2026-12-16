@@ -1,0 +1,36 @@
+import type { Address, Hex } from 'viem';
+
+import { dollars, short } from './format';
+import type { Saved } from './wallet';
+
+/** One fact any reader of the chain has about the visitor's payment. */
+export interface PublicFact {
+  what: string;
+  value: string;
+}
+
+const clock = (at: number): string => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+/** `4 min`, `2 h 05 min`. */
+export function gap(ms: number): string {
+  const minutes = Math.max(0, Math.round(ms / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
+}
+
+/**
+ * What stays public once the last payment is made: the pool hides which deposit paid, and the chain
+ * still shows both amounts and both times.
+ *
+ * @returns The facts, or undefined before the first payment.
+ */
+export function publicFacts(saved: Pick<Saved, 'deposit' | 'payments'> & { keys: { address: Address } }): PublicFact[] | undefined {
+  const last = saved.payments.at(-1);
+  if (!saved.deposit || !last) return undefined;
+  const received: Hex = last.received;
+  return [
+    { what: 'Your deposit', value: `${dollars(saved.deposit.amount)} tUSDT from ${short(saved.keys.address)} at ${clock(saved.deposit.at)}` },
+    { what: 'Your payment', value: `${dollars(received)} tUSDT to ${short(last.to)} at ${clock(last.at)}` },
+    { what: 'Time between them', value: gap(last.at - saved.deposit.at) },
+  ];
+}

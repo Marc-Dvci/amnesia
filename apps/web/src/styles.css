@@ -313,6 +313,30 @@ input:not([type='checkbox']) {
   margin-top: 12px;
   color: var(--soft);
 }
+.public {
+  margin-top: 40px;
+  max-width: 60ch;
+}
+.public h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.public dl {
+  margin: 0 0 12px;
+}
+.public dl div {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.public dt {
+  color: var(--soft);
+}
+.public dd {
+  margin: 0;
+}
 .probes {
   margin-top: 64px;
   max-width: 60ch;

@@ -1,0 +1,16 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * One payment on the live page, over the real mixnet and BSC testnet. Run by hand, never in CI:
+ * LIVE_URL=https://amnesia-wallet.pages.dev pnpm --filter @amnesia/web e2e:live
+ */
+export default defineConfig({
+  testDir: 'e2e',
+  testMatch: '**/*.live.ts',
+  timeout: 15 * 60_000,
+  workers: 1,
+  forbidOnly: true,
+  reporter: [['list']],
+  use: { baseURL: process.env.LIVE_URL ?? 'https://amnesia-wallet.pages.dev', viewport: { width: 1440, height: 1000 }, trace: 'off' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } } }],
+});

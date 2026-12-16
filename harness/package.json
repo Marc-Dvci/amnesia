@@ -16,7 +16,8 @@
     "circuits": "tsx src/circuits.ts",
     "collect": "tsx src/collect.ts",
     "linkage": "tsx src/linkage.ts",
-    "echo": "tsx src/echo.ts"
+    "echo": "tsx src/echo.ts",
+    "routing-report": "tsx src/routing-report.ts"
   },
   "dependencies": {
     "@amnesia/linker": "workspace:*",
