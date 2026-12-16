@@ -148,6 +148,22 @@ describe('gateway routes', () => {
     expect(body.withdrawals).toEqual([{ txHash: TX_WITHDRAW, recipient: FRESH, time: 110_000 }]);
   });
 
+  it('answers a log query on the pool from its index, without the upstream, and logs what the query named', async () => {
+    const deposit = rawLog(ABIS.entrypoint, 'Deposited', { _asset: NATIVE, _depositor: ALICE, _value: 1n, _fee: 0n }, { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 });
+    const { app, upstream, log } = build([deposit]);
+    const call = { jsonrpc: '2.0', id: 9, method: 'eth_getLogs', params: [{ address: DEPLOYMENT.entrypointAddress, fromBlock: '0x1', toBlock: 'latest', topics: [null, null, `0x${ALICE.slice(2).padStart(64, '0')}`] }] };
+    const body = (await (await app.request('/rpc', rpc(call))).json()) as { id: number; result: { transactionHash: string }[] };
+    expect(body).toMatchObject({ id: 9, result: [{ transactionHash: TX_DEPOSIT }] });
+    expect(upstream.calls).toHaveLength(0);
+    expect(log.raw()[0]).toMatchObject({ action: 'logs', source: HOME_IP, addresses: [ALICE] });
+  });
+
+  it('forwards a log query on any other contract to the upstream', async () => {
+    const { app, upstream } = build();
+    await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 1, method: 'eth_getLogs', params: [{ address: ALICE, fromBlock: '0x1', toBlock: 'latest' }] }));
+    expect(upstream.calls).toHaveLength(1);
+  });
+
   it('shows provider events with tagged sources, never the address', async () => {
     const { app } = build();
     await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }));

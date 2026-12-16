@@ -6,7 +6,7 @@ import type { AspService } from './asp.js';
 import type { GatewayConfig } from './config.js';
 import { RPC_ALLOWED, relayRecipient, rpcBodyFacts } from './facts.js';
 import type { Faucet } from './faucet.js';
-import type { ChainIndexer } from './indexer.js';
+import type { ChainIndexer, LogFilter } from './indexer.js';
 import type { NymExits } from './nym-exits.js';
 import type { ProviderLog } from './provider-log.js';
 import type { UpstreamRpc } from './upstream.js';
@@ -74,6 +74,26 @@ export function createApp(deps: AppDeps): Hono {
     c.json({ ...config.deployment, relayerAddress: deps.relayerAddress ?? null, aspPublicKey: asp.publicKey }),
   );
 
+  /**
+   * Answers a single `eth_getLogs` call on the pool's contracts from the index. Public nodes prune old logs
+   * and cap ranges, and a wallet reads the pool's history from its deployment block.
+   */
+  const logsFromIndex = async (body: string): Promise<{ status: number; text: string } | undefined> => {
+    let call: { id?: unknown; method?: string; params?: unknown[] };
+    try {
+      call = JSON.parse(body) as typeof call;
+    } catch {
+      return undefined;
+    }
+    if (Array.isArray(call) || call.method !== 'eth_getLogs') return undefined;
+    const filter = call.params?.[0] as LogFilter | undefined;
+    if (!filter?.address || !indexer.covers(Array.isArray(filter.address) ? filter.address : [filter.address])) return undefined;
+    await indexer.sync();
+    const logs = indexer.logsFor(filter);
+    if (!logs) return undefined;
+    return { status: 200, text: JSON.stringify({ jsonrpc: '2.0', id: call.id ?? null, result: logs }) };
+  };
+
   app.post('/rpc', async (c) => {
     const started = now();
     const body = await c.req.text();
@@ -89,7 +109,7 @@ export function createApp(deps: AppDeps): Hono {
       }
       return c.json({ jsonrpc: '2.0', id, error: { code: -32601, message: `method not served: ${refused?.method ?? 'invalid request'}` } });
     }
-    const result = await upstream.forward(body);
+    const result = (await logsFromIndex(body)) ?? (await upstream.forward(body));
     for (const f of facts) {
       record(c, started, result.status, {
         provider: 'rpc',

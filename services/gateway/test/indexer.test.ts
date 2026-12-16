@@ -118,4 +118,49 @@ describe('ChainIndexer', () => {
     await indexer.sync();
     expect(indexer.deposits).toEqual([]);
   });
+
+  describe('answers eth_getLogs from the index', () => {
+    const topic = (name: string): string => {
+      const log = chain().logsList.find((l) => l.address.toLowerCase() === DEPLOYMENT.poolAddress.toLowerCase() && l.transactionHash === (name === 'deposit' ? TX_DEPOSIT : TX_WITHDRAW));
+      return log?.topics[0] ?? '';
+    };
+
+    it('returns every log of a pool contract over the whole history, in chain order', async () => {
+      const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+      await indexer.sync();
+      const logs = indexer.logsFor({ address: DEPLOYMENT.poolAddress, fromBlock: `0x${DEPLOYMENT.deploymentBlock.toString(16)}`, toBlock: 'latest' });
+      expect(logs?.map((l) => [Number(BigInt(l.blockNumber)), Number(BigInt(l.logIndex))])).toEqual([
+        [102, 2],
+        [102, 3],
+        [102, 4],
+        [120, 0],
+      ]);
+    });
+
+    it('filters by topic position, with null as any and a list as one of, from the latest block unless told otherwise', async () => {
+      const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+      await indexer.sync();
+      const deposited = topic('deposit');
+      expect(indexer.logsFor({ address: [DEPLOYMENT.poolAddress], fromBlock: 'earliest', topics: [deposited] })?.map((l) => l.transactionHash)).toEqual([TX_DEPOSIT]);
+      expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, fromBlock: 'earliest', topics: [[deposited, topic('withdraw')]] })).toHaveLength(2);
+      expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, fromBlock: 'earliest', topics: [null, `0x${'00'.repeat(32)}`] })).toEqual([]);
+      expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, topics: [deposited] })).toEqual([]);
+    });
+
+    it('limits the answer to the block range asked for', async () => {
+      const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+      await indexer.sync();
+      expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, fromBlock: '0x67', toBlock: '0x78' })?.map((l) => l.transactionHash)).toEqual([TX_WITHDRAW]);
+      expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, fromBlock: '0x79', toBlock: 'latest' })).toEqual([]);
+    });
+
+    it('declines what it cannot answer in full: other contracts, block hashes, blocks past the index', async () => {
+      const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
+      await indexer.sync();
+      expect(indexer.logsFor({ address: [DEPLOYMENT.poolAddress, ALICE] })).toBeUndefined();
+      expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, blockHash: `0x${'aa'.repeat(32)}` })).toBeUndefined();
+      expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, toBlock: '0x83' })).toBeUndefined();
+      expect(indexer.logsFor({ topics: [] })).toBeUndefined();
+    });
+  });
 });

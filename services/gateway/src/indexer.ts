@@ -67,6 +67,15 @@ const byPosition = (a: Position, b: Position): number =>
 
 const lowerHex = (value: string): string => value.toLowerCase();
 
+/** An `eth_getLogs` filter as a client sends it. */
+export interface LogFilter {
+  address?: string | string[];
+  topics?: (string | string[] | null)[];
+  fromBlock?: string;
+  toBlock?: string;
+  blockHash?: string;
+}
+
 /** What the indexer saved: every raw log it ingested, the times of their blocks, and how far it got. */
 export interface IndexerState {
   version: 1;
@@ -133,13 +142,7 @@ export class ChainIndexer {
 
   private async run(): Promise<bigint> {
     const head = await this.rpc.blockNumber();
-    const addresses = [
-      this.deployment.poolAddress,
-      this.deployment.keystoreAddress,
-      this.deployment.entrypointAddress,
-      this.deployment.aspRegistryAddress,
-      this.deployment.privacyPoolRelayAddress,
-    ] as Hex[];
+    const addresses = this.contracts();
     while (this.lastBlock < head) {
       const from = this.lastBlock + 1n;
       const to = from + this.chunk - 1n < head ? from + this.chunk - 1n : head;
@@ -149,6 +152,54 @@ export class ChainIndexer {
       this.lastBlock = to;
     }
     return this.lastBlock;
+  }
+
+  /** True when every address a log filter names is one of the pool's contracts, so the index holds all its logs. */
+  covers(addresses: readonly string[]): boolean {
+    const own = new Set(this.contracts().map(lowerHex));
+    return addresses.length > 0 && addresses.every((a) => own.has(lowerHex(a)));
+  }
+
+  /**
+   * Answers an `eth_getLogs` filter from the index, in chain order.
+   *
+   * @returns The matching logs, or undefined when the index cannot answer it in full (a block hash, an
+   * address outside the pool's contracts, or a range past the indexed block).
+   */
+  logsFor(filter: LogFilter): RawLog[] | undefined {
+    if (filter.blockHash !== undefined || filter.address === undefined) return undefined;
+    const addresses = (Array.isArray(filter.address) ? filter.address : [filter.address]).map(lowerHex);
+    if (!this.covers(addresses)) return undefined;
+    const block = (tag: string | undefined): bigint | undefined => {
+      if (tag === undefined || ['latest', 'safe', 'finalized'].includes(tag)) return this.lastBlock;
+      if (tag === 'earliest') return 0n;
+      return /^0x[0-9a-fA-F]+$/.test(tag) ? BigInt(tag) : undefined;
+    };
+    const from = block(filter.fromBlock);
+    const to = block(filter.toBlock);
+    if (from === undefined || to === undefined || to > this.lastBlock) return undefined;
+    const wanted = new Set(addresses);
+    const topics = filter.topics ?? [];
+    return this.rawLogs.filter((log) => {
+      const n = BigInt(log.blockNumber);
+      if (n < from || n > to || !wanted.has(lowerHex(log.address))) return false;
+      return topics.every((want, i) => {
+        if (want === null || want === undefined) return true;
+        const have = log.topics[i];
+        if (have === undefined) return false;
+        return (Array.isArray(want) ? want : [want]).some((t) => lowerHex(t) === lowerHex(have));
+      });
+    });
+  }
+
+  private contracts(): Hex[] {
+    return [
+      this.deployment.poolAddress,
+      this.deployment.keystoreAddress,
+      this.deployment.entrypointAddress,
+      this.deployment.aspRegistryAddress,
+      this.deployment.privacyPoolRelayAddress,
+    ] as Hex[];
   }
 
   /** Number of raw logs ingested so far. */
