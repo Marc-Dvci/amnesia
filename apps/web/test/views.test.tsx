@@ -34,6 +34,12 @@ describe('Trace', () => {
     expect(html.match(/<b style="background:#e4002b"><\/b>/g)).toHaveLength(2);
   });
 
+  it('counts one request in the singular for screen readers', () => {
+    const html = renderToStaticMarkup(<Trace deposit={{ source: 'src-aa', counts: { asp: 1 } }} payment={{ source: 'src-bb', counts: { asp: 2 } }} />);
+    expect(html).toContain('aria-label="1 request"');
+    expect(html).toContain('aria-label="2 requests"');
+  });
+
   it('says when an end has sent nothing yet', () => {
     const html = renderToStaticMarkup(<Trace deposit={{ counts: {} }} payment={{ counts: {} }} />);
     expect(html.match(/nothing sent yet/g)).toHaveLength(2);
