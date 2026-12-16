@@ -15,7 +15,8 @@
     "test": "pnpm -r run test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:ci": "pnpm -r --workspace-concurrency=1 exec vitest run --sequence.shuffle --testTimeout=20000 --coverage --coverage.include=src/** --coverage.reporter=text-summary --coverage.reporter=json-summary --reporter=default --reporter=json --outputFile.json=coverage/test-results.json"
   },
   "devDependencies": {
     "@eslint/js": "9.35.0",

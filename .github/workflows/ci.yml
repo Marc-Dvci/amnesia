@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    name: Lint, types, tests, web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm run lint
+      - run: pnpm run format:check
+      - run: pnpm run typecheck
+      - name: Tests, in random order, with coverage
+        run: pnpm run test:ci
+      - name: Test summary
+        if: always()
+        run: node scripts/test-summary.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Web build
+        run: pnpm --filter @amnesia/web run build
+
+  contracts:
+    name: Test dollar contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+      - working-directory: contracts
+        run: forge test -vv
+
+  image:
+    name: Gateway image starts and answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/Dockerfile -t amnesia-gateway .
+      - name: Start with throwaway keys against BSC testnet
+        run: |
+          key() { node -e 'process.stdout.write("0x"+require("crypto").randomBytes(32).toString("hex"))'; }
+          docker run -d --name gateway -p 127.0.0.1:8080:8080 \
+            -e UPSTREAM_RPC=https://bsc-testnet-rpc.publicnode.com \
+            -e INDEX_RPC=https://bsc-prebsc-dataseed.bnbchain.org -e LOGS_CHUNK=5000 \
+            -e DEPLOYMENT_JSON="$(cat deploy/deployments/bsc-testnet.json)" \
+            -e POSTMAN_KEY="$(key)" -e ASP_PRIVATE_KEY="$(key)" -e RELAYER_KEY="$(key)" -e LOG_SECRET="$(key)" \
+            amnesia-gateway
+      - name: Health, deployment and the chain as the linker reads it
+        run: |
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8080/health && break; sleep 5; done
+          curl -fsS http://127.0.0.1:8080/health | tee health.json
+          curl -fsS http://127.0.0.1:8080/deployment > /dev/null
+          curl -fsS http://127.0.0.1:8080/provider/chain | node -e 'const c=JSON.parse(require("fs").readFileSync(0,"utf8")); if (!(c.deposits.length > 0)) process.exit(1); console.log(`${c.deposits.length} deposits, ${c.withdrawals.length} withdrawals`)'
+      - if: failure()
+        run: docker logs gateway | tail -80
