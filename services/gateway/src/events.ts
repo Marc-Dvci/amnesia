@@ -39,3 +39,6 @@ export const ASP_REGISTRY_ABI = parseAbi([
   'function updateASPRoot(uint256 aspRoot, bytes ipfsCID)',
   'function latestASPRoot() view returns (uint256)',
 ]);
+
+/** The test dollar the faucet mints. */
+export const TEST_DOLLAR_ABI = parseAbi(['function mint(address to, uint256 value)']);

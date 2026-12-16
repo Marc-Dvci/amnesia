@@ -16,8 +16,8 @@ import { ProviderLog } from './provider-log.js';
 import { UpstreamRpc } from './upstream.js';
 
 /**
- * Writes the 0xbow relayer's configuration for this deployment: one EVM chain, native BNB only, the
- * relayer key from the environment.
+ * Writes the 0xbow relayer's configuration for this deployment: one EVM chain, BNB and the test dollar,
+ * the relayer key from the environment.
  *
  * @returns The file path.
  */
@@ -41,6 +41,9 @@ function writeRelayerConfig(config: ReturnType<typeof loadConfig>, relayerKey: `
           native_currency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
           supported_assets: [
             { address: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', ticker: 'BNB', quoter: 'Native', fee_bps: '0', decimals: 18 },
+            ...(d.testDollarAddress
+              ? [{ address: d.testDollarAddress, ticker: 'USDT', quoter: 'Mock', fee_bps: '0', decimals: 18 }]
+              : []),
           ],
         },
       ],
@@ -70,8 +73,9 @@ async function main(): Promise<void> {
         HOME: process.env.HOME,
         NODE_ENV: 'production',
         CONFIG_PATH: configPath,
-        PORT: '3000',
+        PORT: new URL(config.relayerUpstream).port || '3000',
         RELAYER_ALERTS_DISABLED: 'true',
+        ALLOW_MOCK_RATE_PROVIDER: 'true',
       },
     });
     relayer.on('exit', (code) => {
@@ -104,6 +108,9 @@ async function main(): Promise<void> {
         rpcUrl: config.upstreamRpc,
         chainId: config.deployment.chainId,
         dripWei: config.faucetDripWei,
+        dollar: config.deployment.testDollarAddress
+          ? { address: config.deployment.testDollarAddress, amount: config.faucetDollars }
+          : undefined,
         dailyLimit: config.faucetDailyLimit,
       })
     : undefined;

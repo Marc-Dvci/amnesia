@@ -12,6 +12,8 @@ export interface PoolDeployment {
   poolAddress: Address;
   entrypointAddress: Address;
   privacyPoolRelayAddress: Address;
+  /** BEP-20 test dollar enabled in the pool. */
+  testDollarAddress?: Address;
   /** Block the contracts were deployed at. Every log scan starts here. */
   deploymentBlock: number;
 }
@@ -78,6 +80,7 @@ export function parseDeployment(raw: unknown): PoolDeployment {
     poolAddress: address('poolAddress'),
     entrypointAddress: address('entrypointAddress'),
     privacyPoolRelayAddress: address('privacyPoolRelayAddress'),
+    ...(r.testDollarAddress === undefined ? {} : { testDollarAddress: address('testDollarAddress') }),
     deploymentBlock,
   };
 }

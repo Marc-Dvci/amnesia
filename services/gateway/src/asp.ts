@@ -9,7 +9,7 @@ import {
   type PublicClient,
   type WalletClient,
 } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import { nonceManager, privateKeyToAccount } from 'viem/accounts';
 
 import type { GatewayDeployment } from './config.js';
 import { ASP_REGISTRY_ABI } from './events.js';
@@ -80,7 +80,7 @@ export class AspService {
       nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
       rpcUrls: { default: { http: [options.rpcUrl] } },
     });
-    this.wallet = createWalletClient({ account: privateKeyToAccount(options.postmanKey), chain, transport: http(options.rpcUrl) });
+    this.wallet = createWalletClient({ account: privateKeyToAccount(options.postmanKey, { nonceManager }), chain, transport: http(options.rpcUrl) });
     this.reader = createPublicClient({ chain, transport: http(options.rpcUrl) }) as PublicClient;
     this.now = options.now ?? (() => Date.now());
   }

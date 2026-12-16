@@ -15,6 +15,7 @@ const config: GatewayConfig = {
   postmanKey: `0x${'01'.repeat(32)}`,
   aspPrivateKey: `0x${'02'.repeat(32)}`,
   faucetDripWei: 1n,
+  faucetDollars: 1n,
   faucetDailyLimit: 1,
   approvalDelaySec: 1,
   relayerUpstream: 'http://relayer.test',

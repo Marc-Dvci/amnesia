@@ -113,6 +113,7 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
           deployment.keystoreAddress,
           deployment.aspRegistryAddress,
           deployment.privacyPoolRelayAddress,
+          ...(deployment.testDollarAddress ? [deployment.testDollarAddress] : []),
         ],
       }),
     )

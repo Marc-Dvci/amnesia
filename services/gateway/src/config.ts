@@ -10,6 +10,7 @@ export interface GatewayDeployment {
   keystoreAddress: Address;
   aspRegistryAddress: Address;
   privacyPoolRelayAddress: Address;
+  testDollarAddress?: Address;
   deploymentBlock: number;
 }
 
@@ -26,6 +27,8 @@ export interface GatewayConfig {
   /** Funds fresh wallets; omitted, the faucet is off. */
   faucetKey?: Hex;
   faucetDripWei: bigint;
+  /** Test dollars minted with each drip, in base units. */
+  faucetDollars: bigint;
   faucetDailyLimit: number;
   /** Seconds a deposit waits before the ASP approves it. */
   approvalDelaySec: number;
@@ -71,7 +74,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
     postmanKey: hexKey(env, 'POSTMAN_KEY'),
     aspPrivateKey: hexKey(env, 'ASP_PRIVATE_KEY'),
     faucetKey: env.FAUCET_KEY ? hexKey(env, 'FAUCET_KEY') : undefined,
-    faucetDripWei: BigInt(env.FAUCET_DRIP_WEI ?? '3000000000000000'),
+    faucetDripWei: BigInt(env.FAUCET_DRIP_WEI ?? '800000000000000'),
+    faucetDollars: BigInt(env.FAUCET_DOLLARS ?? '1250') * 10n ** 18n,
     faucetDailyLimit: Number(env.FAUCET_DAILY_LIMIT ?? 200),
     approvalDelaySec: Number(env.APPROVAL_DELAY_SEC ?? 30),
     relayerUpstream: env.RELAYER_UPSTREAM ?? 'http://127.0.0.1:3000',

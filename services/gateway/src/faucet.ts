@@ -1,22 +1,33 @@
 import { createWalletClient, defineChain, http, isAddress, type Address, type Hex, type WalletClient } from 'viem';
-import { privateKeyToAccount } from 'viem/accounts';
+import { nonceManager, privateKeyToAccount } from 'viem/accounts';
+
+import { TEST_DOLLAR_ABI } from './events.js';
 
 /** Options for {@link Faucet}. */
 export interface FaucetOptions {
   key: Hex;
   rpcUrl: string;
   chainId: number;
+  /** tBNB per drip: gas for one registration, one approval and one deposit. */
   dripWei: bigint;
+  /** Test dollar to mint with each drip, and how much. Omitted, the drip is gas only. */
+  dollar?: { address: Address; amount: bigint };
   dailyLimit: number;
   now?: () => number;
+}
+
+/** What one drip sent. */
+export interface Drip {
+  gasTx: Hex;
+  dollarTx?: Hex;
 }
 
 /** Why a drip was refused. */
 export type FaucetRefusal = 'bad-address' | 'already-funded' | 'daily-limit';
 
 /**
- * Funds fresh testnet wallets with enough tBNB for one keystore registration and one deposit, so a
- * visitor can try a private payment without a faucet of their own. One drip per address.
+ * Funds fresh testnet wallets: gas for one private payment, and test dollars as if a client had just paid
+ * an invoice, so a visitor needs no faucet of their own. One drip per address.
  */
 export class Faucet {
   private readonly wallet: WalletClient;
@@ -32,7 +43,7 @@ export class Faucet {
       nativeCurrency: { name: 'BNB', symbol: 'tBNB', decimals: 18 },
       rpcUrls: { default: { http: [options.rpcUrl] } },
     });
-    this.wallet = createWalletClient({ account: privateKeyToAccount(options.key), chain, transport: http(options.rpcUrl) });
+    this.wallet = createWalletClient({ account: privateKeyToAccount(options.key, { nonceManager }), chain, transport: http(options.rpcUrl) });
     this.now = options.now ?? (() => Date.now());
   }
 
@@ -61,19 +72,30 @@ export class Faucet {
   /**
    * Sends one drip.
    *
-   * @returns The transaction hash, or the refusal.
+   * @returns The transaction hashes, or the refusal.
    */
-  async drip(address: string): Promise<{ txHash: Hex } | { refused: FaucetRefusal }> {
+  async drip(address: string): Promise<Drip | { refused: FaucetRefusal }> {
     const refusal = this.check(address);
     if (refusal) return { refused: refusal };
     this.funded.add(address.toLowerCase());
     this.dripsToday += 1;
-    const txHash = await this.wallet.sendTransaction({
-      to: address as Address,
-      value: this.options.dripWei,
-      chain: this.wallet.chain,
-      account: this.wallet.account!,
-    });
-    return { txHash };
+    const base = { chain: this.wallet.chain, account: this.wallet.account! };
+    try {
+      const gasTx = await this.wallet.sendTransaction({ ...base, to: address as Address, value: this.options.dripWei });
+      const { dollar } = this.options;
+      if (!dollar) return { gasTx };
+      const dollarTx = await this.wallet.writeContract({
+        ...base,
+        address: dollar.address,
+        abi: TEST_DOLLAR_ABI,
+        functionName: 'mint',
+        args: [address as Address, dollar.amount],
+      });
+      return { gasTx, dollarTx };
+    } catch (error) {
+      this.funded.delete(address.toLowerCase());
+      this.dripsToday -= 1;
+      throw error;
+    }
   }
 }

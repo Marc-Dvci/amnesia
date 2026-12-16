@@ -4,7 +4,7 @@
  * keys, and deploys Privacy Pools v2 with 0xbow's own deploy script.
  *
  * Usage: pnpm --filter @amnesia/harness local-chain
- * Env:   PP_MONOREPO_DIR, DEPLOYER_KEY_FILE, RELAYER_KEY_FILE, FOUNDRY_BIN_DIR (optional)
+ * Env:   PP_MONOREPO_DIR, DEPLOYER_KEY_FILE, RELAYER_KEY_FILE, OPERATOR_KEY_FILE, FOUNDRY_BIN_DIR (optional)
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import type { Address, Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
+import { finishDeployment } from './assets.js';
 import { ERC5564_ANNOUNCER, POSEIDON_T3, POSEIDON_T4, deployPool } from './deploy.js';
 import { LOCAL_DIR, foundryBin, readKeyFile, requireEnv } from './env.js';
 
@@ -47,8 +48,11 @@ async function waitForChain(): Promise<void> {
 async function main(): Promise<void> {
   const deployerKey = readKeyFile(requireEnv('DEPLOYER_KEY_FILE'));
   const relayerKey = readKeyFile(requireEnv('RELAYER_KEY_FILE'));
+  const operator = privateKeyToAccount(readKeyFile(requireEnv('OPERATOR_KEY_FILE'))).address;
 
-  const anvil = spawn(foundryBin('anvil'), ['--chain-id', '97', '--port', String(PORT), '--silent'], {
+  // Same fees as BSC testnet: no base fee, 0.1 gwei.
+  const fees = ['--base-fee', '0', '--gas-price', '100000000'];
+  const anvil = spawn(foundryBin('anvil'), ['--chain-id', '97', '--port', String(PORT), '--silent', ...fees], {
     detached: true,
     stdio: 'ignore',
   });
@@ -60,10 +64,11 @@ async function main(): Promise<void> {
     if (code === '0x') throw new Error(`${address} has no code on BSC testnet`);
     await rpc(RPC, 'anvil_setCode', [address, code]);
   }
-  const funded: Address[] = [privateKeyToAccount(deployerKey).address, privateKeyToAccount(relayerKey).address];
+  const funded: Address[] = [privateKeyToAccount(deployerKey).address, privateKeyToAccount(relayerKey).address, operator];
   for (const address of funded) await rpc(RPC, 'anvil_setBalance', [address, TEN_BNB]);
 
-  const deployment = deployPool(RPC, deployerKey, 'local', 97);
+  const pool = deployPool(RPC, deployerKey, 'local', 97);
+  const { deployment } = await finishDeployment(RPC, deployerKey, operator, pool);
   mkdirSync(join(LOCAL_DIR, 'deployments'), { recursive: true });
   const path = join(LOCAL_DIR, 'deployments', 'local.json');
   writeFileSync(path, `${JSON.stringify({ ...deployment, rpcUrl: RPC }, null, 2)}\n`);
