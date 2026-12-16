@@ -57,6 +57,10 @@ export interface EndApi {
   notes(): { active: Hex; pending: Hex; count: number };
   quote(params: { to: Address; amount: Hex; gasTopUp: boolean }): Quote;
   confirm(params: { id: string }): { txHash: Hex };
+  /** Deposits the pool took after the given one, and in all. `since` is null when the deposit is not found. */
+  crowd(params: { depositTx: Hex }): { since: number | null; total: number };
+  /** Takes an untouched deposit back to the account that made it (a ragequit). Deposit end only. */
+  exit(): { txHash: Hex; value: Hex };
   seen(params: { since: number }): { events: ServiceEvent[] };
   probe(): { results: ProbeResult[] };
 }

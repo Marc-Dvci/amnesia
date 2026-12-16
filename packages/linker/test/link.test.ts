@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { depositEvidence, linkWithdrawals, scoreLinks, withdrawalEvidence } from '../src/index.js';
+import { depositEvidence, linkWithdrawals, meanOpenAfterStrikingTied, recencyRank, scoreLinks, scoreTiming, withdrawalEvidence } from '../src/index.js';
 import type { ChainDeposit, ChainWithdrawal, ProviderEvent } from '../src/index.js';
 
 const ALICE = '0xA11cE00000000000000000000000000000000001';
@@ -149,5 +149,80 @@ describe('scoreLinks', () => {
   it('skips withdrawals without a known truth', () => {
     const links = [{ withdrawalTx: '0xw7', candidates: [], onChainSet: 1, withdrawalEvidence: [], depositEvidence: {} }];
     expect(scoreLinks(links, []).withdrawals).toBe(0);
+  });
+});
+
+describe('recencyRank', () => {
+  const deposits: ChainDeposit[] = [
+    { txHash: '0xd1', depositor: ALICE, time: 1_000 },
+    { txHash: '0xd2', depositor: BOB, time: 5_000 },
+    { txHash: '0xd3', depositor: BOB, time: 9_000 },
+    { txHash: '0xd4', depositor: BOB, time: 20_000 },
+  ];
+
+  it('gives 1 to the last deposit before the withdrawal', () => {
+    expect(recencyRank(wA, deposits, '0xd3')).toBe(1);
+    expect(recencyRank(wA, deposits, '0xD1')).toBe(3);
+  });
+
+  it('gives nothing for a deposit made after the withdrawal, or unknown', () => {
+    expect(recencyRank(wA, deposits, '0xd4')).toBeUndefined();
+    expect(recencyRank(wA, deposits, '0xd9')).toBeUndefined();
+  });
+
+  it('counts a deposit in the same block as made before the right one', () => {
+    const same = [...deposits, { txHash: '0xd5', depositor: ALICE, time: 9_000 }];
+    expect(recencyRank(wA, same, '0xd3')).toBe(2);
+  });
+});
+
+describe('scoreTiming', () => {
+  it('counts how often the right deposit is the last one, or among the last three, before its withdrawal', () => {
+    const deposits: ChainDeposit[] = [1, 2, 3, 4, 5].map((n) => ({ txHash: `0xd${n}`, depositor: ALICE, time: n * 1_000 }));
+    const withdrawals: ChainWithdrawal[] = [
+      { txHash: '0xw1', recipient: FRESH_A, time: 5_500 },
+      { txHash: '0xw2', recipient: FRESH_B, time: 6_000 },
+      { txHash: '0xw3', recipient: FRESH_B, time: 7_000 },
+    ];
+    const truth = [
+      { depositTx: '0xd5', withdrawalTx: '0xw1' },
+      { depositTx: '0xd3', withdrawalTx: '0xw2' },
+      { depositTx: '0xd1', withdrawalTx: '0xw3' },
+    ];
+    expect(scoreTiming(deposits, withdrawals, truth)).toEqual({
+      withdrawals: 3,
+      mostRecent: 1,
+      amongLastThree: 2,
+      medianRank: 3,
+      medianGapSeconds: 3,
+    });
+  });
+
+  it('skips pairs it cannot place', () => {
+    expect(scoreTiming([depA], [wA], [{ depositTx: '0xd9', withdrawalTx: '0xw1' }]).withdrawals).toBe(0);
+  });
+});
+
+describe('meanOpenAfterStrikingTied', () => {
+  const deposits: ChainDeposit[] = [1, 2, 3, 4].map((n) => ({ txHash: `0xd${n}`, depositor: ALICE, time: n * 1_000 }));
+  const withdrawals: ChainWithdrawal[] = [
+    { txHash: '0xw1', recipient: FRESH_A, time: 5_000 },
+    { txHash: '0xw2', recipient: FRESH_B, time: 6_000 },
+  ];
+  const link = (withdrawalTx: string, candidates: string[]) => ({ withdrawalTx, candidates, onChainSet: 4, withdrawalEvidence: [], depositEvidence: {} });
+
+  it('strikes out deposits the logs tie alone to another withdrawal', () => {
+    const links = [link('0xw1', ['0xd1']), link('0xw2', [])];
+    expect(meanOpenAfterStrikingTied(links, deposits, withdrawals, [{ depositTx: '0xd4', withdrawalTx: '0xw2' }])).toBe(3);
+  });
+
+  it('keeps deposits tied to several withdrawals, since none is certain', () => {
+    const links = [link('0xw1', ['0xd1', '0xd2']), link('0xw2', [])];
+    expect(meanOpenAfterStrikingTied(links, deposits, withdrawals, [{ depositTx: '0xd4', withdrawalTx: '0xw2' }])).toBe(4);
+  });
+
+  it('uses the candidates when the logs tie the withdrawal to its own deposit', () => {
+    const links = [link('0xw1', ['0xd1', '0xd3'])];
+    expect(meanOpenAfterStrikingTied(links, deposits, withdrawals, [{ depositTx: '0xd3', withdrawalTx: '0xw1' }])).toBe(2);
   });
 });

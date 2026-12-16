@@ -80,10 +80,10 @@ The table above counts what the client's own recorder saw. This one comes from t
 1. **The page shell** (HTML, scripts, styles and fonts) comes from the page's own origin on Cloudflare
    Pages. A browser has to load the wallet before the wallet can open a tunnel. Every visitor loads the
    same files, so the host learns that someone opened Amnesia and nothing about an account.
-2. **The circuit files** (46 MB of proving keys and WebAssembly) come from the same origin. They are
+2. **The circuit files** (56 MB of proving keys and WebAssembly) come from the same origin. They are
    identical for every user, the worker fetches all of them before the first payment in a fixed order,
    and the SDK checks each one against the SHA-256 it pins. The host never learns which circuit a
-   payment uses, or when. Sending 46 MB through the mixnet would add minutes to the first payment and
+   payment uses, or when, nor who takes a deposit back. Sending 56 MB through the mixnet would add minutes to the first payment and
    hide nothing more.
 3. **Nym's own hosts, while a tunnel is set up.** The mixnet client first asks the Nym directory
    (`validator.nymtech.net`) which nodes exist, then opens a WebSocket to an entry gateway picked from
@@ -234,5 +234,9 @@ A whole payment, from the faucet to the recipient paid, includes the 30-second a
 
 The mixnet hides the source address. The [linkage experiment](../results/linkage/LINKAGE.md) measures
 what the services' own logs still tie together, setup by setup. Timing between a deposit and its
-withdrawal, the amounts, and the size of the pool stay visible to anyone reading the chain; the wallet
-shows them to the user after each payment.
+withdrawal, the amounts, and the size of the pool stay visible to anyone reading the chain, and timing is
+measured too: in the experiment the right deposit was among the last three before its payment in 24 of 24
+payments, Amnesia's 6 included, because each paid a minute or two after depositing
+([timing table](../results/linkage/LINKAGE.md#can-timing-on-the-chain-alone-tie-each-payment-to-its-deposit)).
+The mixnet cannot hide that. The wallet counts the deposits since the user's own before each payment, with
+the same log read every visitor sends, and says where the deposit stood after it.

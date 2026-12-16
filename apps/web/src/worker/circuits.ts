@@ -5,7 +5,7 @@ const CACHE = 'amnesia-circuits-v1';
 /**
  * Serves circuit files from the browser's cache, filled from the app's own host.
  *
- * Proof files are the same for everyone and weigh 46 MB, so they ship with the app. Every one is fetched
+ * Proof files are the same for everyone and weigh 56 MB, so they ship with the app. Every one is fetched
  * before the first payment starts: the host never sees which circuit a payment uses, or when.
  */
 export async function readCircuit(url: string, hostFetch: FetchFn): Promise<Response> {

@@ -19,6 +19,14 @@
         "unlinked": 0,
         "meanAnonymitySet": 1
       },
+      "timing": {
+        "withdrawals": 7,
+        "mostRecent": 3,
+        "amongLastThree": 7,
+        "medianRank": 2,
+        "medianGapSeconds": 56
+      },
+      "openAfterStrikingTied": 1,
       "vectors": {
         "faucet-drip": 7,
         "depositor-read": 7,
@@ -46,6 +54,14 @@
         "unlinked": 0,
         "meanAnonymitySet": 1
       },
+      "timing": {
+        "withdrawals": 4,
+        "mostRecent": 0,
+        "amongLastThree": 4,
+        "medianRank": 2,
+        "medianGapSeconds": 88
+      },
+      "openAfterStrikingTied": 1,
       "vectors": {
         "faucet-drip": 4,
         "depositor-read": 4,
@@ -73,6 +89,14 @@
         "unlinked": 0,
         "meanAnonymitySet": 1
       },
+      "timing": {
+        "withdrawals": 7,
+        "mostRecent": 6,
+        "amongLastThree": 7,
+        "medianRank": 1,
+        "medianGapSeconds": 81
+      },
+      "openAfterStrikingTied": 1,
       "vectors": {
         "depositor-read": 7
       },
@@ -98,6 +122,14 @@
         "unlinked": 6,
         "meanAnonymitySet": 26.333333333333332
       },
+      "timing": {
+        "withdrawals": 6,
+        "mostRecent": 3,
+        "amongLastThree": 6,
+        "medianRank": 1,
+        "medianGapSeconds": 83
+      },
+      "openAfterStrikingTied": 13.666666666666666,
       "vectors": {},
       "sameSourceBothEnds": 0,
       "mixnetBothEnds": 6,

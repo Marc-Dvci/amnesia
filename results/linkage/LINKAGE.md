@@ -9,6 +9,17 @@ Chain at the time of scoring: 36 deposits, 30 relayed withdrawals.
 | Two Nym tunnels, stock SDK | 7 | 7 | 0 | 0 | 7 | 1.0 | depositor-read (7) |
 | Amnesia | 6 | 0 | 0 | 6 | 0 | 26.3 | none |
 
+## Can timing on the chain alone tie each payment to its deposit?
+
+No logs here: only the time of each deposit and payment on chain. The observer bets on the last deposits made before a payment.
+
+| Setup | Payments | Deposit to payment, median s | Right deposit was the last one | Among the last three | Place of the right deposit, median | Deposits left open once those tied elsewhere are struck out, mean |
+|---|---:|---:|---:|---:|---:|---:|
+| Plain network | 7 | 56 | 3 | 7 | 2 | 1.0 |
+| One Nym tunnel for both ends | 4 | 88 | 0 | 4 | 2 | 1.0 |
+| Two Nym tunnels, stock SDK | 7 | 81 | 6 | 7 | 1 | 1.0 |
+| Amnesia | 6 | 83 | 3 | 6 | 1 | 13.7 |
+
 ## What the echo service saw
 
 | Setup | Same source at both ends | Mixnet exit at both ends | Tunnel setup, median ms | Whole payment, median s |

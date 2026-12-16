@@ -1,4 +1,4 @@
-import type { ChainDeposit, ChainWithdrawal, Evidence, LinkageScore, ProviderEvent, TruthPair, WithdrawalLink } from './types.js';
+import type { ChainDeposit, ChainWithdrawal, Evidence, LinkageScore, ProviderEvent, TimingScore, TruthPair, WithdrawalLink } from './types.js';
 
 const lower = (value: string | undefined): string | undefined => value?.toLowerCase();
 
@@ -137,4 +137,86 @@ export function scoreLinks(links: readonly WithdrawalLink[], truth: readonly Tru
     unlinked,
     meanAnonymitySet: counted === 0 ? 0 : setSum / counted,
   };
+}
+
+const middle = (values: readonly number[]): number => {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length / 2) - 1] ?? 0;
+};
+
+/**
+ * Where a deposit stands among the deposits made before a withdrawal, last first: 1 when it is the last
+ * deposit before the withdrawal. Needs nothing but the chain.
+ *
+ * @returns The place, or undefined when the deposit is not among the earlier deposits.
+ */
+export function recencyRank(withdrawal: ChainWithdrawal, deposits: readonly ChainDeposit[], depositTx: string): number | undefined {
+  const target = deposits.find((d) => d.txHash.toLowerCase() === depositTx.toLowerCase());
+  if (!target || target.time > withdrawal.time) return undefined;
+  return deposits.filter((d) => d.time <= withdrawal.time && d.time >= target.time).length;
+}
+
+/**
+ * Scores the timing attack: for each withdrawal with known truth, the place of the right deposit among the
+ * deposits made before it, last first. A wallet that pays soon after depositing leaves its deposit near the
+ * top of that list, whatever the network hides.
+ *
+ * Deposits in the same block share a time, and count as made before the right one: the rank is the most
+ * cautious place the observer can give it.
+ */
+export function scoreTiming(deposits: readonly ChainDeposit[], withdrawals: readonly ChainWithdrawal[], truth: readonly TruthPair[]): TimingScore {
+  const byTx = new Map(withdrawals.map((w) => [w.txHash.toLowerCase(), w]));
+  const depositTime = new Map(deposits.map((d) => [d.txHash.toLowerCase(), d.time]));
+  const ranks: number[] = [];
+  const gaps: number[] = [];
+  for (const pair of truth) {
+    const withdrawal = byTx.get(pair.withdrawalTx.toLowerCase());
+    const time = depositTime.get(pair.depositTx.toLowerCase());
+    if (!withdrawal || time === undefined) continue;
+    const rank = recencyRank(withdrawal, deposits, pair.depositTx);
+    if (rank === undefined) continue;
+    ranks.push(rank);
+    gaps.push((withdrawal.time - time) / 1000);
+  }
+  return {
+    withdrawals: ranks.length,
+    mostRecent: ranks.filter((r) => r === 1).length,
+    amongLastThree: ranks.filter((r) => r <= 3).length,
+    medianRank: middle(ranks),
+    medianGapSeconds: Math.round(middle(gaps)),
+  };
+}
+
+/**
+ * Mean deposits left open per withdrawal once the observer strikes out every deposit its logs already tie,
+ * alone, to some other withdrawal. Withdrawals the logs tie to their own deposit count as their candidates.
+ *
+ * Striking them out is the observer's bet, not a fact: in Privacy Pools v2 a deposit that paid once can pay
+ * again from its change.
+ */
+export function meanOpenAfterStrikingTied(
+  links: readonly WithdrawalLink[],
+  deposits: readonly ChainDeposit[],
+  withdrawals: readonly ChainWithdrawal[],
+  truth: readonly TruthPair[],
+): number {
+  const tiedTo = new Map<string, string>();
+  for (const link of links) if (link.candidates.length === 1) tiedTo.set(link.candidates[0]!.toLowerCase(), link.withdrawalTx.toLowerCase());
+  const byTx = new Map(withdrawals.map((w) => [w.txHash.toLowerCase(), w]));
+  const linkOf = new Map(links.map((l) => [l.withdrawalTx.toLowerCase(), l]));
+  const sets: number[] = [];
+  for (const pair of truth) {
+    const tx = pair.withdrawalTx.toLowerCase();
+    const withdrawal = byTx.get(tx);
+    const link = linkOf.get(tx);
+    if (!withdrawal || !link) continue;
+    if (link.candidates.some((c) => c.toLowerCase() === pair.depositTx.toLowerCase())) {
+      sets.push(link.candidates.length);
+      continue;
+    }
+    const open = deposits.filter((d) => d.time <= withdrawal.time && (tiedTo.get(d.txHash.toLowerCase()) ?? tx) === tx);
+    sets.push(open.length);
+  }
+  return sets.length === 0 ? 0 : sets.reduce((a, b) => a + b, 0) / sets.length;
 }

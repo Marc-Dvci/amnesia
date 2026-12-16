@@ -9,7 +9,18 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { linkWithdrawals, scoreLinks, type LinkageScore, type Provider, type ProviderEvent, type Vector, type WithdrawalLink } from '@amnesia/linker';
+import {
+  linkWithdrawals,
+  meanOpenAfterStrikingTied,
+  scoreLinks,
+  scoreTiming,
+  type LinkageScore,
+  type Provider,
+  type ProviderEvent,
+  type TimingScore,
+  type Vector,
+  type WithdrawalLink,
+} from '@amnesia/linker';
 import type { FlowKind } from '@amnesia/mixnet';
 
 import { readEvents, type ChainView } from './collect.js';
@@ -23,6 +34,10 @@ export interface SetupResult {
   pooled: LinkageScore;
   /** The RPC's log on its own. */
   rpcAlone: LinkageScore;
+  /** The chain's clock alone: was the right deposit among the last ones before the payment? */
+  timing: TimingScore;
+  /** Mean deposits left open once those the pooled logs tie alone to another payment are struck out. */
+  openAfterStrikingTied: number;
   /** Which facts tied the paying end to the right deposit, and in how many sessions. */
   vectors: Partial<Record<Vector, number>>;
   /** Sessions where the echo service saw one address at both ends. */
@@ -94,6 +109,8 @@ export function scoreExperiment(events: readonly ProviderEvent[], chain: ChainVi
       sessions: mine.length,
       pooled: scoreLinks(pooledLinks, truth),
       rpcAlone: scoreLinks(rpcLinks, truth),
+      timing: scoreTiming(chain.deposits, chain.withdrawals, truth),
+      openAfterStrikingTied: meanOpenAfterStrikingTied(pooledLinks, chain.deposits, chain.withdrawals, truth),
       vectors,
       sameSourceBothEnds: mine.filter((s) => s.deposit.echo.tag === s.pay.echo.tag).length,
       mixnetBothEnds: mine.filter((s) => s.deposit.echo.viaMixnet && s.pay.echo.viaMixnet).length,
@@ -137,6 +154,10 @@ export function renderLinkage(report: LinkageReport): string {
     (s) =>
       `| ${NAMES[s.setup]} | ${s.sameSourceBothEnds} of ${s.sessions} | ${s.mixnetBothEnds} of ${s.sessions} | ${s.medianTunnelMs ?? 'no tunnel'} | ${s.medianSeconds} |`,
   );
+  const timing = report.setups.map(
+    (s) =>
+      `| ${NAMES[s.setup]} | ${s.timing.withdrawals} | ${s.timing.medianGapSeconds} | ${s.timing.mostRecent} | ${s.timing.amongLastThree} | ${s.timing.medianRank} | ${s.openAfterStrikingTied.toFixed(1)} |`,
+  );
   const ms = (cell?: { n: number; medianMs: number }): string => (cell ? `${cell.medianMs} (n=${cell.n})` : '');
   const latency = report.latency.map((f) => `| ${f.kind} | ${NETWORK_SETUPS.map((s) => ms(f.bySetup[s])).join(' | ')} |`);
   return [
@@ -147,6 +168,14 @@ export function renderLinkage(report: LinkageReport): string {
     '| Setup | Payments | Tied to the right deposit alone | Right deposit among several | Not tied | Tied by the RPC log alone | Deposits left open, mean | Facts that tied them |',
     '|---|---:|---:|---:|---:|---:|---:|---|',
     ...rows,
+    '',
+    '## Can timing on the chain alone tie each payment to its deposit?',
+    '',
+    'No logs here: only the time of each deposit and payment on chain. The observer bets on the last deposits made before a payment.',
+    '',
+    '| Setup | Payments | Deposit to payment, median s | Right deposit was the last one | Among the last three | Place of the right deposit, median | Deposits left open once those tied elsewhere are struck out, mean |',
+    '|---|---:|---:|---:|---:|---:|---:|',
+    ...timing,
     '',
     '## What the echo service saw',
     '',

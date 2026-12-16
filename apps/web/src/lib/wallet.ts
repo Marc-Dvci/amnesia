@@ -7,9 +7,14 @@ import { EndClient } from './end';
 import { DEPLOYMENT, SERVICES } from './network';
 import { ROUTE_DROPPED, SAME_EXIT, isRouteFailure } from './route';
 import { seenSince } from './verdict';
+import type { Action } from './timing';
+import { newVaultKey, parseSealed, seal, unseal, type VaultKey } from './vault';
 import type { Echo, End, Quote, ServiceEvent } from './protocol';
 
-const STORE = 'amnesia.wallet.v1';
+/** The sealed wallet: see {@link ./vault}. */
+const STORE = 'amnesia.wallet.v2';
+/** Where earlier versions of the page kept the wallet unsealed. Read once, to seal it, then removed. */
+const PLAIN_STORE = 'amnesia.wallet.v1';
 
 /** A payment that left the pool. */
 export interface Payment {
@@ -19,13 +24,17 @@ export interface Payment {
   received: Hex;
   fee: Hex;
   at: number;
+  /** Deposits the pool took between the person's deposit and this payment; null when unknown. */
+  crowd?: number | null;
 }
 
-/** What the browser keeps. The keys never leave it. */
+/** What the browser keeps, sealed under the person's passphrase. The keys never leave it. */
 export interface Saved {
   keys: AccountKeys;
   paid: boolean;
   deposit?: { txHash: Hex; amount: Hex; at: number };
+  /** The deposit taken back to the account that made it. */
+  exit?: { txHash: Hex; value: Hex; at: number };
   payments: Payment[];
   sources: Partial<Record<End, Echo>>;
   /** When each end first opened: the services' logs are read back from then on. */
@@ -35,12 +44,24 @@ export interface Saved {
 
 const fresh = (): Saved => ({ keys: createAccountKeys(), paid: false, payments: [], sources: {}, seen: { deposit: [], pay: [] } });
 
-function load(): Saved {
+const revive = (raw: Saved): Saved => ({ ...fresh(), ...raw, keys: parseAccountKeys(raw.keys) });
+
+/**
+ * Where the wallet stands when the page opens.
+ *
+ * - `new`: nothing saved yet; the keys exist in memory only until the person chooses a passphrase.
+ * - `locked`: a sealed wallet is saved; the passphrase opens it.
+ * - `plain`: an earlier version of the page saved a wallet unsealed; a passphrase seals it.
+ * - `open`: unlocked, and every change is sealed before it is saved.
+ */
+export type Lock = 'new' | 'locked' | 'plain' | 'open';
+
+function boot(): { saved: Saved; lock: Lock } {
+  if (localStorage.getItem(STORE)) return { saved: fresh(), lock: 'locked' };
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE) ?? '') as Saved;
-    return { ...fresh(), ...raw, keys: parseAccountKeys(raw.keys) };
+    return { saved: revive(JSON.parse(localStorage.getItem(PLAIN_STORE) ?? '') as Saved), lock: 'plain' };
   } catch {
-    return fresh();
+    return { saved: fresh(), lock: 'new' };
   }
 }
 
@@ -50,24 +71,50 @@ export type Probe = ProbeResult & { from: 'page' | 'tunnel worker' };
 /** Requests per service since the page opened an end, before the service's own log comes back. */
 export type LiveCounts = Record<End, number>;
 
+/** What the person is waiting for, and since when. */
+export interface Activity {
+  action: Action;
+  at: number;
+}
+
 /** The wallet: what is saved, what is running, and the actions a person can take. */
 export function useWallet() {
-  const [saved, setSaved] = useState<Saved>(load);
+  const start = useRef<ReturnType<typeof boot>>(undefined);
+  start.current ??= boot();
+  const [saved, setSaved] = useState<Saved>(start.current.saved);
+  const [lock, setLock] = useState<Lock>(start.current.lock);
   const [busy, setBusy] = useState<string>();
+  const [activity, setActivity] = useState<Activity>();
   const [error, setError] = useState<string>();
   const [notes, setNotes] = useState<{ active: Hex; pending: Hex }>();
-  const [quote, setQuote] = useState<Quote & { to: Address }>();
+  const [quote, setQuote] = useState<Quote & { to: Address; crowd: number | null }>();
   const [sent, setSent] = useState<LiveCounts>({ deposit: 0, pay: 0 });
   const [probes, setProbes] = useState<Probe[]>();
   const [probing, setProbing] = useState(false);
   const ends = useRef<Partial<Record<End, EndClient>>>({});
   const state = useRef(saved);
+  const vault = useRef<VaultKey>(undefined);
+  /** Saves run one after another, so an older state never lands after a newer one. */
+  const writes = useRef<Promise<void>>(Promise.resolve());
 
-  const update = useCallback((change: Partial<Saved> | ((s: Saved) => Partial<Saved>)) => {
-    state.current = { ...state.current, ...(typeof change === 'function' ? change(state.current) : change) };
-    localStorage.setItem(STORE, JSON.stringify(state.current));
-    setSaved(state.current);
+  /** Seals the current state and saves it. Nothing is saved before the person has chosen a passphrase. */
+  const persist = useCallback(() => {
+    const key = vault.current;
+    if (!key) return;
+    const snapshot = state.current;
+    writes.current = writes.current
+      .then(async () => localStorage.setItem(STORE, JSON.stringify(await seal(snapshot, key))))
+      .catch((cause: unknown) => setError(`The wallet could not be saved in this browser: ${cause instanceof Error ? cause.message : String(cause)}`));
   }, []);
+
+  const update = useCallback(
+    (change: Partial<Saved> | ((s: Saved) => Partial<Saved>)) => {
+      state.current = { ...state.current, ...(typeof change === 'function' ? change(state.current) : change) };
+      persist();
+      setSaved(state.current);
+    },
+    [persist],
+  );
 
   useEffect(() => () => Object.values(ends.current).forEach((end) => end?.close()), []);
 
@@ -120,8 +167,9 @@ export function useWallet() {
    * new tunnel; a step that only reads (`again`) is repeated once on its own.
    */
   const run = useCallback(
-    async (work: () => Promise<void>, route?: { end: End; again?: boolean }) => {
+    async (action: Action, work: () => Promise<void>, route?: { end: End; again?: boolean }) => {
       setError(undefined);
+      setActivity({ action, at: Date.now() });
       try {
         try {
           await work();
@@ -137,15 +185,86 @@ export function useWallet() {
         setError(cause instanceof Error ? cause.message : String(cause));
       } finally {
         setBusy(undefined);
+        setActivity(undefined);
       }
     },
     [close],
   );
 
+  /** Closes both ends: an end holds the keys it was opened with. */
+  const closeAll = useCallback(() => {
+    close('deposit');
+    close('pay');
+  }, [close]);
+
+  /** Starts sealing the wallet in memory under a new passphrase, and saves it. */
+  const protect = useCallback(async (passphrase: string) => {
+    setBusy('Locking your keys with your passphrase');
+    const key = await newVaultKey(passphrase);
+    localStorage.setItem(STORE, JSON.stringify(await seal(state.current, key)));
+    localStorage.removeItem(PLAIN_STORE);
+    vault.current = key;
+    setLock('open');
+  }, []);
+
+  /** Opens a sealed record and makes it the wallet. */
+  const adopt = useCallback(
+    async (text: string, passphrase: string) => {
+      const sealed = parseSealed(text);
+      const { value, vault: key } = await unseal<Saved>(sealed, passphrase);
+      const next = revive(value);
+      closeAll();
+      localStorage.setItem(STORE, JSON.stringify(sealed));
+      localStorage.removeItem(PLAIN_STORE);
+      vault.current = key;
+      state.current = next;
+      setSaved(next);
+      setNotes(undefined);
+      setQuote(undefined);
+      setProbes(undefined);
+      setSent({ deposit: 0, pay: 0 });
+      setLock('open');
+    },
+    [closeAll],
+  );
+
+  /** Seals a wallet an earlier version of the page left unsealed. */
+  const sealPlain = useCallback((passphrase: string) => run('unlock', () => protect(passphrase)), [protect, run]);
+
+  const unlock = useCallback(
+    (passphrase: string) =>
+      run('unlock', async () => {
+        setBusy('Unlocking');
+        await adopt(localStorage.getItem(STORE) ?? '', passphrase);
+      }),
+    [adopt, run],
+  );
+
+  /** Replaces the wallet with one from a backup file. */
+  const restore = useCallback(
+    (text: string, passphrase: string) =>
+      run('restore', async () => {
+        setBusy('Opening the backup');
+        await adopt(text, passphrase);
+      }),
+    [adopt, run],
+  );
+
+  /** The sealed wallet, as saved: the backup file. It opens with the passphrase alone. */
+  const backup = useCallback(async (): Promise<string | undefined> => {
+    await writes.current;
+    return localStorage.getItem(STORE) ?? undefined;
+  }, []);
+
   const receive = useCallback(
-    () =>
+    (passphrase?: string) =>
       run(
+        'receive',
         async () => {
+          if (!vault.current) {
+            if (passphrase === undefined) throw new Error('Choose a passphrase first.');
+            await protect(passphrase);
+          }
           setBusy('Opening the first tunnel');
           const end = await open('deposit');
           setBusy('Your client is paying the invoice');
@@ -159,12 +278,13 @@ export function useWallet() {
         },
         { end: 'deposit' },
       ),
-    [look, open, run, update],
+    [look, open, protect, run, update],
   );
 
   const deposit = useCallback(
     (amount: Hex) =>
       run(
+        'deposit',
         async () => {
           const end = await open('deposit');
           const { txHash } = await end.call('deposit', { amount });
@@ -180,6 +300,7 @@ export function useWallet() {
   const findNotes = useCallback(
     () =>
       run(
+        'findNotes',
         async () => {
           setBusy('Opening the second tunnel');
           const end = await open('pay');
@@ -199,9 +320,19 @@ export function useWallet() {
   const review = useCallback(
     (to: Address, amount: Hex, gasTopUp: boolean) =>
       run(
+        'review',
         async () => {
           const end = await open('pay');
-          setQuote({ ...(await end.call('quote', { to, amount, gasTopUp })), to });
+          const quoted = await end.call('quote', { to, amount, gasTopUp });
+          // How many deposits came after this one: the timing a payment made now would show.
+          const depositTx = state.current.deposit?.txHash;
+          const crowd = depositTx
+            ? await end.call('crowd', { depositTx }).then(
+                (c) => c.since,
+                () => null,
+              )
+            : null;
+          setQuote({ ...quoted, to, crowd });
         },
         { end: 'pay', again: true },
       ),
@@ -211,11 +342,20 @@ export function useWallet() {
   const pay = useCallback(
     () =>
       run(
+        'pay',
         async () => {
           if (!quote) return;
           const end = await open('pay');
           const { txHash } = await end.call('confirm', { id: quote.id });
-          const payment: Payment = { txHash, to: quote.to, kind: quote.kind, received: quote.received, fee: quote.fee, at: Date.now() };
+          const payment: Payment = {
+            txHash,
+            to: quote.to,
+            kind: quote.kind,
+            received: quote.received,
+            fee: quote.fee,
+            at: Date.now(),
+            crowd: quote.crowd,
+          };
           update((s) => ({ payments: [...s.payments, payment] }));
           setQuote(undefined);
           setNotes(await end.call('notes'));
@@ -227,6 +367,31 @@ export function useWallet() {
   );
 
   /**
+   * Takes the untouched deposit back to the account that made it, through the deposit's own tunnel: the way
+   * out when the pool never approves a deposit. Public by nature, so it goes from the end that is already
+   * that account.
+   */
+  const exit = useCallback(
+    () =>
+      run(
+        'exit',
+        async () => {
+          if (!state.current.deposit || state.current.payments.length > 0) return;
+          close('pay');
+          setQuote(undefined);
+          const end = await open('deposit');
+          const { txHash, value } = await end.call('exit');
+          update({ exit: { txHash, value, at: Date.now() } });
+          setNotes(undefined);
+          await look('deposit');
+          close('deposit');
+        },
+        { end: 'deposit' },
+      ),
+    [close, look, open, run, update],
+  );
+
+  /**
    * Tries to reach the RPC, the ASP and the relayer directly, through every network API, from the page and
    * from inside the worker that holds the paying end's tunnel. Every attempt should be refused before it
    * leaves the browser.
@@ -234,6 +399,7 @@ export function useWallet() {
   const probe = useCallback(
     () =>
       run(
+        'probe',
         async () => {
           setProbes(undefined);
           setProbing(true);
@@ -255,20 +421,24 @@ export function useWallet() {
 
   /** Forgets everything: the keys, the payments and what the services saw. */
   const forget = useCallback(() => {
-    close('deposit');
-    close('pay');
+    closeAll();
     localStorage.removeItem(STORE);
+    localStorage.removeItem(PLAIN_STORE);
+    vault.current = undefined;
+    setLock('new');
     state.current = fresh();
     setSaved(state.current);
     setNotes(undefined);
     setQuote(undefined);
     setSent({ deposit: 0, pay: 0 });
     setProbes(undefined);
-  }, [close]);
+  }, [closeAll]);
 
   return {
     saved,
+    lock,
     busy,
+    activity,
     error,
     notes,
     quote,
@@ -280,7 +450,12 @@ export function useWallet() {
     findNotes,
     review,
     pay,
+    exit,
     probe,
+    unlock,
+    sealPlain,
+    restore,
+    backup,
     dropQuote: () => setQuote(undefined),
     forget,
   };

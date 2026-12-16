@@ -34,9 +34,9 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 | **Nym**: end to end on BNB Chain (25 %)         | The [live wallet](https://amnesia-wallet.pages.dev). A recorded run on the public page: [`results/browser/live-payment.json`](results/browser/live-payment.json); a payment to another pool account: [`live-transfer.json`](results/browser/live-transfer.json) (recorded before EventSource and WebRTC joined the bypass check). 24 experiment payments with their BSC testnet transactions: [`results/linkage/sessions/`](results/linkage/sessions)                                                                                       |
 | **Nym**: use of the BNB stack (20 %)            | Privacy Pools v2 deployed on BSC testnet ([addresses](#deployed-on-bsc-testnet)), a BEP-20 test dollar ([`contracts/src/TestDollar.sol`](contracts/src/TestDollar.sol)), pool history read from BNB Chain's own full node ([`services/gateway/src/indexer.ts`](services/gateway/src/indexer.ts)), every transaction linked to BscScan                                                                                                                                                                                                       |
 | **Privacy Pools**: real-world usefulness (30 %) | [Who it is for](#who-it-is-for)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Privacy Pools**: use of v2 features (25 %)    | [How the SDK is used](#how-the-sponsors-are-used): Keystore registration, deposit, relayed withdrawal with change, private transfer inside the pool, note approval from the ASP's association set, the SDK's transport hooks                                                                                                                                                                                                                                                                                                                |
-| **Privacy Pools**: user experience (20 %)       | Three steps on one screen, with what each service saw beside them: [`apps/web/src/views/`](apps/web/src/views)                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Privacy Pools**: privacy design (15 %)        | [What stays private and what does not](#what-stays-private), and the [linkage experiment](results/linkage/LINKAGE.md)                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Privacy Pools**: use of v2 features (25 %)    | [How the SDK is used](#how-the-sponsors-are-used): Keystore registration, deposit, relayed withdrawal with change, private transfer inside the pool, ragequit (taking an untouched deposit back), note approval from the ASP's association set, the SDK's transport hooks                                                                                                                                                                                                                                                                   |
+| **Privacy Pools**: user experience (20 %)       | Three steps on one screen, with what each service saw beside them, a timer on each step, keys sealed under a passphrase with an encrypted backup file: [`apps/web/src/views/`](apps/web/src/views)                                                                                                                                                                                                                                                                                                                                          |
+| **Privacy Pools**: privacy design (15 %)        | [What stays private and what does not](#what-stays-private), the [linkage experiment](results/linkage/LINKAGE.md), and [what timing alone shows](#what-timing-alone-shows), measured and told to the user before each payment                                                                                                                                                                                                                                                                                                               |
 | **Privacy Pools**: technical execution (10 %)   | 300 tests, decision core coverage 93.4 % of lines, 89.4 % of branches, six browser tests with axe-core, CI on every push: [Evidence](#evidence)                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ## See it work
@@ -48,18 +48,21 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 1. Open [amnesia-wallet.pages.dev](https://amnesia-wallet.pages.dev). The first screen shows three real payments
    from the experiment: the same payment over the plain network, over two Nym tunnels with the SDK as shipped, and
    through Amnesia. Each square is one request a service logged; its colour is the address the service saw.
-2. **Receive the payment.** A first tunnel opens, and the faucet pays 1,250 test dollars and a little test BNB to a
-   fresh account created in the browser.
+2. **Receive the payment.** Choose a passphrase: the keys are saved in the browser sealed under it. A first tunnel
+   opens, and the faucet pays 1,250 test dollars and a little test BNB to a fresh account created in the browser.
 3. **Deposit.** The deposit is proved on the device and sent through the tunnel. The ASP approves it about 30
    seconds later.
 4. **Open the paying end.** A second tunnel opens with its own Nym identity. It finds the money from the keys alone,
    by scanning the pool from its first block.
-5. **Pay.** Use a new address, review the relayer's fee, pay. The right side then reads the services' own logs back
-   through your tunnels and says whether they can join the two ends.
+5. **Pay.** Use a new address and review: the quote gives the relayer's fee and the timing, how many deposits reached
+   the pool since yours. Pay. The right side then reads the services' own logs back through your tunnels and says
+   whether they can join the two ends, and what timing alone still shows.
+   Or, before paying, **take the deposit back**: a ragequit through the deposit's own tunnel returns it to the
+   account that made it, the way out if the ASP never approves a deposit.
 6. **Can anything go around the tunnel?** One button tries seven browser APIs against the RPC, the ASP and the
    relayer, from the page and from the worker that holds the tunnel. A refusal counts only when it is proven.
 
-A whole payment takes under three minutes on the public page: 163 seconds in the [recorded run](results/browser/live-payment.json), which also adds a little BNB for the recipient. In the experiment the same payment took 112 s on the plain network (the ASP's 30-second approval, the proofs and the blocks) and 194 s through Amnesia: the mixnet adds about 80 s. The demo pays a minute after the deposit to keep the run short; the page shows that gap under "Still public on the chain", and a real payment would leave more time between the two.
+A whole payment takes under three minutes on the public page: 163 seconds in the [recorded run](results/browser/live-payment.json), which also adds a little BNB for the recipient. Each step shows its time against that run. In the experiment the same payment took 112 s on the plain network (the ASP's 30-second approval, the proofs and the blocks) and 194 s through Amnesia: the mixnet adds about 80 s. The demo pays a minute after the deposit to keep the run short, and then timing alone points at the deposit: the quote says so before you pay, and the verdict after ([what timing shows](#what-timing-alone-shows)).
 
 ## Who it is for
 
@@ -93,6 +96,13 @@ independently of what the proof hides." Amnesia is a working answer on BSC today
   payment is confirmed from the pool's events over the last 40 blocks, the read any client following the chain
   makes, never by asking for its hash. The paying end's requests carry what a payment needs: the recipient and
   the amount.
+- **Keys sealed at rest.** The keys, the deposit and the payments are saved in the browser encrypted under the
+  person's passphrase: PBKDF2-SHA-256 with 600,000 rounds stretches it into an AES-256-GCM key, with the browser's
+  own Web Crypto ([`apps/web/src/lib/vault.ts`](apps/web/src/lib/vault.ts)). Nothing is saved before a passphrase is
+  chosen. The backup file is the same sealed record and opens with the passphrase alone.
+- **Timing is told, not hidden.** The chain shows when a deposit and a payment happen. Before a payment the quote
+  counts the deposits that reached the pool since yours, read with the same request every visitor sends; after it,
+  the verdict says where your deposit stands among the last ones before the payment.
 - **The tunnel is the only way out.** A Content-Security-Policy and a guard on `fetch`, XHR, WebSocket, EventSource
   and beacons keep the page on its own origin, and no WebRTC peer connection can be opened. In each worker the guard
   is installed before any other module loads; the worker reaches Nym's hosts and its entry gateway only while its
@@ -118,6 +128,7 @@ independently of what the proof hides." Amnesia is a working answer on BSC today
 | Privacy Pools v2 SDK: discovery          | same                                                                                                               | `discoverNotes` from the deployment block, `exportAccount`, note approval from the ASP's association set                       |
 | Privacy Pools v2 SDK: relayed withdrawal | same                                                                                                               | `prepareWithdraw` with a partial amount (the change stays in the pool), `relayWithdraw`, optional BNB top-up for the recipient |
 | Privacy Pools v2 SDK: private transfer   | [`apps/web/src/worker/carry.ts`](apps/web/src/worker/carry.ts)                                                     | `prepareTransfer` and `relayTransfer` when the recipient has a pool account                                                    |
+| Privacy Pools v2 SDK: ragequit           | same                                                                                                               | `prepareRageQuit` and `executeRageQuit`: an untouched deposit goes back to the account that made it, through its own tunnel    |
 | Privacy Pools v2 SDK: transport hooks    | [`packages/wallet/src/session.ts`](packages/wallet/src/session.ts)                                                 | `withHttpClient` and `withRpcInteractor` carry every request over the mixnet without forking the SDK                           |
 | Privacy Pools v2 contracts               | [`deploy/deployments/bsc-testnet.json`](deploy/deployments/bsc-testnet.json)                                       | Entrypoint, pool, Keystore, ASP registry and relay on chain 97                                                                 |
 | BNB Chain                                | [`services/gateway`](services/gateway), [`contracts`](contracts)                                                   | BSC testnet, a BEP-20 test dollar, history from `bsc-prebsc-dataseed.bnbchain.org`                                             |
@@ -136,16 +147,17 @@ independently of what the proof hides." Amnesia is a working answer on BSC today
 
 ## What stays private
 
-| Item                                                    | Who can see it                    | What Amnesia does                                                                                                                                 |
-| ------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deposit address, amount and time                        | Everyone, on chain                | Shown to the user after each payment, under "Still public on the chain"                                                                           |
-| Recipient, amount and time of a payment to an address   | Everyone, on chain                | Same. A payment to another pool account stays inside the pool, though the RPC (one key read) and the relayer see that account                     |
-| Which deposit paid                                      | Nobody, on chain                  | The pool's zero-knowledge proof                                                                                                                   |
-| Which deposit paid, from the source address             | The RPC, the ASP, the relayer     | Two Nym tunnels, two exits, checked                                                                                                               |
-| Which deposit paid, from the request content            | The RPC                           | Key reads answered on the device; requests naming the depositor refused                                                                           |
-| Which deposit paid, from scan ranges or receipt polling | The RPC                           | Note scans start at the deployment block; confirmations from the pool's recent events, never by hash                                              |
-| Which deposit paid, from timing and amount              | Anyone reading the chain          | Shown to the user, with the gap between the two                                                                                                   |
-| Your own address, when you open the page                | The page host and Nym's directory | The same files for every visitor. On testnet I run both the page and the services: serve the page yourself ([Run it](#run-it)) to keep them apart |
+| Item                                                    | Who can see it                    | What Amnesia does                                                                                                                                   |
+| ------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deposit address, amount and time                        | Everyone, on chain                | Shown to the user after each payment, under "Still public on the chain"                                                                             |
+| Recipient, amount and time of a payment to an address   | Everyone, on chain                | Same. A payment to another pool account stays inside the pool, though the RPC (one key read) and the relayer see that account                       |
+| Which deposit paid                                      | Nobody, on chain                  | The pool's zero-knowledge proof                                                                                                                     |
+| Which deposit paid, from the source address             | The RPC, the ASP, the relayer     | Two Nym tunnels, two exits, checked                                                                                                                 |
+| Which deposit paid, from the request content            | The RPC                           | Key reads answered on the device; requests naming the depositor refused                                                                             |
+| Which deposit paid, from scan ranges or receipt polling | The RPC                           | Note scans start at the deployment block; confirmations from the pool's recent events, never by hash                                                |
+| Which deposit paid, from timing and amount              | Anyone reading the chain          | Not hidden. The quote counts the deposits since yours; the verdict after the payment says where yours stands ([measured](#what-timing-alone-shows)) |
+| Your keys and payments, saved in the browser            | Anyone who can read its storage   | Sealed under your passphrase                                                                                                                        |
+| Your own address, when you open the page                | The page host and Nym's directory | The same files for every visitor. On testnet I run both the page and the services: serve the page yourself ([Run it](#run-it)) to keep them apart   |
 
 ## Evidence
 
@@ -165,10 +177,28 @@ from seven different source tags), through the
 
 Two tunnels hide the address and still link every payment: before each proof the SDK reads the depositing
 account's keys from the RPC, so the paying end names the depositor. Amnesia answers those reads on the device.
-"Deposits still possible" counts the deposits made before the payment that the logs do not rule out; amounts and
-timing, public on chain, can narrow them further, and the page shows the user both. Payments that failed before
+"Deposits still possible" counts the deposits made before the payment that the logs do not rule out; timing,
+public on chain, narrows them further (below). Payments that failed before
 the recipient was paid are not scored, and a fourth batch ran only Amnesia and two-tunnel payments, so the setups
 have unequal counts.
+
+### What timing alone shows
+
+The chain shows when each deposit and each payment happened, and the experiment paid a minute or two after each
+deposit. With no logs at all, betting on the last deposits before a payment finds the right one:
+
+| How the payment reached the services | Payments | Deposit to payment, median | The right deposit was the last one | Among the last three |
+| ------------------------------------ | -------: | -------------------------: | ---------------------------------: | -------------------: |
+| Plain network                        |        7 |                       56 s |                                  3 |                    7 |
+| One Nym tunnel for both ends         |        4 |                       88 s |                                  0 |                    4 |
+| Two Nym tunnels, the SDK as shipped  |        7 |                       81 s |                                  6 |                    7 |
+| **Amnesia**                          |    **6** |                   **83 s** |                              **3** |                **6** |
+
+Amnesia takes the network out of the join; it cannot make a payment one minute after a lone deposit look like
+anything else. Striking out the deposits the logs already tied to other payments leaves 13.7 open on average, not
+26.3 (an observer's bet: in v2 a deposit that paid once can pay again from its change). Other people's deposits in
+between are what hide a payment in time, so the quote counts them before you pay, and the verdict after says where
+yours stood. Computed by [`scoreTiming`](packages/linker/src/link.ts) from the same chain view.
 
 Full scores, the facts that tied each payment and latency per flow: [`results/linkage/LINKAGE.md`](results/linkage/LINKAGE.md).
 Reproduce the scoring from the committed logs: `pnpm --filter @amnesia/harness linkage results/linkage`.
@@ -232,7 +262,7 @@ pnpm test                                              # unit and integration te
 **The wallet page on your machine, against the live testnet gateway:**
 
 ```bash
-pnpm --filter @amnesia/web circuits                    # 46 MB of circuit files, checked against the SDK's SHA-256
+pnpm --filter @amnesia/web circuits                    # 56 MB of circuit files, checked against the SDK's SHA-256
 pnpm --filter @amnesia/web build && pnpm --filter @amnesia/web preview   # http://127.0.0.1:4173
 ```
 

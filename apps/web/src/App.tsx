@@ -1,8 +1,40 @@
-import { useWallet } from './lib/wallet';
+import { useEffect, useState } from 'react';
+
+import { RECORDED_SECONDS, clock } from './lib/timing';
+import { useWallet, type Activity, type Wallet } from './lib/wallet';
 import { Probes } from './views/Probes';
 import { Recorded } from './views/Recorded';
 import { Steps } from './views/Steps';
 import { Yours } from './views/Yours';
+
+/** Time spent on the current action, against what it took in the recorded live run. */
+function Clock({ activity }: { activity: Activity }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, []);
+  const elapsed = (now - activity.at) / 1000;
+  const recorded = activity.action in RECORDED_SECONDS ? RECORDED_SECONDS[activity.action as keyof typeof RECORDED_SECONDS] : undefined;
+  return (
+    <span className="clock" role="timer">
+      {clock(elapsed)}
+      {recorded === undefined ? null : elapsed <= recorded ? ` of about ${clock(recorded)}` : `, the recorded run took ${clock(recorded)}`}
+    </span>
+  );
+}
+
+/** Saves the sealed wallet as a file. It opens with the passphrase alone. */
+async function download(wallet: Wallet): Promise<void> {
+  const text = await wallet.backup();
+  if (!text) return;
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'amnesia-wallet-backup.json';
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 /** One screen: the wallet on the left, what the network saw on the right. */
 export function App() {
@@ -29,18 +61,24 @@ export function App() {
         </div>
         <div className="wallet">
           <Steps wallet={wallet} />
-          <p className="status" role="status">
-            {wallet.busy ? <span className="working">{wallet.busy}</span> : null}
+          <p className="status">
+            <span role="status">{wallet.busy ? <span className="working">{wallet.busy}</span> : null}</span>
+            {wallet.busy && wallet.activity ? <Clock key={wallet.activity.at} activity={wallet.activity} /> : null}
           </p>
           {wallet.error ? (
             <p className="problem" role="alert">
               {wallet.error}
             </p>
           ) : null}
-          {wallet.saved.paid ? (
-            <button className="link" disabled={Boolean(wallet.busy)} onClick={wallet.forget}>
-              Forget this wallet
-            </button>
+          {wallet.saved.paid && wallet.lock === 'open' ? (
+            <p className="keep">
+              <button className="link" disabled={Boolean(wallet.busy)} onClick={() => void download(wallet)}>
+                Download an encrypted backup
+              </button>
+              <button className="link" disabled={Boolean(wallet.busy)} onClick={wallet.forget}>
+                Forget this wallet
+              </button>
+            </p>
           ) : null}
         </div>
         <div className="network">

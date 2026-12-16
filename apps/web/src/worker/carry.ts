@@ -12,17 +12,19 @@ import { DEFAULT_CIRCUIT_MANIFEST, NoteStatus, type ILogger } from '@0xbow/priva
 import { FlowRecorder, clearnetTransport, createRoutedFetch, openMixnetTunnel, type Endpoints, type FetchFn, type Transport } from '@amnesia/mixnet';
 import { runBypassProbes } from '@amnesia/mixnet/guard';
 import { createAmnesiaSession, type AmnesiaSession } from '@amnesia/wallet';
-import { parseAbi, toHex, zeroHash, type Address, type Hex } from 'viem';
+import { parseAbi, parseAbiItem, toHex, zeroHash, type Address, type Hex } from 'viem';
 
 import type { Echo, EndApi, EndReply, EndRequest, OpenParams, Quote, ServiceEvent } from '../lib/protocol';
 import { prefetchCircuits, readCircuit } from './circuits';
 import { setTunnelSetup } from './guard';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-const CIRCUITS = ['deposit', 'transact_1x1', 'transact_1x2'] as const;
+/** Deposit, pay with change, pay it all, and take a deposit back. Every end loads all four, whatever it does. */
+const CIRCUITS = ['deposit', 'transact_1x1', 'transact_1x2', 'ragequit'] as const;
 const CIRCUIT_BASE = `${scope.location.origin}/circuits`;
 const DOLLAR = parseAbi(['function balanceOf(address) view returns (uint256)']);
 const KEYSTORE = parseAbi(['function viewingKeys(address) view returns (bytes32)']);
+const DEPOSITED = parseAbiItem('event Deposited(uint256 outputCommitment, address indexed asset, uint256 depositedValue, address indexed caller)');
 
 /** The plain `fetch`, kept for the local test stack only (VITE_LOCAL), where there is no mixnet. */
 const plainFetch: FetchFn = scope.fetch.bind(scope);
@@ -230,6 +232,41 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     quotes.delete(id);
     step('Proving and sending through the relayer');
     return { txHash: await run() };
+  },
+
+  async crowd({ depositTx }) {
+    const { params, session } = current();
+    // Every deposit the pool ever took, from the deployment block: the same request for everyone. The
+    // deposit is found in the answer, here, and never named in the request.
+    const logs = await session.publicClient.getLogs({
+      address: params.deployment.poolAddress,
+      event: DEPOSITED,
+      fromBlock: BigInt(params.deployment.deploymentBlock),
+      toBlock: 'latest',
+    });
+    const at = logs.findIndex((log) => log.transactionHash?.toLowerCase() === depositTx.toLowerCase());
+    return { since: at < 0 ? null : logs.length - 1 - at, total: logs.length };
+  },
+
+  async exit() {
+    const { params, dollar, session } = current();
+    // Taking money back is public: the chain shows the depositing account receiving it. Only the deposit
+    // end, which is that account already, may do it.
+    if (params.end !== 'deposit') throw new Error('only the deposit end can take a deposit back');
+    step('Finding your deposit in the pool');
+    await session.session.discoverNotes({ fromBlock: toHex(params.deployment.deploymentBlock) });
+    const own = (await session.session.exportAccount()).notes.filter((n) => n.tokenId.toLowerCase() === dollar.toLowerCase());
+    // Change left by a payment would tie that payment to this account on chain: once anything was spent,
+    // nothing goes back this way.
+    if (own.some((n) => n.status === NoteStatus.SPENT)) throw new Error('Only an untouched deposit can be taken back, and this one has paid since.');
+    const note = own.find((n) => n.status === NoteStatus.ACTIVE || n.status === NoteStatus.PENDING);
+    if (!note) throw new Error('There is no deposit of yours left in the pool.');
+    step('Proving the exit on this device');
+    const prepared = await session.session.prepareRageQuit({ commitment: note.commitment });
+    step('Sending the exit');
+    const receipt = await session.session.executeRageQuit(prepared);
+    if (!receipt.status) throw new Error('The exit did not go through on chain. Your deposit is still in the pool.');
+    return { txHash: receipt.txHash as Hex, value: toHex(BigInt(prepared.value)) };
   },
 
   async seen({ since }) {

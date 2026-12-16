@@ -78,6 +78,22 @@ export interface TruthPair {
   withdrawalTx: string;
 }
 
+/**
+ * What the chain's clock alone tells an observer: no logs, only the time of each deposit and withdrawal.
+ * The observer guesses that a withdrawal was funded by one of the last deposits made before it.
+ */
+export interface TimingScore {
+  withdrawals: number;
+  /** The right deposit was the last one made before the withdrawal. */
+  mostRecent: number;
+  /** The right deposit was among the last three made before the withdrawal. */
+  amongLastThree: number;
+  /** Median place of the right deposit among the earlier deposits, last first (1 = the last one). */
+  medianRank: number;
+  /** Median seconds from the right deposit to the withdrawal. */
+  medianGapSeconds: number;
+}
+
 /** Linkage over a set of withdrawals with known truth. */
 export interface LinkageScore {
   withdrawals: number;

@@ -7,11 +7,25 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 /** Pays this account inside the pool when set (a private transfer); otherwise a fresh address outside it. */
 const PAY_TO = process.env.PAY_TO;
 
+/** When set, the run takes the deposit back to the account that made it (a ragequit) instead of paying. */
+const EXIT = process.env.EXIT === '1';
+
+/** Seals the run's keys in the browser. The run's wallet holds test money only. */
+const PASSPHRASE = 'amnesia live run';
+
 /** When set, a 2x screenshot of the page every second goes here, named by milliseconds since the start. */
 const SHOTS_DIR = process.env.SHOTS_DIR;
 
 /** Where the run is saved: the routing report reads it. */
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'results', 'browser', PAY_TO ? 'live-transfer.json' : 'live-payment.json');
+const OUT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  'results',
+  'browser',
+  EXIT ? 'live-exit.json' : PAY_TO ? 'live-transfer.json' : 'live-payment.json',
+);
 
 interface Contact {
   how: 'http' | 'websocket';
@@ -33,7 +47,11 @@ async function until(page: Page, ready: () => Promise<boolean>, minutes: number)
 
 const enabled = async (button: Locator): Promise<boolean> => (await button.count()) > 0 && (await button.isEnabled());
 
-test('one private payment on the live page, and every host the browser contacted', async ({ page, context, baseURL }) => {
+test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live page, and every host the browser contacted`, async ({
+  page,
+  context,
+  baseURL,
+}) => {
   const contacts = new Map<string, Contact>();
   const seen = (how: Contact['how'], url: string): void => {
     const parsed = new URL(url);
@@ -78,28 +96,40 @@ test('one private payment on the live page, and every host the browser contacted
     .evaluateAll((rows) => rows.map((row) => Array.from(row.querySelectorAll('th, td')).map((cell) => cell.textContent?.trim() ?? '')));
   mark('bypass check done');
 
+  await page.getByLabel('Choose a passphrase').fill(PASSPHRASE);
   await page.getByRole('button', { name: 'Receive the payment' }).click();
   await until(page, () => enabled(page.getByRole('button', { name: 'Deposit' })), 5);
   mark('paid by the client');
   await page.getByRole('button', { name: 'Deposit' }).click();
   await until(page, () => enabled(page.getByRole('button', { name: 'Open the paying end' })), 6);
   mark('deposited and approved');
-  await page.getByRole('button', { name: 'Open the paying end' }).click();
-  await until(page, async () => (await page.getByLabel('To', { exact: true }).count()) > 0, 8);
-  mark('paying end open, note found');
-  if (PAY_TO) await page.getByLabel('To', { exact: true }).fill(PAY_TO);
-  else await page.getByRole('button', { name: 'Use a new address' }).click();
-  const gasTopUp = await page.getByLabel('Add a little BNB so they can spend it').isChecked();
-  await page.getByRole('button', { name: 'Review' }).click();
-  await until(page, () => enabled(page.getByRole('button', { name: 'Pay', exact: true })), 4);
-  mark('quote received');
-  if (PAY_TO) await expect(page.locator('.quote')).toContainText('stays inside the pool');
-  const quote = (await page.locator('.quote').innerText()).replace(/\s+/g, ' ').trim();
-  await page.getByRole('button', { name: 'Pay', exact: true }).click();
-  await until(page, async () => (await page.locator('.payments li').count()) > 0 && !(await page.locator('.status').innerText()).trim(), 5);
-  mark('recipient paid');
+  let quote: string | undefined;
+  let gasTopUp: boolean | undefined;
+  let exit: { text: string; tx: string | null } | undefined;
+  if (EXIT) {
+    await page.getByRole('button', { name: 'Take the deposit back' }).click();
+    await until(page, async () => (await page.getByRole('link', { name: 'See the exit' }).count()) > 0, 8);
+    mark('deposit taken back');
+    const link = page.getByRole('link', { name: 'See the exit' });
+    exit = { text: (await link.locator('xpath=..').innerText()).replace(/\s+/g, ' ').trim(), tx: await link.getAttribute('href') };
+  } else {
+    await page.getByRole('button', { name: 'Open the paying end' }).click();
+    await until(page, async () => (await page.getByLabel('To', { exact: true }).count()) > 0, 8);
+    mark('paying end open, note found');
+    if (PAY_TO) await page.getByLabel('To', { exact: true }).fill(PAY_TO);
+    else await page.getByRole('button', { name: 'Use a new address' }).click();
+    gasTopUp = await page.getByLabel('Add a little BNB so they can spend it').isChecked();
+    await page.getByRole('button', { name: 'Review' }).click();
+    await until(page, () => enabled(page.getByRole('button', { name: 'Pay', exact: true })), 4);
+    mark('quote received');
+    if (PAY_TO) await expect(page.locator('.quote')).toContainText('stays inside the pool');
+    quote = (await page.locator('.quote').innerText()).replace(/\s+/g, ' ').trim();
+    await page.getByRole('button', { name: 'Pay', exact: true }).click();
+    await until(page, async () => (await page.locator('.payments li').count()) > 0 && !(await page.locator('.status').innerText()).trim(), 5);
+    mark('recipient paid');
+  }
 
-  const quoteKind = PAY_TO ? 'pool' : 'address';
+  const quoteKind = EXIT ? 'exit' : PAY_TO ? 'pool' : 'address';
   await page.waitForTimeout(SHOTS_DIR ? 4_000 : 0);
   shooting = false;
   await shots;
@@ -116,6 +146,7 @@ test('one private payment on the live page, and every host the browser contacted
     paid: quoteKind,
     gasTopUp,
     quote,
+    exit,
     steps,
     verdict,
     payments,

@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 import { DEFAULT_CIRCUIT_MANIFEST } from '@0xbow/privacy-pools-v2-sdk';
 
-/** Deposit, pay an address with change, pay it all, pay another pool account. */
-export const CIRCUITS = ['deposit', 'transact_1x1', 'transact_1x2'];
+/** Deposit, pay with change, pay it all, take a deposit back. */
+export const CIRCUITS = ['deposit', 'transact_1x1', 'transact_1x2', 'ragequit'];
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'circuits');
 const monorepo = process.env.PP_MONOREPO_DIR;

@@ -96,6 +96,17 @@ describe('scoreExperiment', () => {
     expect(of('amnesia').mixnetBothEnds).toBe(2);
   });
 
+  it('ties each payment to the last deposit before it by timing alone, whatever the network hid', () => {
+    expect(of('amnesia').timing).toEqual({ withdrawals: 2, mostRecent: 2, amongLastThree: 2, medianRank: 1, medianGapSeconds: 158 });
+    expect(of('direct').timing.mostRecent).toBe(2);
+  });
+
+  it('strikes out the deposits the logs already tied to other payments', () => {
+    // Before payment 4: deposits 1 to 4, of which 1, 2 and 3 are tied elsewhere. Before payment 5: 1 to 5.
+    expect(of('amnesia').openAfterStrikingTied).toBe(1.5);
+    expect(of('direct').openAfterStrikingTied).toBe(1);
+  });
+
   it('reports a setup with no payments as zero rather than dropping it', () => {
     expect(of('one-tunnel')).toMatchObject({ sessions: 0, medianTunnelMs: null, pooled: { withdrawals: 0 } });
   });
@@ -115,7 +126,8 @@ describe('scoreExperiment', () => {
     const md = renderLinkage(report);
     expect(md).toContain('| Plain network | 2 | 2 | 0 | 0 | 2 |');
     expect(md).toContain('| Amnesia | 2 | 0 | 0 | 2 | 0 | 4.5 | none |');
-    expect(md.match(/^\| Amnesia /gm)).toHaveLength(2);
+    expect(md).toContain('| Amnesia | 2 | 158 | 2 | 2 | 1 | 1.5 |');
+    expect(md.match(/^\| Amnesia /gm)).toHaveLength(3);
   });
 });
 
