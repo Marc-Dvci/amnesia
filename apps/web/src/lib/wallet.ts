@@ -1,3 +1,4 @@
+import { runBypassProbes, type ProbeResult } from '@amnesia/mixnet/guard';
 import { createAccountKeys, parseAccountKeys, type AccountKeys } from '@amnesia/wallet/keys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Address, Hex } from 'viem';
@@ -39,6 +40,9 @@ function load(): Saved {
   }
 }
 
+/** One attempt to reach a service without the tunnel, and where it was tried from. */
+export type Probe = ProbeResult & { from: 'page' | 'tunnel worker' };
+
 /** Requests per service since the page opened an end, before the service's own log comes back. */
 export type LiveCounts = Record<End, number>;
 
@@ -50,6 +54,8 @@ export function useWallet() {
   const [notes, setNotes] = useState<{ active: Hex; pending: Hex }>();
   const [quote, setQuote] = useState<Quote & { to: Address }>();
   const [sent, setSent] = useState<LiveCounts>({ deposit: 0, pay: 0 });
+  const [probes, setProbes] = useState<Probe[]>();
+  const [probing, setProbing] = useState(false);
   const ends = useRef<Partial<Record<End, EndClient>>>({});
   const state = useRef(saved);
 
@@ -183,6 +189,30 @@ export function useWallet() {
     [look, open, quote, run, update],
   );
 
+  /**
+   * Tries to reach the RPC, the ASP and the relayer directly, through every network API, from the page and
+   * from inside the worker that holds the paying end's tunnel. Every attempt should be refused before it
+   * leaves the browser.
+   */
+  const probe = useCallback(
+    () =>
+      run(async () => {
+        setProbes(undefined);
+        setProbing(true);
+        try {
+          setBusy('Trying to reach the services around the tunnel');
+          const targets = [SERVICES.rpcUrl, SERVICES.aspUrl, SERVICES.relayerUrl];
+          const page = (await runBypassProbes(targets)).map((r): Probe => ({ ...r, from: 'page' }));
+          const end = await open('pay');
+          const worker = (await end.call('probe')).results.map((r): Probe => ({ ...r, from: 'tunnel worker' }));
+          setProbes([...page, ...worker]);
+        } finally {
+          setProbing(false);
+        }
+      }),
+    [open, run],
+  );
+
   /** Forgets everything: the keys, the payments and what the services saw. */
   const forget = useCallback(() => {
     close('deposit');
@@ -193,9 +223,27 @@ export function useWallet() {
     setNotes(undefined);
     setQuote(undefined);
     setSent({ deposit: 0, pay: 0 });
+    setProbes(undefined);
   }, [close]);
 
-  return { saved, busy, error, notes, quote, sent, receive, deposit, findNotes, review, pay, dropQuote: () => setQuote(undefined), forget };
+  return {
+    saved,
+    busy,
+    error,
+    notes,
+    quote,
+    sent,
+    probes,
+    probing,
+    receive,
+    deposit,
+    findNotes,
+    review,
+    pay,
+    probe,
+    dropQuote: () => setQuote(undefined),
+    forget,
+  };
 }
 
 /** What {@link useWallet} returns. */

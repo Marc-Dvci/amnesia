@@ -313,6 +313,40 @@ input:not([type='checkbox']) {
   margin-top: 12px;
   color: var(--soft);
 }
+.probes {
+  margin-top: 64px;
+  max-width: 60ch;
+}
+.probes p {
+  margin: 8px 0 16px;
+}
+.probes .verdict {
+  min-height: 0;
+  margin: 20px 0 12px;
+}
+.probe-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.probe-table th,
+.probe-table td {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--hair);
+  font-weight: 400;
+  vertical-align: top;
+}
+.probe-table thead th {
+  font-size: 15px;
+  color: var(--soft);
+}
+.probe-table tbody th {
+  font-weight: 700;
+}
+.probe-table td.left {
+  color: var(--problem);
+  font-weight: 700;
+}
 .visually-hidden {
   position: absolute;
   clip-path: inset(50%);

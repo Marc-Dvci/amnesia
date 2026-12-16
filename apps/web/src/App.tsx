@@ -1,4 +1,5 @@
 import { useWallet } from './lib/wallet';
+import { Probes } from './views/Probes';
 import { Recorded } from './views/Recorded';
 import { Steps } from './views/Steps';
 import { Yours } from './views/Yours';
@@ -6,7 +7,8 @@ import { Yours } from './views/Yours';
 /** One screen: the wallet on the left, what the network saw on the right. */
 export function App() {
   const wallet = useWallet();
-  const started = wallet.saved.paid || Boolean(wallet.busy);
+  // The bypass check opens a tunnel too, but it is not a payment.
+  const started = wallet.saved.paid || (Boolean(wallet.busy) && !wallet.probing);
   return (
     <>
       <header>
@@ -46,6 +48,7 @@ export function App() {
             One square is one request. <strong>Its colour is the address the service saw.</strong>
           </p>
           {started ? <Yours wallet={wallet} /> : <Recorded />}
+          <Probes wallet={wallet} />
         </div>
       </main>
     </>
