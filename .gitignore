@@ -12,3 +12,5 @@ coverage/
 runs/raw/
 *.key
 *.pem
+test-results/
+playwright-report/
