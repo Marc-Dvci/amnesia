@@ -89,11 +89,7 @@ export interface Endpoints {
 }
 
 const RPC_BROADCAST = new Set(['eth_sendRawTransaction', 'eth_sendTransaction']);
-const RPC_RECEIPT = new Set([
-  'eth_getTransactionReceipt',
-  'eth_getTransactionByHash',
-  'eth_getTransactionCount',
-]);
+const RPC_RECEIPT = new Set(['eth_getTransactionReceipt', 'eth_getTransactionByHash']);
 const RPC_LOGS = new Set(['eth_getLogs', 'eth_newFilter', 'eth_getFilterLogs', 'eth_getFilterChanges']);
 
 /**

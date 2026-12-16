@@ -93,6 +93,31 @@ importers:
         specifier: 2.45.3
         version: 2.45.3(typescript@5.9.2)(zod@4.6.7)
 
+  services/gateway:
+    dependencies:
+      '@0xbow/privacy-pools-v2-sdk':
+        specifier: 1.1.0
+        version: 1.1.0(typescript@5.9.2)
+      '@amnesia/linker':
+        specifier: workspace:*
+        version: link:../../packages/linker
+      '@hono/node-server':
+        specifier: 1.19.5
+        version: 1.19.5(hono@4.10.4)
+      '@noble/curves':
+        specifier: 2.0.1
+        version: 2.0.1
+      hono:
+        specifier: 4.10.4
+        version: 4.10.4
+      viem:
+        specifier: 2.45.3
+        version: 2.45.3(typescript@5.9.2)(zod@4.6.7)
+    devDependencies:
+      tsx:
+        specifier: 4.20.3
+        version: 4.20.3
+
 packages:
 
   '@0xbow/privacy-pools-v2-sdk@1.1.0':
@@ -573,6 +598,12 @@ packages:
 
   '@ethersproject/wordlists@5.8.0':
     resolution: {integrity: sha512-2df9bbXicZws2Sb5S6ET493uJ0Z84Fjr3pC4tu/qlnZERibZCeUVuqdtt+7Tv9xxhUxHoIekIA7avrKUWHrezg==}
+
+  '@hono/node-server@1.19.5':
+    resolution: {integrity: sha512-iBuhh+uaaggeAuf+TftcjZyWh2GEgZcVGXkNtskLVoWaXhnJtC5HLHrU8W1KHDoucqO1MswwglmkWLFyiDn4WQ==}
+    engines: {node: '>=18.14.1'}
+    peerDependencies:
+      hono: ^4
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1372,6 +1403,10 @@ packages:
 
   hmac-drbg@1.0.1:
     resolution: {integrity: sha512-Tti3gMqLdZfhOQY1Mzf/AanLiqh1WTiJgEj26ZuYQ9fbkLomzGchCws4FyrSd4VkpBfiNhaE1On+lOz894jvXg==}
+
+  hono@4.10.4:
+    resolution: {integrity: sha512-YG/fo7zlU3KwrBL5vDpWKisLYiM+nVstBQqfr7gCPbSYURnNEP9BDxEMz8KfsDR9JX0lJWDRNc6nXX31v7ZEyg==}
+    engines: {node: '>=16.9.0'}
 
   hoopy@0.1.4:
     resolution: {integrity: sha512-HRcs+2mr52W0K+x8RzcLzuPPmVIKMSv97RGHy0Ea9y/mpcaK+xTrjICA04KAHi4GRzxliNqNJEFYWHghy3rSfQ==}
@@ -2553,6 +2588,10 @@ snapshots:
       '@ethersproject/properties': 5.8.0
       '@ethersproject/strings': 5.8.0
 
+  '@hono/node-server@1.19.5(hono@4.10.4)':
+    dependencies:
+      hono: 4.10.4
+
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -3456,6 +3495,8 @@ snapshots:
       hash.js: 1.1.7
       minimalistic-assert: 1.0.1
       minimalistic-crypto-utils: 1.0.1
+
+  hono@4.10.4: {}
 
   hoopy@0.1.4: {}
 

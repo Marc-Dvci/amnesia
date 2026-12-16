@@ -10,6 +10,11 @@ import type {
 
 const lower = (value: string | undefined): string | undefined => value?.toLowerCase();
 
+/** True when a read or log scan names `account`, directly or inside its calldata or topics. */
+const names = (e: ProviderEvent, account: string | undefined): boolean =>
+  account !== undefined &&
+  (lower(e.address) === account || (e.addresses ?? []).some((a) => a.toLowerCase() === account));
+
 /** Options for {@link linkWithdrawals}. */
 export interface LinkOptions {
   /**
@@ -32,7 +37,7 @@ export function depositEvidence(deposit: ChainDeposit, events: readonly Provider
   for (const e of events) {
     if (e.action === 'broadcast' && lower(e.sender) === depositor) {
       out.push({ vector: 'broadcast-sender', provider: e.provider, source: e.source, t: e.t });
-    } else if (e.action === 'read' && lower(e.address) === depositor) {
+    } else if ((e.action === 'read' || e.action === 'logs') && names(e, depositor)) {
       out.push({ vector: 'depositor-read', provider: e.provider, source: e.source, t: e.t });
     } else if (e.action === 'faucet-drip' && lower(e.address) === depositor) {
       out.push({ vector: 'faucet-drip', provider: e.provider, source: e.source, t: e.t });
@@ -56,7 +61,7 @@ export function withdrawalEvidence(withdrawal: ChainWithdrawal, events: readonly
   for (const e of events) {
     if ((e.action === 'relay-submit' || e.action === 'relay-quote') && lower(e.recipient) === recipient) {
       out.push({ vector: 'relay-recipient', provider: e.provider, source: e.source, t: e.t });
-    } else if (e.action === 'read' && lower(e.address) === recipient) {
+    } else if ((e.action === 'read' || e.action === 'logs') && names(e, recipient)) {
       out.push({ vector: 'recipient-read', provider: e.provider, source: e.source, t: e.t });
     } else if (e.action === 'receipt-poll' && lower(e.txHash) === tx) {
       out.push({ vector: 'receipt-poll', provider: e.provider, source: e.source, t: e.t });

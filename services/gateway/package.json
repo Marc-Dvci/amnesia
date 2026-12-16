@@ -1,0 +1,27 @@
+{
+  "name": "@amnesia/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The services a Privacy Pools wallet depends on, for BSC testnet: RPC front, auto-approving ASP, relayer front, faucet and IP echo, each logging what it sees.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node dist/main.js",
+    "dev": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@amnesia/linker": "workspace:*",
+    "@0xbow/privacy-pools-v2-sdk": "1.1.0",
+    "@hono/node-server": "1.19.5",
+    "@noble/curves": "2.0.1",
+    "hono": "4.10.4",
+    "viem": "2.45.3"
+  },
+  "devDependencies": {
+    "tsx": "4.20.3"
+  }
+}

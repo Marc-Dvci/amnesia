@@ -23,7 +23,7 @@ import {
   parseDeployment,
   type ServiceEndpoints,
 } from '@amnesia/wallet';
-import { formatEther, parseEther, toHex, type Address, type Hex } from 'viem';
+import { createPublicClient, formatEther, http, parseEther, toHex, type Address, type Hex } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 import { monorepoDir } from './env.js';
@@ -31,8 +31,10 @@ import { monorepoDir } from './env.js';
 interface ServicesFile extends ServiceEndpoints {
   /** Local chains only: approve labels through the mock ASP's admin API. */
   aspAdminUrl?: string;
-  /** Local chains only: fund the depositor with anvil_setBalance. */
-  fundWithAnvil?: boolean;
+  /** Local chains only: fund the depositor with anvil_setBalance on this node. */
+  anvilRpcUrl?: string;
+  /** Checks the result outside the measured services (the recipient balance). */
+  verifyRpcUrl?: string;
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -66,24 +68,37 @@ async function main(): Promise<void> {
   const withdrawFetch = createRoutedFetch({ transport, recorder, endpoints, side: 'withdraw' });
 
   const keys = createAccountKeys();
-  if (services.fundWithAnvil) {
-    await fetch(services.rpcUrl, {
+  const circuits = { kind: 'directory' as const, path: join(monorepoDir(), 'packages', 'circuits', 'build') };
+  const t0 = Date.now();
+  const depositSide = await createAmnesiaSession({ deployment, services, keys, fetch: depositFetch, circuits, withWallet: true });
+
+  if (services.anvilRpcUrl) {
+    await fetch(services.anvilRpcUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'anvil_setBalance', params: [keys.address, toHex(parseEther('1'))] }),
     });
+  } else if (services.faucetUrl) {
+    console.log('asking the faucet for gas...');
+    const drip = await depositFetch(services.faucetUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ address: keys.address }),
+    });
+    console.log(`  faucet: HTTP ${drip.status} ${await drip.text()}`);
+    for (let i = 0; i < 60; i++) {
+      if ((await depositSide.publicClient.getBalance({ address: keys.address })) > 0n) break;
+      await sleep(2_000);
+    }
   }
-
-  const circuits = { kind: 'directory' as const, path: join(monorepoDir(), 'packages', 'circuits', 'build') };
-  const t0 = Date.now();
-  const depositSide = await createAmnesiaSession({ deployment, services, keys, fetch: depositFetch, circuits, withWallet: true });
 
   console.log('registering keystore...');
   const registration = await depositSide.session.registerKeystore();
   console.log(`  ${registration.length} tx: ${registration.map((r) => r.txHash).join(', ')}`);
 
-  console.log('depositing 0.01 BNB...');
-  const prepared = await depositSide.session.prepareDeposit({ tokenId: NATIVE_ASSET, value: toHex(parseEther('0.01')) });
+  const depositBnb = process.env.DEPOSIT_BNB ?? '0.002';
+  console.log(`depositing ${depositBnb} BNB...`);
+  const prepared = await depositSide.session.prepareDeposit({ tokenId: NATIVE_ASSET, value: toHex(parseEther(depositBnb)) });
   const depositReceipt = await depositSide.session.executeDeposit(prepared);
   const label = prepared.pendingNote.label as Hex;
   console.log(`  deposit tx ${depositReceipt.txHash}, label ${label}`);
@@ -122,7 +137,8 @@ async function main(): Promise<void> {
   const option = withdraw.relayerOptions[0];
   if (!option) throw new Error('relayer returned no quote');
   const withdrawReceipt = await withdrawSide.session.relayWithdraw(option);
-  const balance = await withdrawSide.publicClient.getBalance({ address: recipient });
+  const verifier = createPublicClient({ transport: http(services.verifyRpcUrl ?? services.rpcUrl) });
+  const balance = await verifier.getBalance({ address: recipient });
   console.log(`  withdrawal tx ${withdrawReceipt.txHash}; recipient balance ${formatEther(balance)} BNB`);
   console.log(`total ${(Date.now() - t0) / 1000} s`);
 

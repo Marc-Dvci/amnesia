@@ -17,8 +17,11 @@ export { createRoutedFetch, type FetchFn, type RoutedFetchOptions, type Transpor
 export { clearnetTransport, openMixnetTunnel, type MixnetTunnel, type TunnelOptions } from './tunnel.js';
 export {
   MixnetHttpClient,
+  PrivateReceiptRpcInteractor,
   createRoutedPublicClient,
   createRoutedRpcInteractor,
   type MixnetHttpClientOptions,
+  type PrivateReceiptOptions,
   type RoutedRpcOptions,
+  type SdkTxReceipt,
 } from './sdk.js';

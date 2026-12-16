@@ -105,7 +105,17 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
     persistentStorage: options.persistentStorage,
     walletInteractor: walletClient ? { type: 'viem', walletClient } : undefined,
   } as Parameters<typeof PoolSessionBuilder.fromConfig>[0])
-    .withRpcInteractor(createRoutedRpcInteractor(rpcOptions))
+    .withRpcInteractor(
+      createRoutedRpcInteractor(rpcOptions, {
+        watchAddresses: [
+          deployment.poolAddress,
+          deployment.entrypointAddress,
+          deployment.keystoreAddress,
+          deployment.aspRegistryAddress,
+          deployment.privacyPoolRelayAddress,
+        ],
+      }),
+    )
     .withHttpClient(new MixnetHttpClient({ fetch: options.fetch }));
 
   const session = (await builder.create()) as PoolSession;

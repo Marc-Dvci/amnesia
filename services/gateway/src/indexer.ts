@@ -1,0 +1,337 @@
+import type { ChainDeposit, ChainWithdrawal } from '@amnesia/linker';
+import { decodeEventLog, type Abi, type Address, type Hex } from 'viem';
+
+import type { GatewayDeployment } from './config.js';
+import { ASP_REGISTRY_EVENTS, ENTRYPOINT_EVENTS, KEYSTORE_EVENTS, POOL_VAULT_EVENTS, RELAY_EVENTS } from './events.js';
+import type { RawLog, UpstreamRpc } from './upstream.js';
+
+/** Position of a log in the chain. */
+interface Position {
+  blockNumber: bigint;
+  txHash: Hex;
+  logIndex: number;
+}
+
+interface DepositRow extends Position {
+  outputCommitment: bigint;
+  asset: Address;
+  value: bigint;
+  caller: Address;
+}
+interface EntrypointDeposit extends Position {
+  asset: Address;
+  depositor: Address;
+  value: bigint;
+  fee: bigint;
+}
+interface TransactRow extends Position {
+  outputCommitments: bigint[];
+  nullifierHashes: bigint[];
+  asset: Address;
+  withdrawnValue: bigint;
+  caller: Address;
+}
+interface RagequitRow extends Position {
+  ragequitter: Address;
+  asset: Address;
+  value: bigint;
+  commitment: bigint;
+  nullifierHash: bigint;
+  label: bigint;
+}
+interface LeafRow extends Position {
+  leaf: bigint;
+  leafIndex: bigint;
+  root: bigint;
+  eventType: string;
+}
+interface NoteRow extends Position {
+  hint: Hex;
+  data: Hex;
+}
+interface RelayedRow extends Position {
+  recipient: Address;
+  recipientAmount: bigint;
+  fee: bigint;
+}
+/** An encrypted deposit label as the ASP registry received it. */
+export interface LabelRegistration extends Position {
+  ciphertext: Hex;
+}
+interface RootUpdate extends Position {
+  root: bigint;
+}
+
+const byPosition = (a: Position, b: Position): number =>
+  a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1;
+
+const lowerHex = (value: string): string => value.toLowerCase();
+
+/**
+ * Follows the pool's contracts on chain and keeps every event the ASP and the wallet need.
+ *
+ * The public BSC testnet RPC refuses log queries, so a wallet cannot rebuild pool history itself. The
+ * gateway indexes it once and serves it as the ASP event snapshot the Privacy Pools SDK already reads:
+ * a wallet then fetches all history in one request and scans only the last few blocks.
+ */
+export class ChainIndexer {
+  private lastBlock: bigint;
+  private readonly blockTimes = new Map<bigint, number>();
+  readonly deposits: DepositRow[] = [];
+  readonly entrypointDeposits: EntrypointDeposit[] = [];
+  readonly transacts: TransactRow[] = [];
+  readonly ragequits: RagequitRow[] = [];
+  readonly leaves: LeafRow[] = [];
+  readonly keystoreLeaves: LeafRow[] = [];
+  readonly notes: NoteRow[] = [];
+  readonly relayed: RelayedRow[] = [];
+  readonly labelRegistrations: LabelRegistration[] = [];
+  readonly rootUpdates: RootUpdate[] = [];
+  private syncing: Promise<bigint> | undefined;
+
+  constructor(
+    private readonly rpc: UpstreamRpc,
+    private readonly deployment: GatewayDeployment,
+    private readonly chunk: bigint = 9_000n,
+  ) {
+    this.lastBlock = BigInt(deployment.deploymentBlock) - 1n;
+  }
+
+  /** Highest block fully indexed. */
+  get indexedThrough(): bigint {
+    return this.lastBlock;
+  }
+
+  /** Milliseconds since the epoch for an indexed block. */
+  timeOf(block: bigint): number {
+    return this.blockTimes.get(block) ?? 0;
+  }
+
+  /**
+   * Indexes every block up to the current head. Concurrent callers share one run.
+   *
+   * @returns The block indexed through.
+   */
+  sync(): Promise<bigint> {
+    this.syncing ??= this.run().finally(() => {
+      this.syncing = undefined;
+    });
+    return this.syncing;
+  }
+
+  private async run(): Promise<bigint> {
+    const head = await this.rpc.blockNumber();
+    const addresses = [
+      this.deployment.poolAddress,
+      this.deployment.keystoreAddress,
+      this.deployment.entrypointAddress,
+      this.deployment.aspRegistryAddress,
+      this.deployment.privacyPoolRelayAddress,
+    ] as Hex[];
+    while (this.lastBlock < head) {
+      const from = this.lastBlock + 1n;
+      const to = from + this.chunk - 1n < head ? from + this.chunk - 1n : head;
+      const logs = await this.rpc.logs(addresses, from, to);
+      logs.sort((a, b) => byPosition(this.positionOf(a), this.positionOf(b)));
+      for (const log of logs) await this.ingest(log);
+      this.lastBlock = to;
+    }
+    return this.lastBlock;
+  }
+
+  private positionOf(log: RawLog): Position {
+    return { blockNumber: BigInt(log.blockNumber), txHash: log.transactionHash, logIndex: Number(BigInt(log.logIndex)) };
+  }
+
+  private async ingest(log: RawLog): Promise<void> {
+    const at = this.positionOf(log);
+    if (!this.blockTimes.has(at.blockNumber)) this.blockTimes.set(at.blockNumber, await this.rpc.blockTime(at.blockNumber));
+    const address = lowerHex(log.address);
+    const decode = (abi: Abi): { eventName: string; args: Record<string, unknown> } | undefined => {
+      try {
+        return decodeEventLog({ abi, data: log.data, topics: log.topics as [Hex, ...Hex[]] }) as unknown as {
+          eventName: string;
+          args: Record<string, unknown>;
+        };
+      } catch {
+        return undefined;
+      }
+    };
+
+    if (address === lowerHex(this.deployment.poolAddress)) {
+      const event = decode(POOL_VAULT_EVENTS);
+      if (!event) return;
+      const a = event.args;
+      switch (event.eventName) {
+        case 'Deposited':
+          this.deposits.push({ ...at, outputCommitment: a.outputCommitment as bigint, asset: a.asset as Address, value: a.depositedValue as bigint, caller: a.caller as Address });
+          break;
+        case 'Transacted':
+          this.transacts.push({ ...at, outputCommitments: [...(a.outputCommitments as bigint[])], nullifierHashes: [...(a.nullifierHashes as bigint[])], asset: a.asset as Address, withdrawnValue: a.withdrawnValue as bigint, caller: a.caller as Address });
+          break;
+        case 'Ragequit':
+          this.ragequits.push({ ...at, ragequitter: a.ragequitter as Address, asset: a.asset as Address, value: a.value as bigint, commitment: a.commitment as bigint, nullifierHash: a.nullifierHash as bigint, label: a.label as bigint });
+          break;
+        case 'LeafInserted':
+        case 'LeafUpdated':
+          this.leaves.push({ ...at, leaf: a._newLeaf as bigint, leafIndex: a._leafIndex as bigint, root: a._root as bigint, eventType: event.eventName === 'LeafInserted' ? 'inserted' : 'updated' });
+          break;
+        case 'LeavesInserted':
+          (a._newLeaves as bigint[]).forEach((leaf, i) => {
+            this.leaves.push({ ...at, leaf, leafIndex: (a._startIndex as bigint) + BigInt(i), root: a._root as bigint, eventType: 'inserted' });
+          });
+          break;
+        case 'Note':
+          this.notes.push({ ...at, hint: a.hint as Hex, data: a.data as Hex });
+          break;
+        default:
+          break;
+      }
+    } else if (address === lowerHex(this.deployment.keystoreAddress)) {
+      const event = decode(KEYSTORE_EVENTS);
+      if (!event) return;
+      const a = event.args;
+      if (event.eventName === 'LeavesInserted') {
+        (a._newLeaves as bigint[]).forEach((leaf, i) => {
+          this.keystoreLeaves.push({ ...at, leaf, leafIndex: (a._startIndex as bigint) + BigInt(i), root: a._root as bigint, eventType: 'leaf_inserted' });
+        });
+      } else {
+        this.keystoreLeaves.push({ ...at, leaf: a._newLeaf as bigint, leafIndex: a._leafIndex as bigint, root: a._root as bigint, eventType: event.eventName === 'LeafInserted' ? 'leaf_inserted' : 'leaf_updated' });
+      }
+    } else if (address === lowerHex(this.deployment.entrypointAddress)) {
+      const event = decode(ENTRYPOINT_EVENTS);
+      if (!event) return;
+      const a = event.args;
+      this.entrypointDeposits.push({ ...at, asset: a._asset as Address, depositor: a._depositor as Address, value: a._value as bigint, fee: a._fee as bigint });
+    } else if (address === lowerHex(this.deployment.aspRegistryAddress)) {
+      const event = decode(ASP_REGISTRY_EVENTS);
+      if (!event) return;
+      if (event.eventName === 'LabelRegistered') this.labelRegistrations.push({ ...at, ciphertext: event.args._ciphertext as Hex });
+      else this.rootUpdates.push({ ...at, root: event.args._root as bigint });
+    } else if (address === lowerHex(this.deployment.privacyPoolRelayAddress)) {
+      const event = decode(RELAY_EVENTS);
+      if (!event) return;
+      const a = event.args;
+      this.relayed.push({ ...at, recipient: a._recipient as Address, recipientAmount: a._recipientAmount as bigint, fee: a._fee as bigint });
+    }
+  }
+
+  /** The depositor and fee the Entrypoint logged in the same transaction as a PoolVault deposit. */
+  private entrypointFor(deposit: DepositRow): EntrypointDeposit | undefined {
+    return this.entrypointDeposits.find((e) => e.txHash === deposit.txHash);
+  }
+
+  /** The latest association-set root published on chain, or 0. */
+  latestRoot(): bigint {
+    return this.rootUpdates.at(-1)?.root ?? 0n;
+  }
+
+  /**
+   * The event snapshot in the ASP wire format the Privacy Pools SDK validates.
+   *
+   * @returns Every deposit, spend, exit and leaf through the indexed block.
+   */
+  snapshot(): Record<string, unknown> {
+    const iso = (block: bigint): string => new Date(this.timeOf(block)).toISOString();
+    const dec = (v: bigint): string => v.toString();
+    return {
+      chainId: String(this.deployment.chainId),
+      snapshotBlockNumber: this.lastBlock < 0n ? '0' : dec(this.lastBlock),
+      generatedAt: new Date().toISOString(),
+      deposits: this.deposits.map((d) => {
+        const entry = this.entrypointFor(d);
+        return {
+          txHash: d.txHash,
+          logIndex: d.logIndex,
+          depositAddress: (entry?.depositor ?? d.caller).toLowerCase(),
+          outputCommitment: dec(d.outputCommitment),
+          depositedValue: dec(d.value),
+          fee: dec(entry?.fee ?? 0n),
+          blockNumber: dec(d.blockNumber),
+          blockTimestamp: iso(d.blockNumber),
+          asset: d.asset.toLowerCase(),
+        };
+      }),
+      transacts: this.transacts.map((t) => {
+        const relay = this.relayed.find((r) => r.txHash === t.txHash);
+        return {
+          txHash: t.txHash,
+          logIndex: t.logIndex,
+          outputCommitments: t.outputCommitments.map(dec),
+          nullifierHashes: t.nullifierHashes.map(dec),
+          caller: t.caller.toLowerCase(),
+          withdrawnValue: dec(t.withdrawnValue),
+          relayFee: dec(relay?.fee ?? 0n),
+          recipient: relay?.recipient ?? null,
+          encryptedPayload: null,
+          blockNumber: dec(t.blockNumber),
+          blockTimestamp: iso(t.blockNumber),
+          asset: t.asset.toLowerCase(),
+        };
+      }),
+      ragequits: this.ragequits.map((r) => ({
+        txHash: r.txHash,
+        logIndex: r.logIndex,
+        ragequitter: r.ragequitter.toLowerCase(),
+        withdrawnValue: dec(r.value),
+        commitment: dec(r.commitment),
+        nullifierHash: dec(r.nullifierHash),
+        label: dec(r.label),
+        blockNumber: dec(r.blockNumber),
+        blockTimestamp: iso(r.blockNumber),
+        asset: r.asset.toLowerCase(),
+      })),
+      leaves: this.leaves.map((l) => this.leafRow(l, iso)),
+      keystoreLeaves: this.keystoreLeaves.map((l) => this.leafRow(l, iso)),
+    };
+  }
+
+  private leafRow(l: LeafRow, iso: (block: bigint) => string): Record<string, unknown> {
+    return {
+      leaf: l.leaf.toString(),
+      leafIndex: l.leafIndex.toString(),
+      root: l.root.toString(),
+      blockNumber: l.blockNumber.toString(),
+      blockTimestamp: iso(l.blockNumber),
+      eventType: l.eventType,
+    };
+  }
+
+  /**
+   * Note events in a block range, in the ASP `note-events` wire format.
+   *
+   * @param since - First block, inclusive.
+   * @param until - Last block, inclusive.
+   */
+  noteEvents(since?: bigint, until?: bigint): Record<string, unknown> {
+    const events = this.notes
+      .filter((n) => (since === undefined || n.blockNumber >= since) && (until === undefined || n.blockNumber <= until))
+      .map((n) => {
+        const hex = n.data.slice(2);
+        return {
+          blockNumber: `0x${n.blockNumber.toString(16)}`,
+          txHash: n.txHash,
+          logIndex: n.logIndex,
+          blockTimestamp: new Date(this.timeOf(n.blockNumber)).toISOString(),
+          hint: n.hint,
+          ephemeralPubKey: `0x${hex.slice(0, 64)}`,
+          encryptedPayload: `0x${hex.slice(64)}`,
+        };
+      });
+    return { events, lastSyncedBlock: `0x${(this.lastBlock < 0n ? 0n : this.lastBlock).toString(16)}` };
+  }
+
+  /** Deposits as the linker sees them: depositor and time. Labels are added by the ASP. */
+  chainDeposits(): ChainDeposit[] {
+    return this.deposits.map((d) => ({
+      txHash: d.txHash,
+      depositor: (this.entrypointFor(d)?.depositor ?? d.caller).toLowerCase(),
+      time: this.timeOf(d.blockNumber),
+    }));
+  }
+
+  /** Relayed withdrawals as the linker sees them: recipient and time. */
+  chainWithdrawals(): ChainWithdrawal[] {
+    return this.relayed.map((r) => ({ txHash: r.txHash, recipient: r.recipient.toLowerCase(), time: this.timeOf(r.blockNumber) }));
+  }
+}

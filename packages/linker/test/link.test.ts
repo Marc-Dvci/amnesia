@@ -82,6 +82,8 @@ describe('depositEvidence', () => {
     ['depositor-read', { action: 'read', address: ALICE }],
     ['faucet-drip', { action: 'faucet-drip', address: ALICE, provider: 'faucet' }],
     ['label-status', { action: 'label-status', label: '0x1A', provider: 'asp' }],
+    ['depositor-read', { action: 'read', addresses: [ALICE.toLowerCase()] }],
+    ['depositor-read', { action: 'logs', addresses: [ALICE] }],
   ] as const)('ties a source to the deposit through %s', (vector, fields) => {
     const event = { t: 1, provider: 'rpc', source: 's', ...fields } as ProviderEvent;
     expect(depositEvidence(depA, [event]).map((e) => e.vector)).toEqual([vector]);

@@ -31,6 +31,8 @@ export interface ProviderEvent {
   txHash?: string;
   /** Account a read names (balance, nonce, code). */
   address?: string;
+  /** Accounts named inside a call's calldata or a log filter's topics. */
+  addresses?: string[];
   /** Recipient a relayer quote or relay request names. */
   recipient?: string;
   /** Deposit label a label-status request names. */

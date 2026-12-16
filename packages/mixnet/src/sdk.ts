@@ -5,7 +5,7 @@ import {
   type HTTPRequestOptions,
   type IHTTPClient,
 } from '@0xbow/privacy-pools-v2-sdk';
-import { createPublicClient, http, type Chain, type PublicClient } from 'viem';
+import { createPublicClient, http, toHex, type Address, type Chain, type Hex, type PublicClient } from 'viem';
 
 import type { FetchFn } from './routed-fetch.js';
 
@@ -129,15 +129,103 @@ export function createRoutedPublicClient(options: RoutedRpcOptions): PublicClien
   }) as PublicClient;
 }
 
+/** The receipt shape the Privacy Pools SDK reads. */
+export interface SdkTxReceipt {
+  txHash: Hex;
+  status: boolean;
+  blockNumber: Hex;
+  logs: {
+    address: Hex;
+    topics: Hex[];
+    data: Hex;
+    blockNumber: Hex;
+    transactionHash: Hex;
+    logIndex: number;
+  }[];
+}
+
+/** Options for the private receipt wait. */
+export interface PrivateReceiptOptions {
+  /** Contracts whose logs make up a pool transaction's receipt. */
+  watchAddresses: readonly Address[];
+  /** Blocks before the current head the scan starts from. */
+  lookbackBlocks?: bigint;
+  pollMs?: number;
+  timeoutMs?: number;
+}
+
+/**
+ * An RPC interactor that never names a transaction hash to the RPC.
+ *
+ * The SDK waits for a relayed withdrawal with `eth_getTransactionReceipt(hash)` unless a relayed-tx
+ * confirmer is wired in, and the session builder offers no hook for one. That call tells the RPC which
+ * withdrawal this client cares about. This interactor waits instead by scanning the pool contracts' logs
+ * over the recent blocks, the same bulk read every syncing client makes, and finds the hash locally.
+ * When the transaction does not appear, the wait fails; it never falls back to asking for the hash.
+ */
+export class PrivateReceiptRpcInteractor extends ViemRPCInteractor {
+  private readonly client: PublicClient;
+  private readonly watch: Address[];
+  private readonly lookback: bigint;
+  private readonly pollMs: number;
+  private readonly timeoutMs: number;
+
+  constructor(
+    config: ConstructorParameters<typeof ViemRPCInteractor>[0],
+    receipt: PrivateReceiptOptions,
+  ) {
+    super(config);
+    this.client = config.publicClient as PublicClient;
+    this.watch = [...receipt.watchAddresses];
+    this.lookback = receipt.lookbackBlocks ?? 40n;
+    this.pollMs = receipt.pollMs ?? 2_000;
+    this.timeoutMs = receipt.timeoutMs ?? 180_000;
+  }
+
+  override async waitForTransactionReceipt(hash: Hex): Promise<SdkTxReceipt> {
+    const target = hash.toLowerCase();
+    const head = await this.client.getBlockNumber();
+    const from = head > this.lookback ? head - this.lookback : 0n;
+    const deadline = Date.now() + this.timeoutMs;
+    while (Date.now() < deadline) {
+      const logs = await this.client.getLogs({ address: this.watch, fromBlock: from, toBlock: 'latest' });
+      const own = logs.filter((log) => log.transactionHash?.toLowerCase() === target);
+      if (own.length > 0) {
+        const first = own[0]!;
+        return {
+          txHash: hash,
+          status: true,
+          blockNumber: toHex(first.blockNumber ?? 0n),
+          logs: own.map((log) => ({
+            address: log.address,
+            topics: [...log.topics] as Hex[],
+            data: log.data,
+            blockNumber: toHex(log.blockNumber ?? 0n),
+            transactionHash: log.transactionHash as Hex,
+            logIndex: log.logIndex ?? 0,
+          })),
+        };
+      }
+      await sleep(this.pollMs);
+    }
+    throw new Error(`transaction ${hash} not seen in pool logs within ${this.timeoutMs} ms`);
+  }
+}
+
 /**
  * The Privacy Pools SDK's RPC interactor on a routed `fetch`, for `PoolSessionBuilder.withRpcInteractor`.
  *
- * @returns The interactor, with log scans floored at the deployment block.
+ * @param receipt - Watched contracts for the private receipt wait.
+ * @returns The interactor, with log scans floored at the deployment block and receipt waits that never
+ * name a hash.
  */
-export function createRoutedRpcInteractor(options: RoutedRpcOptions): ViemRPCInteractor {
-  return new ViemRPCInteractor({
-    publicClient: createRoutedPublicClient(options),
-    minFromBlock: options.deploymentBlock,
-    chunkSize: options.logsChunkBlocks ?? 5_000n,
-  });
+export function createRoutedRpcInteractor(options: RoutedRpcOptions, receipt: PrivateReceiptOptions): ViemRPCInteractor {
+  return new PrivateReceiptRpcInteractor(
+    {
+      publicClient: createRoutedPublicClient(options),
+      minFromBlock: options.deploymentBlock,
+      chunkSize: options.logsChunkBlocks ?? 5_000n,
+    },
+    receipt,
+  );
 }
