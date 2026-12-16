@@ -41,7 +41,7 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 ## See it work
 
 <p align="center">
-  <img src="docs/screen-yours.png" width="860" alt="After a payment through Amnesia: the deposit end came from one Nym exit, drawn in blue, the paying end from another, drawn in yellow, and no paying-end request names the depositor. Verdict: nothing to join.">
+  <img src="docs/screen-yours.png" width="860" alt="After a live payment through Amnesia: the deposit end reached the services from one Nym exit, drawn in red, the paying end from another, drawn in blue, and no paying-end request names the depositor. Verdict: nothing to join. Below, what stays public on the chain: both amounts and both times.">
 </p>
 
 1. Open [amnesia-wallet.pages.dev](https://amnesia-wallet.pages.dev). The first screen shows three real payments

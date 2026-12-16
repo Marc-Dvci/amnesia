@@ -313,6 +313,9 @@ input:not([type='checkbox']) {
   margin-top: 12px;
   color: var(--soft);
 }
+#yours-title {
+  margin-bottom: 12px;
+}
 .public {
   margin-top: 40px;
   max-width: 60ch;
