@@ -74,6 +74,11 @@ const FLOW_NAMES: Record<FlowKind, string> = {
   other: 'Other',
 };
 
+/** Why a flow carried nothing in the Amnesia payments. */
+const NOT_SENT: Partial<Record<FlowKind, string>> = {
+  'rpc.receipt': 'none: confirmations come from the bulk event reads above',
+};
+
 const pct = (n: number, d: number): string => (d === 0 ? '' : `${Math.round((100 * n) / d)} %`);
 const median = (values: readonly number[]): number => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -90,7 +95,7 @@ export function renderFlowTable(inputs: RoutingInputs): string {
     const clearnet = c.clearnet ?? 0;
     const blocked = c.blocked ?? 0;
     const total = mixnet + clearnet + blocked;
-    const seen = total === 0 ? 'not sent: answered on the device' : `${mixnet} of ${total} by mixnet${blocked ? `, ${blocked} refused` : ''}`;
+    const seen = total === 0 ? (NOT_SENT[kind] ?? 'not called in these payments') : `${mixnet} of ${total} by mixnet${blocked ? `, ${blocked} refused` : ''}`;
     return `| ${FLOW_NAMES[kind]} | Mixnet | ${seen} | ${FLOW_EXPOSURE[kind]} |`;
   });
   const total = [...counts.values()].reduce((sum, c) => sum + (c.mixnet ?? 0) + (c.clearnet ?? 0) + (c.blocked ?? 0), 0);

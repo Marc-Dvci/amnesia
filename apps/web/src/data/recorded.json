@@ -1,68 +1,68 @@
 [
   {
     "setup": "direct",
-    "depositTx": "0xdb6752330750f2e62d76d22dc3ccd647c3b9c10766d274a0c214c569e394266b",
-    "paymentTx": "0xd8d11c2281ef268dadbe9306db30ef78c82f26abdd97859adea4a2c09d62ebed",
-    "depositSource": "src-12cc06ea",
-    "paymentSource": "src-12cc06ea",
+    "depositTx": "0xb85a6085c2ee210141e8fcb19a91839561e9873e8f727c6c0fd629168c71d459",
+    "paymentTx": "0x327bc34e5e56c718638d8670d9f9b2fe00d92dc5c5185c597d3c92564293b890",
+    "depositSource": "src-ea91d3b8",
+    "paymentSource": "src-ea91d3b8",
     "viaMixnet": false,
     "deposit": {
-      "rpc": 52,
+      "rpc": 126,
       "faucet": 1,
       "asp": 1
     },
     "payment": {
-      "rpc": 38,
-      "asp": 23,
+      "rpc": 45,
+      "asp": 20,
       "relayer": 2
     },
     "namesDepositor": 0,
-    "candidates": ["0xdb6752330750f2e62d76d22dc3ccd647c3b9c10766d274a0c214c569e394266b"],
-    "depositsOpen": 1,
-    "seconds": 79
+    "candidates": ["0xb85a6085c2ee210141e8fcb19a91839561e9873e8f727c6c0fd629168c71d459"],
+    "depositsOpen": 25,
+    "seconds": 112
   },
   {
     "setup": "two-tunnels",
-    "depositTx": "0xfeadae759fb5ad736088d92225f3734ddda4d8898488f6a0fde134806bee70f7",
-    "paymentTx": "0xae13ed51851ea6ec22aac2a655199c659a40a2fe70d5fd37cf62ca0413c7fe4e",
-    "depositSource": "src-9071c112",
-    "paymentSource": "src-d687e9ee",
+    "depositTx": "0x52b9c17bc4a11fbf30aed6741ac28196fbe4052f0f5ac73b6d3d2ab7f30ab151",
+    "paymentTx": "0xeb94a38dd87a5d94e6b62017366d4531dfae22c7910cf2f85139605ed2bafaec",
+    "depositSource": "src-348f4ac8",
+    "paymentSource": "src-23838035",
     "viaMixnet": true,
     "deposit": {
-      "rpc": 54,
+      "rpc": 64,
       "faucet": 1,
       "asp": 1
     },
     "payment": {
-      "rpc": 20,
+      "rpc": 31,
       "asp": 5,
       "relayer": 2
     },
     "namesDepositor": 2,
-    "candidates": ["0xfeadae759fb5ad736088d92225f3734ddda4d8898488f6a0fde134806bee70f7"],
-    "depositsOpen": 2,
-    "seconds": 189
+    "candidates": ["0x52b9c17bc4a11fbf30aed6741ac28196fbe4052f0f5ac73b6d3d2ab7f30ab151"],
+    "depositsOpen": 25,
+    "seconds": 237
   },
   {
     "setup": "amnesia",
-    "depositTx": "0xd226e238ba275a132d872a2e69b855d87b39b0e321fcb493b4c5a5bbe2065a9e",
-    "paymentTx": "0x801bcf013f35f097f9bd959be19e0fac34649e0efe3c4299d0e8152648ee1db7",
-    "depositSource": "src-79bc36b4",
-    "paymentSource": "src-348f4ac8",
+    "depositTx": "0x9c3ebbbbb8497af268f8e20901334436cc057bda7ffa72ee3af044fead527145",
+    "paymentTx": "0x57e2081fd222e99deabf9a6db2adfe6b06c59e277000eb3cbd94d0390f0ae10e",
+    "depositSource": "src-e4534a20",
+    "paymentSource": "src-196fcd3e",
     "viaMixnet": true,
     "deposit": {
-      "rpc": 59,
+      "rpc": 60,
       "faucet": 1,
       "asp": 1
     },
     "payment": {
-      "rpc": 21,
+      "rpc": 33,
       "asp": 8,
       "relayer": 2
     },
     "namesDepositor": 0,
     "candidates": [],
-    "depositsOpen": 3,
-    "seconds": 192
+    "depositsOpen": 26,
+    "seconds": 175
   }
 ]

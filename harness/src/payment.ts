@@ -202,6 +202,8 @@ export async function runPayEnd(ctx: PaymentContext, keys: AccountKeys, connecti
   const option = prepared.relayerOptions[0];
   if (!option) throw new Error('the relayer returned no quote');
   const receipt = await session.relayWithdraw(option);
+  // Like the deposit, a reverted relay comes back without an error.
+  if ('status' in receipt && receipt.status === false) throw new Error(`withdrawal ${receipt.txHash} reverted on chain`);
   const { amountSent, amountReceived } = option.selectedQuote.quote;
   const fee = BigInt(amountSent) - BigInt(amountReceived);
   log(`withdrawal ${receipt.txHash}`);

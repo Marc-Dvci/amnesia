@@ -1,0 +1,3624 @@
+{
+  "setup": "direct",
+  "startedAt": 1797439187298,
+  "finishedAt": 1797439299499,
+  "deposit": {
+    "address": "0xB51cFBDB1DA136f0418517Bc2E4E19074Ce6E018",
+    "depositTx": "0xb85a6085c2ee210141e8fcb19a91839561e9873e8f727c6c0fd629168c71d459",
+    "label": "0x195c909912d1a6ed68c8f0f28e603bfa6863cc2d0b3de971983bc1bf151a1a63",
+    "amount": "1200",
+    "echo": {
+      "tag": "src-ea91d3b8",
+      "viaMixnet": false
+    }
+  },
+  "pay": {
+    "withdrawalTx": "0x327bc34e5e56c718638d8670d9f9b2fe00d92dc5c5185c597d3c92564293b890",
+    "recipient": "0x7E6b7fE8cde0299aB29029BAc59337414c7E8CD1",
+    "amount": "300",
+    "relayFee": "0.084",
+    "echo": {
+      "tag": "src-ea91d3b8",
+      "viaMixnet": false
+    }
+  },
+  "tunnelSetupMs": [],
+  "attempts": {
+    "deposit": 1,
+    "pay": 1
+  },
+  "flows": [
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "count": 8,
+      "failures": 0,
+      "medianMs": 175,
+      "p90Ms": 210
+    },
+    {
+      "kind": "asp.notes",
+      "route": "clearnet",
+      "count": 6,
+      "failures": 0,
+      "medianMs": 677,
+      "p90Ms": 1343
+    },
+    {
+      "kind": "asp.pubkey",
+      "route": "clearnet",
+      "count": 1,
+      "failures": 0,
+      "medianMs": 158,
+      "p90Ms": 158
+    },
+    {
+      "kind": "asp.snapshot",
+      "route": "clearnet",
+      "count": 6,
+      "failures": 0,
+      "medianMs": 721,
+      "p90Ms": 743
+    },
+    {
+      "kind": "echo",
+      "route": "clearnet",
+      "count": 2,
+      "failures": 0,
+      "medianMs": 153,
+      "p90Ms": 227
+    },
+    {
+      "kind": "faucet",
+      "route": "clearnet",
+      "count": 1,
+      "failures": 0,
+      "medianMs": 1346,
+      "p90Ms": 1346
+    },
+    {
+      "kind": "relayer.quote",
+      "route": "clearnet",
+      "count": 1,
+      "failures": 0,
+      "medianMs": 284,
+      "p90Ms": 284
+    },
+    {
+      "kind": "relayer.relay",
+      "route": "clearnet",
+      "count": 1,
+      "failures": 0,
+      "medianMs": 1235,
+      "p90Ms": 1235
+    },
+    {
+      "kind": "rpc.broadcast",
+      "route": "clearnet",
+      "count": 4,
+      "failures": 0,
+      "medianMs": 206,
+      "p90Ms": 246
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "count": 32,
+      "failures": 0,
+      "medianMs": 621,
+      "p90Ms": 659
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "count": 111,
+      "failures": 0,
+      "medianMs": 221,
+      "p90Ms": 297
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "count": 24,
+      "failures": 0,
+      "medianMs": 227,
+      "p90Ms": 679
+    }
+  ],
+  "records": [
+    {
+      "kind": "echo",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/echo",
+      "rpcMethods": [],
+      "startedAt": 1797439187389,
+      "durationMs": 227,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 62,
+      "id": 1
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_chainId"
+      ],
+      "startedAt": 1797439188005,
+      "durationMs": 220,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 47,
+      "bytesIn": 41,
+      "id": 2
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439188246,
+      "durationMs": 265,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 51,
+      "bytesIn": 46,
+      "id": 3
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439188252,
+      "durationMs": 767,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 200,
+      "bytesIn": 103,
+      "id": 4
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439188514,
+      "durationMs": 1316,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 243,
+      "bytesIn": 6302,
+      "id": 5
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439188514,
+      "durationMs": 1322,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 312,
+      "bytesIn": 2529,
+      "id": 6
+    },
+    {
+      "kind": "faucet",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/faucet",
+      "rpcMethods": [],
+      "startedAt": 1797439189020,
+      "durationMs": 1346,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 56,
+      "bytesIn": 158,
+      "id": 7
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439189837,
+      "durationMs": 622,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 312,
+      "bytesIn": 36,
+      "id": 8
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439189834,
+      "durationMs": 640,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 243,
+      "bytesIn": 36,
+      "id": 9
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439190366,
+      "durationMs": 197,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 200,
+      "bytesIn": 103,
+      "id": 10
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439190475,
+      "durationMs": 609,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 243,
+      "bytesIn": 36,
+      "id": 11
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439190460,
+      "durationMs": 626,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 312,
+      "bytesIn": 36,
+      "id": 12
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439191085,
+      "durationMs": 619,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 244,
+      "bytesIn": 5423,
+      "id": 13
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439191087,
+      "durationMs": 633,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 313,
+      "bytesIn": 3156,
+      "id": 14
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439191721,
+      "durationMs": 608,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 313,
+      "bytesIn": 8762,
+      "id": 15
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439191706,
+      "durationMs": 652,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 244,
+      "bytesIn": 20333,
+      "id": 16
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439192565,
+      "durationMs": 202,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 201,
+      "bytesIn": 104,
+      "id": 17
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439192361,
+      "durationMs": 605,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 244,
+      "bytesIn": 37,
+      "id": 18
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439192770,
+      "durationMs": 198,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 201,
+      "bytesIn": 104,
+      "id": 19
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439192330,
+      "durationMs": 652,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 313,
+      "bytesIn": 37,
+      "id": 20
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439192969,
+      "durationMs": 188,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 201,
+      "bytesIn": 104,
+      "id": 21
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_chainId"
+      ],
+      "startedAt": 1797439193159,
+      "durationMs": 182,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 48,
+      "bytesIn": 42,
+      "id": 22
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_fillTransaction"
+      ],
+      "startedAt": 1797439193342,
+      "durationMs": 155,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 333,
+      "bytesIn": 100,
+      "id": 23
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionCount"
+      ],
+      "startedAt": 1797439193499,
+      "durationMs": 247,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 126,
+      "bytesIn": 41,
+      "id": 24
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439193747,
+      "durationMs": 187,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 83,
+      "bytesIn": 2494,
+      "id": 25
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_estimateGas"
+      ],
+      "startedAt": 1797439193935,
+      "durationMs": 186,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 405,
+      "bytesIn": 44,
+      "id": 26
+    },
+    {
+      "kind": "rpc.broadcast",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_sendRawTransaction"
+      ],
+      "startedAt": 1797439194127,
+      "durationMs": 206,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 433,
+      "bytesIn": 103,
+      "id": 27
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439194334,
+      "durationMs": 194,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 28
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439194529,
+      "durationMs": 181,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 29
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionByHash"
+      ],
+      "startedAt": 1797439194711,
+      "durationMs": 184,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 141,
+      "bytesIn": 770,
+      "id": 30
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439194896,
+      "durationMs": 191,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 31
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439195087,
+      "durationMs": 196,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 4450,
+      "id": 32
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439198714,
+      "durationMs": 179,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 33
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439198894,
+      "durationMs": 289,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 34
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439199185,
+      "durationMs": 197,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 8600,
+      "id": 35
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439199185,
+      "durationMs": 211,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 36
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439199185,
+      "durationMs": 233,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2349,
+      "id": 37
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439199186,
+      "durationMs": 236,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 8928,
+      "id": 38
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439199186,
+      "durationMs": 238,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 3872,
+      "id": 39
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439199186,
+      "durationMs": 240,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 40
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439199187,
+      "durationMs": 240,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2349,
+      "id": 41
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439199186,
+      "durationMs": 248,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 5801,
+      "id": 42
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439202897,
+      "durationMs": 192,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 43
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439203090,
+      "durationMs": 373,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 2912,
+      "id": 44
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_chainId"
+      ],
+      "startedAt": 1797439203464,
+      "durationMs": 180,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 48,
+      "bytesIn": 42,
+      "id": 45
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionCount"
+      ],
+      "startedAt": 1797439203644,
+      "durationMs": 263,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 126,
+      "bytesIn": 41,
+      "id": 46
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439203908,
+      "durationMs": 205,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 83,
+      "bytesIn": 2564,
+      "id": 47
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_estimateGas"
+      ],
+      "startedAt": 1797439204114,
+      "durationMs": 188,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 341,
+      "bytesIn": 43,
+      "id": 48
+    },
+    {
+      "kind": "rpc.broadcast",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_sendRawTransaction"
+      ],
+      "startedAt": 1797439204304,
+      "durationMs": 242,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 365,
+      "bytesIn": 103,
+      "id": 49
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439204547,
+      "durationMs": 227,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 50
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439204775,
+      "durationMs": 202,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 51
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionByHash"
+      ],
+      "startedAt": 1797439204977,
+      "durationMs": 203,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 141,
+      "bytesIn": 705,
+      "id": 52
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439205181,
+      "durationMs": 227,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 53
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439205409,
+      "durationMs": 183,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 3797,
+      "id": 54
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439208979,
+      "durationMs": 180,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 55
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439209160,
+      "durationMs": 284,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 56
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439209445,
+      "durationMs": 200,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 4087,
+      "id": 57
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439209445,
+      "durationMs": 244,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 7561,
+      "id": 58
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439209446,
+      "durationMs": 252,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 5027,
+      "id": 59
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439209446,
+      "durationMs": 253,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 60
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439209446,
+      "durationMs": 253,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 61
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439209445,
+      "durationMs": 265,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 62
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439209446,
+      "durationMs": 284,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 63
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439209445,
+      "durationMs": 317,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 7350,
+      "id": 64
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439213162,
+      "durationMs": 191,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 65
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439213353,
+      "durationMs": 249,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 66
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213604,
+      "durationMs": 186,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 7712,
+      "id": 67
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213604,
+      "durationMs": 210,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 4189,
+      "id": 68
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213605,
+      "durationMs": 218,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 69
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213604,
+      "durationMs": 221,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 3829,
+      "id": 70
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213605,
+      "durationMs": 227,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 4557,
+      "id": 71
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213605,
+      "durationMs": 230,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 14822,
+      "id": 72
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213604,
+      "durationMs": 235,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2349,
+      "id": 73
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213605,
+      "durationMs": 236,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 3933,
+      "id": 74
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213605,
+      "durationMs": 237,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 75
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439213604,
+      "durationMs": 314,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 3896,
+      "id": 76
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439217356,
+      "durationMs": 181,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 77
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439217538,
+      "durationMs": 194,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 1655,
+      "id": 78
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439217735,
+      "durationMs": 232,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 201,
+      "bytesIn": 296,
+      "id": 79
+    },
+    {
+      "kind": "asp.pubkey",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/public-key",
+      "rpcMethods": [],
+      "startedAt": 1797439218930,
+      "durationMs": 158,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 82,
+      "id": 80
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439219096,
+      "durationMs": 521,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 265,
+      "bytesIn": 104,
+      "id": 81
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_chainId"
+      ],
+      "startedAt": 1797439219619,
+      "durationMs": 187,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 48,
+      "bytesIn": 42,
+      "id": 82
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionCount"
+      ],
+      "startedAt": 1797439219806,
+      "durationMs": 297,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 126,
+      "bytesIn": 41,
+      "id": 83
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439220104,
+      "durationMs": 194,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 83,
+      "bytesIn": 2563,
+      "id": 84
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_estimateGas"
+      ],
+      "startedAt": 1797439220298,
+      "durationMs": 266,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 405,
+      "bytesIn": 43,
+      "id": 85
+    },
+    {
+      "kind": "rpc.broadcast",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_sendRawTransaction"
+      ],
+      "startedAt": 1797439220566,
+      "durationMs": 189,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 431,
+      "bytesIn": 103,
+      "id": 86
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439220756,
+      "durationMs": 305,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 87
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439221061,
+      "durationMs": 185,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 88
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionByHash"
+      ],
+      "startedAt": 1797439221247,
+      "durationMs": 268,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 141,
+      "bytesIn": 768,
+      "id": 89
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439221515,
+      "durationMs": 198,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 90
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439221714,
+      "durationMs": 184,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 6037,
+      "id": 91
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439225251,
+      "durationMs": 180,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 52,
+      "bytesIn": 47,
+      "id": 92
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439225432,
+      "durationMs": 213,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 39,
+      "id": 93
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225648,
+      "durationMs": 210,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 94
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225646,
+      "durationMs": 217,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 17033,
+      "id": 95
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225647,
+      "durationMs": 232,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 96
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225647,
+      "durationMs": 236,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 97
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225648,
+      "durationMs": 235,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 3678,
+      "id": 98
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225648,
+      "durationMs": 239,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 3740,
+      "id": 99
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225646,
+      "durationMs": 242,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 5497,
+      "id": 100
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225648,
+      "durationMs": 261,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 3676,
+      "id": 101
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225648,
+      "durationMs": 267,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 4872,
+      "id": 102
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439225648,
+      "durationMs": 362,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 85,
+      "bytesIn": 2353,
+      "id": 103
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439229433,
+      "durationMs": 182,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 104
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439229615,
+      "durationMs": 188,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 143,
+      "bytesIn": 1661,
+      "id": 105
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_chainId"
+      ],
+      "startedAt": 1797439229803,
+      "durationMs": 205,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 49,
+      "bytesIn": 43,
+      "id": 106
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionCount"
+      ],
+      "startedAt": 1797439230009,
+      "durationMs": 696,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 127,
+      "bytesIn": 42,
+      "id": 107
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439230705,
+      "durationMs": 249,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 84,
+      "bytesIn": 2629,
+      "id": 108
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_estimateGas"
+      ],
+      "startedAt": 1797439230955,
+      "durationMs": 509,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 2518,
+      "bytesIn": 45,
+      "id": 109
+    },
+    {
+      "kind": "rpc.broadcast",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_sendRawTransaction"
+      ],
+      "startedAt": 1797439231468,
+      "durationMs": 246,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 2550,
+      "bytesIn": 104,
+      "id": 110
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439231714,
+      "durationMs": 326,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 143,
+      "bytesIn": 40,
+      "id": 111
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439232041,
+      "durationMs": 178,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 112
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionByHash"
+      ],
+      "startedAt": 1797439232220,
+      "durationMs": 375,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 2883,
+      "id": 113
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439232596,
+      "durationMs": 679,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 143,
+      "bytesIn": 40,
+      "id": 114
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439233276,
+      "durationMs": 182,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 5711,
+      "id": 115
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439236220,
+      "durationMs": 188,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 116
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439236408,
+      "durationMs": 190,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 143,
+      "bytesIn": 40,
+      "id": 117
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236599,
+      "durationMs": 196,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 5024,
+      "id": 118
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236600,
+      "durationMs": 211,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 6988,
+      "id": 119
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236600,
+      "durationMs": 232,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 2354,
+      "id": 120
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236600,
+      "durationMs": 234,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 2354,
+      "id": 121
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236599,
+      "durationMs": 236,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 5411,
+      "id": 122
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236600,
+      "durationMs": 238,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 3739,
+      "id": 123
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236599,
+      "durationMs": 239,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 2354,
+      "id": 124
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236599,
+      "durationMs": 250,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 2354,
+      "id": 125
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439236599,
+      "durationMs": 252,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 86,
+      "bytesIn": 2354,
+      "id": 126
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439240412,
+      "durationMs": 177,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 127
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439240589,
+      "durationMs": 188,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 143,
+      "bytesIn": 6718,
+      "id": 128
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "deposit",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439240778,
+      "durationMs": 238,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 202,
+      "bytesIn": 105,
+      "id": 129
+    },
+    {
+      "kind": "echo",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/echo",
+      "rpcMethods": [],
+      "startedAt": 1797439241019,
+      "durationMs": 153,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 62,
+      "id": 130
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439241572,
+      "durationMs": 183,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 131
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439241756,
+      "durationMs": 619,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 6304,
+      "id": 132
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439241756,
+      "durationMs": 621,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 2531,
+      "id": 133
+    },
+    {
+      "kind": "asp.notes",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/note-events",
+      "rpcMethods": [],
+      "startedAt": 1797439241757,
+      "durationMs": 677,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 27434,
+      "id": 134
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439242507,
+      "durationMs": 188,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 202,
+      "bytesIn": 105,
+      "id": 135
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439242699,
+      "durationMs": 183,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 87,
+      "bytesIn": 2698,
+      "id": 136
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439242376,
+      "durationMs": 618,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 38,
+      "id": 137
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439242378,
+      "durationMs": 618,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 38,
+      "id": 138
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439242995,
+      "durationMs": 504,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 38,
+      "id": 139
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439242996,
+      "durationMs": 505,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 38,
+      "id": 140
+    },
+    {
+      "kind": "asp.snapshot",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/event-snapshot/payload",
+      "rpcMethods": [],
+      "startedAt": 1797439242882,
+      "durationMs": 721,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 46325,
+      "id": 141
+    },
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/association-set/leaves",
+      "rpcMethods": [],
+      "startedAt": 1797439243610,
+      "durationMs": 210,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 1836,
+      "id": 142
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439243501,
+      "durationMs": 616,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 3157,
+      "id": 143
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439243500,
+      "durationMs": 619,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 5424,
+      "id": 144
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439243824,
+      "durationMs": 497,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 138,
+      "bytesIn": 105,
+      "id": 145
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439244118,
+      "durationMs": 623,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 8763,
+      "id": 146
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439244120,
+      "durationMs": 653,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 20334,
+      "id": 147
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439244742,
+      "durationMs": 625,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 1906,
+      "id": 148
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439244776,
+      "durationMs": 606,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 38,
+      "id": 149
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439245382,
+      "durationMs": 371,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 788,
+      "id": 150
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439245367,
+      "durationMs": 389,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 38,
+      "id": 151
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439249324,
+      "durationMs": 204,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 152
+    },
+    {
+      "kind": "asp.notes",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/note-events",
+      "rpcMethods": [],
+      "startedAt": 1797439249528,
+      "durationMs": 666,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 27434,
+      "id": 153
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439250264,
+      "durationMs": 286,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 87,
+      "bytesIn": 2350,
+      "id": 154
+    },
+    {
+      "kind": "asp.snapshot",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/event-snapshot/payload",
+      "rpcMethods": [],
+      "startedAt": 1797439250550,
+      "durationMs": 719,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 46325,
+      "id": 155
+    },
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/association-set/leaves",
+      "rpcMethods": [],
+      "startedAt": 1797439251272,
+      "durationMs": 156,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 1836,
+      "id": 156
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439256432,
+      "durationMs": 203,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 157
+    },
+    {
+      "kind": "asp.notes",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/note-events",
+      "rpcMethods": [],
+      "startedAt": 1797439256635,
+      "durationMs": 696,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 27434,
+      "id": 158
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439257382,
+      "durationMs": 191,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 87,
+      "bytesIn": 2633,
+      "id": 159
+    },
+    {
+      "kind": "asp.snapshot",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/event-snapshot/payload",
+      "rpcMethods": [],
+      "startedAt": 1797439257573,
+      "durationMs": 735,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 46325,
+      "id": 160
+    },
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/association-set/leaves",
+      "rpcMethods": [],
+      "startedAt": 1797439258310,
+      "durationMs": 155,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 1836,
+      "id": 161
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439263469,
+      "durationMs": 246,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 162
+    },
+    {
+      "kind": "asp.notes",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/note-events",
+      "rpcMethods": [],
+      "startedAt": 1797439263715,
+      "durationMs": 1343,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 27434,
+      "id": 163
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439265110,
+      "durationMs": 415,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 87,
+      "bytesIn": 2354,
+      "id": 164
+    },
+    {
+      "kind": "asp.snapshot",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/event-snapshot/payload",
+      "rpcMethods": [],
+      "startedAt": 1797439265526,
+      "durationMs": 622,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 46325,
+      "id": 165
+    },
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/association-set/leaves",
+      "rpcMethods": [],
+      "startedAt": 1797439266149,
+      "durationMs": 179,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 1836,
+      "id": 166
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439271332,
+      "durationMs": 210,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 167
+    },
+    {
+      "kind": "asp.notes",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/note-events",
+      "rpcMethods": [],
+      "startedAt": 1797439271542,
+      "durationMs": 935,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 28066,
+      "id": 168
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439272528,
+      "durationMs": 198,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 87,
+      "bytesIn": 2495,
+      "id": 169
+    },
+    {
+      "kind": "asp.snapshot",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/event-snapshot/payload",
+      "rpcMethods": [],
+      "startedAt": 1797439272726,
+      "durationMs": 735,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 47038,
+      "id": 170
+    },
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/association-set/leaves",
+      "rpcMethods": [],
+      "startedAt": 1797439273462,
+      "durationMs": 152,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 1836,
+      "id": 171
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439278618,
+      "durationMs": 268,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 172
+    },
+    {
+      "kind": "asp.notes",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/note-events",
+      "rpcMethods": [],
+      "startedAt": 1797439278887,
+      "durationMs": 645,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 28066,
+      "id": 173
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getBlockByNumber"
+      ],
+      "startedAt": 1797439279583,
+      "durationMs": 217,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 87,
+      "bytesIn": 2560,
+      "id": 174
+    },
+    {
+      "kind": "asp.snapshot",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/97/public/event-snapshot/payload",
+      "rpcMethods": [],
+      "startedAt": 1797439279801,
+      "durationMs": 743,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 47038,
+      "id": 175
+    },
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/association-set/leaves",
+      "rpcMethods": [],
+      "startedAt": 1797439280546,
+      "durationMs": 175,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 1915,
+      "id": 176
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439280723,
+      "durationMs": 285,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 138,
+      "bytesIn": 105,
+      "id": 177
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439281011,
+      "durationMs": 215,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 178
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439281227,
+      "durationMs": 622,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 788,
+      "id": 179
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439281227,
+      "durationMs": 625,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 38,
+      "id": 180
+    },
+    {
+      "kind": "relayer.quote",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/relayer/v1/quote/evm/97/receive",
+      "rpcMethods": [],
+      "startedAt": 1797439281853,
+      "durationMs": 284,
+      "status": 201,
+      "ok": true,
+      "bytesOut": 198,
+      "bytesIn": 904,
+      "id": 181
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439282142,
+      "durationMs": 297,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 202,
+      "bytesIn": 105,
+      "id": 182
+    },
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/association-set/leaves",
+      "rpcMethods": [],
+      "startedAt": 1797439282440,
+      "durationMs": 183,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 1915,
+      "id": 183
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439282440,
+      "durationMs": 186,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 184
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439282627,
+      "durationMs": 615,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 38,
+      "id": 185
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439282627,
+      "durationMs": 622,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 38,
+      "id": 186
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439289091,
+      "durationMs": 343,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 202,
+      "bytesIn": 105,
+      "id": 187
+    },
+    {
+      "kind": "asp.leaves",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "GET",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/asp/association-set/leaves",
+      "rpcMethods": [],
+      "startedAt": 1797439289435,
+      "durationMs": 176,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 0,
+      "bytesIn": 1915,
+      "id": 188
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439289436,
+      "durationMs": 215,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 189
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439289652,
+      "durationMs": 659,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 314,
+      "bytesIn": 38,
+      "id": 190
+    },
+    {
+      "kind": "rpc.logs",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getLogs"
+      ],
+      "startedAt": 1797439289652,
+      "durationMs": 661,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 245,
+      "bytesIn": 38,
+      "id": 191
+    },
+    {
+      "kind": "relayer.relay",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/relayer/v1/relay/evm/97/withdrawal",
+      "rpcMethods": [],
+      "startedAt": 1797439295730,
+      "durationMs": 1235,
+      "status": 202,
+      "ok": true,
+      "bytesOut": 2411,
+      "bytesIn": 79,
+      "id": 192
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439296966,
+      "durationMs": 771,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 143,
+      "bytesIn": 40,
+      "id": 193
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_blockNumber"
+      ],
+      "startedAt": 1797439297738,
+      "durationMs": 188,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 53,
+      "bytesIn": 48,
+      "id": 194
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionByHash"
+      ],
+      "startedAt": 1797439297927,
+      "durationMs": 351,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 142,
+      "bytesIn": 4228,
+      "id": 195
+    },
+    {
+      "kind": "rpc.receipt",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_getTransactionReceipt"
+      ],
+      "startedAt": 1797439298279,
+      "durationMs": 752,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 143,
+      "bytesIn": 6666,
+      "id": 196
+    },
+    {
+      "kind": "rpc.read",
+      "route": "clearnet",
+      "side": "withdraw",
+      "method": "POST",
+      "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "path": "/rpc",
+      "rpcMethods": [
+        "eth_call"
+      ],
+      "startedAt": 1797439299034,
+      "durationMs": 464,
+      "status": 200,
+      "ok": true,
+      "bytesOut": 202,
+      "bytesIn": 105,
+      "id": 197
+    }
+  ]
+}

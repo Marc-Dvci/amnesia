@@ -118,9 +118,10 @@ describe('renderFlowTable', () => {
     expect(table).toContain('Over 2 Amnesia payments, 4 of 5 service requests left by the mixnet (80 %)');
   });
 
-  it('lists refusals and flows the device answers itself', () => {
+  it('lists refusals, and says why a flow carried nothing', () => {
     expect(table).toContain('| RPC reads (balances, keys, gas, nonces) | Mixnet | 2 of 3 by mixnet, 1 refused |');
-    expect(table).toContain('| RPC receipt polling | Mixnet | not sent: answered on the device |');
+    expect(table).toContain('| RPC receipt polling | Mixnet | none: confirmations come from the bulk event reads above |');
+    expect(table).toContain('| Relayer details | Mixnet | not called in these payments |');
   });
 
   it('lists the three clearnet exceptions', () => {

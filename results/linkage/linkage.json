@@ -1,0 +1,452 @@
+{
+  "deposits": 36,
+  "withdrawals": 30,
+  "setups": [
+    {
+      "setup": "direct",
+      "sessions": 7,
+      "pooled": {
+        "withdrawals": 7,
+        "linkedUniquely": 7,
+        "narrowed": 0,
+        "unlinked": 0,
+        "meanAnonymitySet": 1
+      },
+      "rpcAlone": {
+        "withdrawals": 7,
+        "linkedUniquely": 7,
+        "narrowed": 0,
+        "unlinked": 0,
+        "meanAnonymitySet": 1
+      },
+      "vectors": {
+        "faucet-drip": 7,
+        "depositor-read": 7,
+        "broadcast-sender": 7
+      },
+      "sameSourceBothEnds": 7,
+      "mixnetBothEnds": 0,
+      "medianSeconds": 112,
+      "medianTunnelMs": null
+    },
+    {
+      "setup": "one-tunnel",
+      "sessions": 4,
+      "pooled": {
+        "withdrawals": 4,
+        "linkedUniquely": 4,
+        "narrowed": 0,
+        "unlinked": 0,
+        "meanAnonymitySet": 1
+      },
+      "rpcAlone": {
+        "withdrawals": 4,
+        "linkedUniquely": 4,
+        "narrowed": 0,
+        "unlinked": 0,
+        "meanAnonymitySet": 1
+      },
+      "vectors": {
+        "faucet-drip": 4,
+        "depositor-read": 4,
+        "broadcast-sender": 4
+      },
+      "sameSourceBothEnds": 4,
+      "mixnetBothEnds": 4,
+      "medianSeconds": 178,
+      "medianTunnelMs": 6948
+    },
+    {
+      "setup": "two-tunnels",
+      "sessions": 7,
+      "pooled": {
+        "withdrawals": 7,
+        "linkedUniquely": 7,
+        "narrowed": 0,
+        "unlinked": 0,
+        "meanAnonymitySet": 1
+      },
+      "rpcAlone": {
+        "withdrawals": 7,
+        "linkedUniquely": 7,
+        "narrowed": 0,
+        "unlinked": 0,
+        "meanAnonymitySet": 1
+      },
+      "vectors": {
+        "depositor-read": 7
+      },
+      "sameSourceBothEnds": 0,
+      "mixnetBothEnds": 7,
+      "medianSeconds": 191,
+      "medianTunnelMs": 6847
+    },
+    {
+      "setup": "amnesia",
+      "sessions": 6,
+      "pooled": {
+        "withdrawals": 6,
+        "linkedUniquely": 0,
+        "narrowed": 0,
+        "unlinked": 6,
+        "meanAnonymitySet": 26.333333333333332
+      },
+      "rpcAlone": {
+        "withdrawals": 6,
+        "linkedUniquely": 0,
+        "narrowed": 0,
+        "unlinked": 6,
+        "meanAnonymitySet": 26.333333333333332
+      },
+      "vectors": {},
+      "sameSourceBothEnds": 0,
+      "mixnetBothEnds": 6,
+      "medianSeconds": 194,
+      "medianTunnelMs": 5992
+    }
+  ],
+  "latency": [
+    {
+      "kind": "asp.leaves",
+      "bySetup": {
+        "direct": {
+          "n": 55,
+          "medianMs": 140,
+          "p90Ms": 175,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 20,
+          "medianMs": 982,
+          "p90Ms": 1214,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 25,
+          "medianMs": 929,
+          "p90Ms": 1319,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 23,
+          "medianMs": 880,
+          "p90Ms": 2125,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "asp.notes",
+      "bySetup": {
+        "direct": {
+          "n": 41,
+          "medianMs": 835,
+          "p90Ms": 1526,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 10,
+          "medianMs": 2440,
+          "p90Ms": 8578,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 11,
+          "medianMs": 3980,
+          "p90Ms": 5306,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 11,
+          "medianMs": 3375,
+          "p90Ms": 5306,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "asp.pubkey",
+      "bySetup": {
+        "direct": {
+          "n": 7,
+          "medianMs": 136,
+          "p90Ms": 158,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 4,
+          "medianMs": 930,
+          "p90Ms": 1216,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 7,
+          "medianMs": 644,
+          "p90Ms": 1486,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 6,
+          "medianMs": 620,
+          "p90Ms": 768,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "asp.snapshot",
+      "bySetup": {
+        "direct": {
+          "n": 41,
+          "medianMs": 633,
+          "p90Ms": 751,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 10,
+          "medianMs": 2678,
+          "p90Ms": 3681,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 11,
+          "medianMs": 2559,
+          "p90Ms": 3848,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 11,
+          "medianMs": 2407,
+          "p90Ms": 5783,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "echo",
+      "bySetup": {
+        "direct": {
+          "n": 14,
+          "medianMs": 153,
+          "p90Ms": 227,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 9,
+          "medianMs": 2155,
+          "p90Ms": 11109,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 17,
+          "medianMs": 5940,
+          "p90Ms": 8000,
+          "failures": 3
+        },
+        "amnesia": {
+          "n": 12,
+          "medianMs": 6809,
+          "p90Ms": 9497,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "faucet",
+      "bySetup": {
+        "direct": {
+          "n": 7,
+          "medianMs": 644,
+          "p90Ms": 1346,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 4,
+          "medianMs": 4250,
+          "p90Ms": 6501,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 7,
+          "medianMs": 2831,
+          "p90Ms": 7442,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 6,
+          "medianMs": 1529,
+          "p90Ms": 8466,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "relayer.quote",
+      "bySetup": {
+        "direct": {
+          "n": 7,
+          "medianMs": 228,
+          "p90Ms": 485,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 5,
+          "medianMs": 1085,
+          "p90Ms": 1363,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 7,
+          "medianMs": 822,
+          "p90Ms": 1239,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 6,
+          "medianMs": 798,
+          "p90Ms": 1804,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "relayer.relay",
+      "bySetup": {
+        "direct": {
+          "n": 7,
+          "medianMs": 1667,
+          "p90Ms": 2962,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 5,
+          "medianMs": 2692,
+          "p90Ms": 4471,
+          "failures": 1
+        },
+        "two-tunnels": {
+          "n": 7,
+          "medianMs": 2778,
+          "p90Ms": 3216,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 6,
+          "medianMs": 2446,
+          "p90Ms": 6913,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "rpc.broadcast",
+      "bySetup": {
+        "direct": {
+          "n": 28,
+          "medianMs": 200,
+          "p90Ms": 260,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 16,
+          "medianMs": 1250,
+          "p90Ms": 4513,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 29,
+          "medianMs": 1040,
+          "p90Ms": 2611,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 24,
+          "medianMs": 962,
+          "p90Ms": 2762,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "rpc.logs",
+      "bySetup": {
+        "direct": {
+          "n": 192,
+          "medianMs": 578,
+          "p90Ms": 653,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 127,
+          "medianMs": 1746,
+          "p90Ms": 5408,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 206,
+          "medianMs": 1685,
+          "p90Ms": 3934,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 309,
+          "medianMs": 1371,
+          "p90Ms": 3624,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "rpc.read",
+      "bySetup": {
+        "direct": {
+          "n": 822,
+          "medianMs": 198,
+          "p90Ms": 279,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 265,
+          "medianMs": 1421,
+          "p90Ms": 20171,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 604,
+          "medianMs": 1593,
+          "p90Ms": 16897,
+          "failures": 0
+        },
+        "amnesia": {
+          "n": 254,
+          "medianMs": 869,
+          "p90Ms": 2328,
+          "failures": 0
+        }
+      }
+    },
+    {
+      "kind": "rpc.receipt",
+      "bySetup": {
+        "direct": {
+          "n": 172,
+          "medianMs": 211,
+          "p90Ms": 433,
+          "failures": 0
+        },
+        "one-tunnel": {
+          "n": 63,
+          "medianMs": 1156,
+          "p90Ms": 2200,
+          "failures": 0
+        },
+        "two-tunnels": {
+          "n": 143,
+          "medianMs": 931,
+          "p90Ms": 1952,
+          "failures": 0
+        }
+      }
+    }
+  ]
+}
