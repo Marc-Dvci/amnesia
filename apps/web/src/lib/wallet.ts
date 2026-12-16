@@ -5,6 +5,7 @@ import type { Address, Hex } from 'viem';
 
 import { EndClient } from './end';
 import { DEPLOYMENT, SERVICES } from './network';
+import { ROUTE_DROPPED, isRouteFailure } from './route';
 import type { Echo, End, Quote, ServiceEvent } from './protocol';
 
 const STORE = 'amnesia.wallet.v1';
@@ -109,83 +110,114 @@ export function useWallet() {
     [open, update],
   );
 
-  const run = useCallback(async (work: () => Promise<void>) => {
-    setError(undefined);
-    try {
-      await work();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(undefined);
-    }
-  }, []);
+  /**
+   * Runs one step. When the tunnel of `end` stops answering, that end is closed, so the next attempt opens a
+   * new tunnel; a step that only reads (`again`) is repeated once on its own.
+   */
+  const run = useCallback(
+    async (work: () => Promise<void>, route?: { end: End; again?: boolean }) => {
+      setError(undefined);
+      try {
+        try {
+          await work();
+        } catch (cause) {
+          if (!route || !isRouteFailure(cause)) throw cause;
+          close(route.end);
+          if (route.end === 'pay') setQuote(undefined);
+          if (!route.again) throw new Error(ROUTE_DROPPED);
+          setBusy('Opening a new tunnel');
+          await work();
+        }
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        setBusy(undefined);
+      }
+    },
+    [close],
+  );
 
   const receive = useCallback(
     () =>
-      run(async () => {
-        setBusy('Opening the first tunnel');
-        const end = await open('deposit');
-        setBusy('Your client is paying the invoice');
-        await end.call('receive');
-        for (let i = 0; i < 40; i++) {
-          if (BigInt((await end.call('balance')).dollars) > 0n) break;
-          await new Promise((resolve) => setTimeout(resolve, 2_000));
-        }
-        update({ paid: true });
-        await look('deposit');
-      }),
+      run(
+        async () => {
+          setBusy('Opening the first tunnel');
+          const end = await open('deposit');
+          setBusy('Your client is paying the invoice');
+          await end.call('receive');
+          for (let i = 0; i < 40; i++) {
+            if (BigInt((await end.call('balance')).dollars) > 0n) break;
+            await new Promise((resolve) => setTimeout(resolve, 2_000));
+          }
+          update({ paid: true });
+          await look('deposit');
+        },
+        { end: 'deposit' },
+      ),
     [look, open, run, update],
   );
 
   const deposit = useCallback(
     (amount: Hex) =>
-      run(async () => {
-        const end = await open('deposit');
-        const { txHash } = await end.call('deposit', { amount });
-        update({ deposit: { txHash, amount, at: Date.now() } });
-        await look('deposit');
-        close('deposit');
-      }),
+      run(
+        async () => {
+          const end = await open('deposit');
+          const { txHash } = await end.call('deposit', { amount });
+          update({ deposit: { txHash, amount, at: Date.now() } });
+          await look('deposit');
+          close('deposit');
+        },
+        { end: 'deposit' },
+      ),
     [close, look, open, run, update],
   );
 
   const findNotes = useCallback(
     () =>
-      run(async () => {
-        setBusy('Opening the second tunnel');
-        const end = await open('pay');
-        setBusy('Waiting for the pool to approve your deposit');
-        for (let i = 0; i < 60; i++) {
-          const found = await end.call('notes');
-          setNotes(found);
-          if (BigInt(found.active) > 0n) break;
-          await new Promise((resolve) => setTimeout(resolve, 4_000));
-        }
-      }),
+      run(
+        async () => {
+          setBusy('Opening the second tunnel');
+          const end = await open('pay');
+          setBusy('Waiting for the pool to approve your deposit');
+          for (let i = 0; i < 60; i++) {
+            const found = await end.call('notes');
+            setNotes(found);
+            if (BigInt(found.active) > 0n) break;
+            await new Promise((resolve) => setTimeout(resolve, 4_000));
+          }
+        },
+        { end: 'pay', again: true },
+      ),
     [open, run],
   );
 
   const review = useCallback(
     (to: Address, amount: Hex, gasTopUp: boolean) =>
-      run(async () => {
-        const end = await open('pay');
-        setQuote({ ...(await end.call('quote', { to, amount, gasTopUp })), to });
-      }),
+      run(
+        async () => {
+          const end = await open('pay');
+          setQuote({ ...(await end.call('quote', { to, amount, gasTopUp })), to });
+        },
+        { end: 'pay', again: true },
+      ),
     [open, run],
   );
 
   const pay = useCallback(
     () =>
-      run(async () => {
-        if (!quote) return;
-        const end = await open('pay');
-        const { txHash } = await end.call('confirm', { id: quote.id });
-        const payment: Payment = { txHash, to: quote.to, kind: quote.kind, received: quote.received, fee: quote.fee, at: Date.now() };
-        update((s) => ({ payments: [...s.payments, payment] }));
-        setQuote(undefined);
-        setNotes(await end.call('notes'));
-        await look('pay');
-      }),
+      run(
+        async () => {
+          if (!quote) return;
+          const end = await open('pay');
+          const { txHash } = await end.call('confirm', { id: quote.id });
+          const payment: Payment = { txHash, to: quote.to, kind: quote.kind, received: quote.received, fee: quote.fee, at: Date.now() };
+          update((s) => ({ payments: [...s.payments, payment] }));
+          setQuote(undefined);
+          setNotes(await end.call('notes'));
+          await look('pay');
+        },
+        { end: 'pay' },
+      ),
     [look, open, quote, run, update],
   );
 
@@ -196,20 +228,23 @@ export function useWallet() {
    */
   const probe = useCallback(
     () =>
-      run(async () => {
-        setProbes(undefined);
-        setProbing(true);
-        try {
-          setBusy('Trying to reach the services around the tunnel');
-          const targets = [SERVICES.rpcUrl, SERVICES.aspUrl, SERVICES.relayerUrl];
-          const page = (await runBypassProbes(targets)).map((r): Probe => ({ ...r, from: 'page' }));
-          const end = await open('pay');
-          const worker = (await end.call('probe')).results.map((r): Probe => ({ ...r, from: 'tunnel worker' }));
-          setProbes([...page, ...worker]);
-        } finally {
-          setProbing(false);
-        }
-      }),
+      run(
+        async () => {
+          setProbes(undefined);
+          setProbing(true);
+          try {
+            setBusy('Trying to reach the services around the tunnel');
+            const targets = [SERVICES.rpcUrl, SERVICES.aspUrl, SERVICES.relayerUrl];
+            const page = (await runBypassProbes(targets)).map((r): Probe => ({ ...r, from: 'page' }));
+            const end = await open('pay');
+            const worker = (await end.call('probe')).results.map((r): Probe => ({ ...r, from: 'tunnel worker' }));
+            setProbes([...page, ...worker]);
+          } finally {
+            setProbing(false);
+          }
+        },
+        { end: 'pay', again: true },
+      ),
     [open, run],
   );
 

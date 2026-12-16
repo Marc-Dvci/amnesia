@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+
+import { isRouteFailure } from '../src/lib/route';
+
+describe('isRouteFailure', () => {
+  it.each([
+    'operation timed out',
+    'request timed out after 120000 ms',
+    'tunnel error: tunnel not ready: Failed { reason: ExitSilent }',
+    'hyper error: connection closed before message completed',
+    'Failed to fetch',
+  ])('reads "%s" as a dropped route', (message) => {
+    expect(isRouteFailure(new Error(message))).toBe(true);
+  });
+
+  it.each(['RelayerRejected: HTTP 400: Bad Request', 'no single deposit covers this amount', 'faucet refused: HTTP 429'])(
+    'leaves a service answer alone: "%s"',
+    (message) => {
+      expect(isRouteFailure(new Error(message))).toBe(false);
+    },
+  );
+});
