@@ -6,11 +6,18 @@ import type { GatewayConfig } from '../src/config.js';
 import { ChainIndexer } from '../src/indexer.js';
 import type { NymExits } from '../src/nym-exits.js';
 import { ProviderLog } from '../src/provider-log.js';
-import { DEPLOYMENT, FakeUpstream } from './fixtures.js';
+import type { RawLog } from '../src/upstream.js';
+import { ABIS, DEPLOYMENT, FakeUpstream, NATIVE, rawLog } from './fixtures.js';
+
+const ALICE = '0x00000000000000000000000000000000000a11ce';
+const FRESH = '0x0000000000000000000000000000000000f4e511';
+const TX_DEPOSIT = `0x${'d1'.repeat(32)}` as const;
+const TX_WITHDRAW = `0x${'e2'.repeat(32)}` as const;
 
 const config: GatewayConfig = {
   port: 0,
   upstreamRpc: 'fake://upstream',
+  indexRpc: 'fake://upstream',
   deployment: DEPLOYMENT,
   postmanKey: `0x${'01'.repeat(32)}`,
   aspPrivateKey: `0x${'02'.repeat(32)}`,
@@ -27,8 +34,8 @@ const config: GatewayConfig = {
 const EXIT_IP = '193.70.87.192';
 const HOME_IP = '203.0.113.7';
 
-function build(relayer?: typeof fetch) {
-  const upstream = new FakeUpstream(120n, []);
+function build(logs: RawLog[] = [], relayer?: typeof fetch) {
+  const upstream = new FakeUpstream(120n, logs);
   const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
   const asp = {
     tick: () => Promise.resolve(),
@@ -99,7 +106,7 @@ describe('gateway routes', () => {
   });
 
   it('answers 502 when the relayer is unreachable', async () => {
-    const { app } = build(() => Promise.reject(new TypeError('fetch failed')));
+    const { app } = build([], () => Promise.reject(new TypeError('fetch failed')));
     const response = await app.request('/relayer/v1/details');
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: 'relayer_unreachable' });
@@ -127,6 +134,18 @@ describe('gateway routes', () => {
     const { tag } = (await (await app.request('/echo', { headers: { 'x-forwarded-for': EXIT_IP } })).json()) as { tag: string };
     const { events } = (await (await app.request(`/provider/events?source=${tag}`)).json()) as { events: { source: string }[] };
     expect(events.map((e) => e.source)).toEqual([tag]);
+  });
+
+  it('serves the chain as the linker reads it: deposits with their depositor, relayed withdrawals with their recipient', async () => {
+    const { app } = build([
+      rawLog(ABIS.entrypoint, 'Deposited', { _asset: NATIVE, _depositor: ALICE, _value: 10n ** 16n, _fee: 0n }, { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 }),
+      rawLog(ABIS.pool, 'Deposited', { outputCommitment: 777n, asset: NATIVE, depositedValue: 10n ** 16n, caller: DEPLOYMENT.entrypointAddress }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 2 }),
+      rawLog(ABIS.relay, 'Relayed', { _asset: NATIVE, _recipient: FRESH, _recipientAmount: 1n, _feeRecipient: ALICE, _fee: 1n, _gasFunding: 0n }, { address: DEPLOYMENT.privacyPoolRelayAddress, block: 110, tx: TX_WITHDRAW, index: 0 }),
+    ]);
+    const body = (await (await app.request('/provider/chain')).json()) as { indexedThrough: string; deposits: unknown[]; withdrawals: unknown[] };
+    expect(body.indexedThrough).toBe('120');
+    expect(body.deposits).toEqual([{ txHash: TX_DEPOSIT, depositor: ALICE, time: 102_000 }]);
+    expect(body.withdrawals).toEqual([{ txHash: TX_WITHDRAW, recipient: FRESH, time: 110_000 }]);
   });
 
   it('shows provider events with tagged sources, never the address', async () => {

@@ -1,4 +1,4 @@
-import { linkWithdrawals, type Evidence } from '@amnesia/linker';
+import { linkWithdrawals, type ChainDeposit, type ChainWithdrawal, type Evidence } from '@amnesia/linker';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 
@@ -188,10 +188,22 @@ export function createApp(deps: AppDeps): Hono {
     return c.json({ events: log.publicView(since, 500, c.req.query('source')) });
   });
 
-  app.get('/provider/links', async (c) => {
+  /** Deposits with the label the ASP decrypted for each, and relayed withdrawals: the chain as the linker reads it. */
+  const chainView = async (): Promise<{ deposits: ChainDeposit[]; withdrawals: ChainWithdrawal[] }> => {
     await indexer.sync();
-    const deposits = indexer.chainDeposits().map((d) => ({ ...d, label: asp.labelOfDeposit(d.txHash) }));
-    const withdrawals = indexer.chainWithdrawals();
+    return {
+      deposits: indexer.chainDeposits().map((d) => ({ ...d, label: asp.labelOfDeposit(d.txHash) })),
+      withdrawals: indexer.chainWithdrawals(),
+    };
+  };
+
+  app.get('/provider/chain', async (c) => {
+    const { deposits, withdrawals } = await chainView();
+    return c.json({ indexedThrough: indexer.indexedThrough.toString(), deposits, withdrawals });
+  });
+
+  app.get('/provider/links', async (c) => {
+    const { deposits, withdrawals } = await chainView();
     const links = linkWithdrawals(log.raw(), deposits, withdrawals);
     const tagged = (list: Evidence[]): Evidence[] => list.map((e) => ({ ...e, source: log.tag(e.source) }));
     return c.json({

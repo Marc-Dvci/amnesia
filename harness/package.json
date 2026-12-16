@@ -12,7 +12,8 @@
     "deploy:testnet": "tsx --env-file-if-exists=../.env src/deploy-testnet.ts",
     "balances": "tsx --env-file-if-exists=../.env src/balances.ts",
     "fund": "tsx --env-file-if-exists=../.env src/fund.ts",
-    "rehearse": "tsx --env-file-if-exists=../.env src/rehearse.ts"
+    "rehearse": "tsx --env-file-if-exists=../.env src/rehearse.ts",
+    "circuits": "tsx src/circuits.ts"
   },
   "dependencies": {
     "@amnesia/linker": "workspace:*",

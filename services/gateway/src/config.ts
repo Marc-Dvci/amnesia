@@ -17,8 +17,12 @@ export interface GatewayDeployment {
 /** Everything the gateway reads from its environment. */
 export interface GatewayConfig {
   port: number;
-  /** Upstream JSON-RPC the gateway forwards to and indexes from. */
+  /** Upstream JSON-RPC the gateway forwards wallet requests and its own transactions to. */
   upstreamRpc: string;
+  /** JSON-RPC the indexer reads pool history from. Needs logs back to the deployment block. */
+  indexRpc: string;
+  /** Where the indexer saves its state between instances: `gs://bucket/object` or a file path. */
+  indexCheckpoint?: string;
   deployment: GatewayDeployment;
   /** Holds POSTMAN_ROLE on the ASP registry; publishes association-set roots. */
   postmanKey: Hex;
@@ -70,6 +74,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
   return {
     port: Number(env.PORT ?? 8080),
     upstreamRpc: required(env, 'UPSTREAM_RPC'),
+    indexRpc: env.INDEX_RPC || required(env, 'UPSTREAM_RPC'),
+    indexCheckpoint: env.INDEX_CHECKPOINT || undefined,
     deployment: { ...raw, deploymentBlock: Number(raw.deploymentBlock) },
     postmanKey: hexKey(env, 'POSTMAN_KEY'),
     aspPrivateKey: hexKey(env, 'ASP_PRIVATE_KEY'),

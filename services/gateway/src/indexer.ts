@@ -67,6 +67,17 @@ const byPosition = (a: Position, b: Position): number =>
 
 const lowerHex = (value: string): string => value.toLowerCase();
 
+/** What the indexer saved: every raw log it ingested, the times of their blocks, and how far it got. */
+export interface IndexerState {
+  version: 1;
+  chainId: number;
+  poolAddress: string;
+  indexedThrough: string;
+  logs: RawLog[];
+  /** Block number to milliseconds since the epoch, for every block holding a log. */
+  blockTimes: Record<string, number>;
+}
+
 /**
  * Follows the pool's contracts on chain and keeps every event the ASP and the wallet need.
  *
@@ -87,6 +98,7 @@ export class ChainIndexer {
   readonly relayed: RelayedRow[] = [];
   readonly labelRegistrations: LabelRegistration[] = [];
   readonly rootUpdates: RootUpdate[] = [];
+  private readonly rawLogs: RawLog[] = [];
   private syncing: Promise<bigint> | undefined;
 
   constructor(
@@ -139,11 +151,47 @@ export class ChainIndexer {
     return this.lastBlock;
   }
 
+  /** Number of raw logs ingested so far. */
+  get logCount(): number {
+    return this.rawLogs.length;
+  }
+
+  /** Everything needed to resume without reading the chain's history again. */
+  exportState(): IndexerState {
+    const blockTimes: Record<string, number> = {};
+    for (const [block, time] of this.blockTimes) blockTimes[block.toString()] = time;
+    return {
+      version: 1,
+      chainId: this.deployment.chainId,
+      poolAddress: lowerHex(this.deployment.poolAddress),
+      indexedThrough: this.lastBlock.toString(),
+      logs: [...this.rawLogs],
+      blockTimes,
+    };
+  }
+
+  /**
+   * Resumes from a saved state: replays its logs, then continues from the block it reached.
+   *
+   * @throws {Error} When the state belongs to another deployment or this indexer already holds logs.
+   */
+  async importState(state: IndexerState): Promise<void> {
+    if (state.version !== 1 || state.chainId !== this.deployment.chainId || state.poolAddress !== lowerHex(this.deployment.poolAddress)) {
+      throw new Error('the saved index belongs to another deployment');
+    }
+    if (this.rawLogs.length > 0) throw new Error('the indexer already holds logs');
+    for (const [block, time] of Object.entries(state.blockTimes)) this.blockTimes.set(BigInt(block), time);
+    for (const log of state.logs) await this.ingest(log);
+    const through = BigInt(state.indexedThrough);
+    if (through > this.lastBlock) this.lastBlock = through;
+  }
+
   private positionOf(log: RawLog): Position {
     return { blockNumber: BigInt(log.blockNumber), txHash: log.transactionHash, logIndex: Number(BigInt(log.logIndex)) };
   }
 
   private async ingest(log: RawLog): Promise<void> {
+    this.rawLogs.push(log);
     const at = this.positionOf(log);
     if (!this.blockTimes.has(at.blockNumber)) this.blockTimes.set(at.blockNumber, await this.rpc.blockTime(at.blockNumber));
     const address = lowerHex(log.address);

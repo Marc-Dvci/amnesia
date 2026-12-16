@@ -8,6 +8,7 @@ import { privateKeyToAccount } from 'viem/accounts';
 
 import { createApp } from './app.js';
 import { AspService } from './asp.js';
+import { Checkpointer, checkpointStore } from './checkpoint.js';
 import { loadConfig } from './config.js';
 import { Faucet } from './faucet.js';
 import { ChainIndexer } from './indexer.js';
@@ -103,7 +104,15 @@ async function main(): Promise<void> {
   }
 
   const upstream = new UpstreamRpc(config.upstreamRpc);
-  const indexer = new ChainIndexer(upstream, config.deployment, config.logsChunk);
+  const indexer = new ChainIndexer(new UpstreamRpc(config.indexRpc), config.deployment, config.logsChunk);
+  const checkpointer = config.indexCheckpoint ? new Checkpointer(indexer, checkpointStore(config.indexCheckpoint)) : undefined;
+  if (checkpointer) {
+    const restored = await checkpointer.restore().catch((error: unknown) => {
+      console.error('checkpoint not restored, indexing from the deployment block', error);
+      return false;
+    });
+    console.log(JSON.stringify({ msg: 'index checkpoint', restored, indexedThrough: indexer.indexedThrough.toString(), logs: indexer.logCount }));
+  }
   const asp = new AspService({
     indexer,
     deployment: config.deployment,
@@ -137,7 +146,18 @@ async function main(): Promise<void> {
   const relayerAddress = process.env.RELAYER_KEY ? privateKeyToAccount(process.env.RELAYER_KEY as `0x${string}`).address : process.env.RELAYER_ADDRESS;
   const app = createApp({ config, upstream, indexer, asp, log, exits, faucet, relayerAddress });
 
-  setInterval(() => void asp.tick().catch((error: unknown) => console.error('asp tick failed', error)), 15_000).unref();
+  const tick = async (): Promise<void> => {
+    await asp.tick();
+    await checkpointer?.save();
+  };
+  setInterval(() => void tick().catch((error: unknown) => console.error('asp tick failed', error)), 15_000).unref();
+  await checkpointer?.save().catch((error: unknown) => console.error('checkpoint not saved', error));
+  // Cloud Run sends SIGTERM ten seconds before it stops an idle instance.
+  process.once('SIGTERM', () => {
+    void (checkpointer?.save(true) ?? Promise.resolve(false))
+      .catch((error: unknown) => console.error('checkpoint not saved', error))
+      .finally(() => process.exit(0));
+  });
 
   serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
     console.log(JSON.stringify({ msg: 'gateway listening', port: info.port, indexedThrough: indexer.indexedThrough.toString(), asp: asp.stats(), nymExits: exits.size }));

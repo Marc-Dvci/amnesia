@@ -12,8 +12,11 @@ REGION="${REGION:-europe-west1}"
 SERVICE=amnesia-gateway
 IMAGE="$REGION-docker.pkg.dev/$PROJECT/gateway/$SERVICE:$(git rev-parse --short HEAD)"
 UPSTREAM_RPC="${UPSTREAM_RPC:-https://bsc-testnet-rpc.publicnode.com}"
+# Serves pool logs back to the deployment block, 5,000 blocks per query.
+INDEX_RPC="${INDEX_RPC:-https://bsc-prebsc-dataseed.bnbchain.org}"
+BUCKET="${BUCKET:-$PROJECT-index}"
 
-gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com --project="$PROJECT" --quiet
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com storage.googleapis.com --project="$PROJECT" --quiet
 gcloud artifacts repositories describe gateway --location="$REGION" --project="$PROJECT" >/dev/null 2>&1 ||
   gcloud artifacts repositories create gateway --repository-format=docker --location="$REGION" --project="$PROJECT" --quiet
 
@@ -30,7 +33,7 @@ secret relayer-key key_of RELAYER_KEY_FILE
 secret asp-key random_key
 secret log-secret random_key
 
-# The gateway runs as its own account, which can read these four secrets and nothing else.
+# The gateway runs as its own account, which can read these four secrets and its index bucket, and nothing else.
 SA="$SERVICE@$PROJECT.iam.gserviceaccount.com"
 gcloud iam service-accounts describe "$SA" --project="$PROJECT" >/dev/null 2>&1 ||
   gcloud iam service-accounts create "$SERVICE" --project="$PROJECT" --display-name="Amnesia gateway" --quiet
@@ -38,6 +41,11 @@ for name in operator-key relayer-key asp-key log-secret; do
   gcloud secrets add-iam-policy-binding "$name" --project="$PROJECT" --member="serviceAccount:$SA" \
     --role=roles/secretmanager.secretAccessor --quiet >/dev/null
 done
+
+# The indexer saves its state here, so a new instance resumes instead of reading the chain from the start.
+gcloud storage buckets describe "gs://$BUCKET" --project="$PROJECT" >/dev/null 2>&1 ||
+  gcloud storage buckets create "gs://$BUCKET" --project="$PROJECT" --location="$REGION" --uniform-bucket-level-access --public-access-prevention --quiet
+gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:$SA" --role=roles/storage.objectAdmin --quiet >/dev/null
 
 gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
 docker build -f deploy/Dockerfile -t "$IMAGE" .
@@ -47,9 +55,10 @@ ENV_FILE="$(mktemp)"
 trap 'rm -f "$ENV_FILE"' EXIT
 node -e '
 const d = require("./deploy/deployments/bsc-testnet.json");
-const env = { UPSTREAM_RPC: process.argv[1], DEPLOYMENT_JSON: JSON.stringify(d), FAUCET_DRIP_WEI: "100000000000000", FAUCET_DAILY_LIMIT: "40", APPROVAL_DELAY_SEC: "30" };
+const [upstream, index, bucket] = process.argv.slice(1);
+const env = { UPSTREAM_RPC: upstream, INDEX_RPC: index, LOGS_CHUNK: "5000", INDEX_CHECKPOINT: `gs://${bucket}/gateway/index.json`, DEPLOYMENT_JSON: JSON.stringify(d), FAUCET_DRIP_WEI: "100000000000000", FAUCET_DAILY_LIMIT: "40", APPROVAL_DELAY_SEC: "30" };
 process.stdout.write(Object.entries(env).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n") + "\n");
-' "$UPSTREAM_RPC" > "$ENV_FILE"
+' "$UPSTREAM_RPC" "$INDEX_RPC" "$BUCKET" > "$ENV_FILE"
 
 gcloud run deploy "$SERVICE" --project="$PROJECT" --region="$REGION" --image="$IMAGE" \
   --service-account="$SA" --allow-unauthenticated \
