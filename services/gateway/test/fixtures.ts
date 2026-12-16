@@ -29,7 +29,7 @@ export function rawLog(
   args: Record<string, unknown>,
   at: { address: Address; block: number; tx: Hex; index: number },
 ): RawLog {
-  const item = getAbiItem({ abi, name }) as { inputs: { name: string; type: string; indexed?: boolean }[] };
+  const item = getAbiItem({ abi, name }) as unknown as { inputs: { name: string; type: string; indexed?: boolean }[] };
   const topics = encodeEventTopics({ abi, eventName: name, args } as never) as Hex[];
   const dataInputs = item.inputs.filter((i) => !i.indexed);
   const data = encodeAbiParameters(

@@ -1,4 +1,7 @@
 import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { serve } from '@hono/node-server';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -13,14 +16,64 @@ import { ProviderLog } from './provider-log.js';
 import { UpstreamRpc } from './upstream.js';
 
 /**
- * Starts the gateway, and the relayer next to it when `RELAYER_COMMAND` names one.
+ * Writes the 0xbow relayer's configuration for this deployment: one EVM chain, native BNB only, the
+ * relayer key from the environment.
+ *
+ * @returns The file path.
+ */
+function writeRelayerConfig(config: ReturnType<typeof loadConfig>, relayerKey: `0x${string}`): string {
+  const relayerAddress = privateKeyToAccount(relayerKey).address;
+  const d = config.deployment;
+  const file = {
+    chains: {
+      evm: [
+        {
+          id: d.chainId,
+          name: 'bsc-testnet',
+          rpc_url: config.upstreamRpc,
+          entrypoint_contract: d.entrypointAddress,
+          relay_contract: d.privacyPoolRelayAddress,
+          pool_vault_contract: d.poolAddress,
+          fee_receiver_address: relayerAddress,
+          signer_private_key: relayerKey,
+          flat_fee_amount: '0',
+          quote_expiration_ms: 120000,
+          native_currency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+          supported_assets: [
+            { address: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', ticker: 'BNB', quoter: 'Native', fee_bps: '0', decimals: 18 },
+          ],
+        },
+      ],
+    },
+  };
+  const path = join(tmpdir(), 'relayer.config.json');
+  writeFileSync(path, JSON.stringify(file), { mode: 0o600 });
+  return path;
+}
+
+/**
+ * Starts the gateway, and the relayer next to it when `RELAYER_COMMAND` names one. The relayer gets its
+ * own configuration file and none of the gateway's keys.
  */
 async function main(): Promise<void> {
   const config = loadConfig();
 
   const relayerCommand = process.env.RELAYER_COMMAND;
   if (relayerCommand) {
-    const relayer = spawn(relayerCommand, { shell: true, stdio: 'inherit', env: { ...process.env, RELAYER_ALERTS_DISABLED: 'true' } });
+    const relayerKey = process.env.RELAYER_KEY as `0x${string}` | undefined;
+    const configPath = relayerKey ? writeRelayerConfig(config, relayerKey) : process.env.CONFIG_PATH;
+    const relayer = spawn(relayerCommand, {
+      shell: true,
+      stdio: 'inherit',
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        NODE_ENV: 'production',
+        CONFIG_PATH: configPath,
+        PORT: '3000',
+        RELAYER_ALERTS_DISABLED: 'true',
+      },
+    });
     relayer.on('exit', (code) => {
       console.error(`relayer exited with ${code}`);
       process.exit(1);
