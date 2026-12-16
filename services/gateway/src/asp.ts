@@ -1,14 +1,6 @@
 import { CryptoService, MerkleService, PoseidonHashService } from '@0xbow/privacy-pools-v2-sdk';
 import { x25519 } from '@noble/curves/ed25519.js';
-import {
-  createPublicClient,
-  createWalletClient,
-  defineChain,
-  http,
-  type Hex,
-  type PublicClient,
-  type WalletClient,
-} from 'viem';
+import { createPublicClient, createWalletClient, defineChain, http, type Hex, type PublicClient, type WalletClient } from 'viem';
 import { nonceManager, privateKeyToAccount } from 'viem/accounts';
 
 import type { GatewayDeployment } from './config.js';
@@ -156,9 +148,7 @@ export class AspService {
   private async runTick(): Promise<void> {
     await this.options.indexer.sync();
     this.decodeNew();
-    const due = this.labels
-      .slice(this.approvedCount)
-      .filter((l) => l.time + this.options.approvalDelaySec * 1000 <= this.now());
+    const due = this.labels.slice(this.approvedCount).filter((l) => l.time + this.options.approvalDelaySec * 1000 <= this.now());
     if (due.length === 0) return;
     const count = this.approvedCount + due.length;
     const root = await this.rootOf(this.labels.slice(0, count).map((l) => l.leaf));

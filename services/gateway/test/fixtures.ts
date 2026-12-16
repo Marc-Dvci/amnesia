@@ -23,19 +23,11 @@ export const NATIVE: Address = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
  * @param name - Event name.
  * @param args - Event arguments by name.
  */
-export function rawLog(
-  abi: Abi,
-  name: string,
-  args: Record<string, unknown>,
-  at: { address: Address; block: number; tx: Hex; index: number },
-): RawLog {
+export function rawLog(abi: Abi, name: string, args: Record<string, unknown>, at: { address: Address; block: number; tx: Hex; index: number }): RawLog {
   const item = getAbiItem({ abi, name }) as unknown as { inputs: { name: string; type: string; indexed?: boolean }[] };
   const topics = encodeEventTopics({ abi, eventName: name, args } as never) as Hex[];
   const dataInputs = item.inputs.filter((i) => !i.indexed);
-  const data = encodeAbiParameters(
-    dataInputs as never,
-    dataInputs.map((i) => args[i.name]) as never,
-  );
+  const data = encodeAbiParameters(dataInputs as never, dataInputs.map((i) => args[i.name]) as never);
   return {
     address: at.address,
     topics,

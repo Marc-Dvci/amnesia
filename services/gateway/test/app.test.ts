@@ -126,7 +126,7 @@ describe('gateway routes', () => {
     expect(await (await app.request('/echo', forged)).json()).toMatchObject({ ip: HOME_IP, viaMixnet: false });
   });
 
-  it('shows one source its own events and nobody else\'s', async () => {
+  it("shows one source its own events and nobody else's", async () => {
     const { app } = build();
     const call = { jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] };
     await app.request('/rpc', rpc(call, HOME_IP));
@@ -138,9 +138,24 @@ describe('gateway routes', () => {
 
   it('serves the chain as the linker reads it: deposits with their depositor, relayed withdrawals with their recipient', async () => {
     const { app } = build([
-      rawLog(ABIS.entrypoint, 'Deposited', { _asset: NATIVE, _depositor: ALICE, _value: 10n ** 16n, _fee: 0n }, { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 }),
-      rawLog(ABIS.pool, 'Deposited', { outputCommitment: 777n, asset: NATIVE, depositedValue: 10n ** 16n, caller: DEPLOYMENT.entrypointAddress }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 2 }),
-      rawLog(ABIS.relay, 'Relayed', { _asset: NATIVE, _recipient: FRESH, _recipientAmount: 1n, _feeRecipient: ALICE, _fee: 1n, _gasFunding: 0n }, { address: DEPLOYMENT.privacyPoolRelayAddress, block: 110, tx: TX_WITHDRAW, index: 0 }),
+      rawLog(
+        ABIS.entrypoint,
+        'Deposited',
+        { _asset: NATIVE, _depositor: ALICE, _value: 10n ** 16n, _fee: 0n },
+        { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 },
+      ),
+      rawLog(
+        ABIS.pool,
+        'Deposited',
+        { outputCommitment: 777n, asset: NATIVE, depositedValue: 10n ** 16n, caller: DEPLOYMENT.entrypointAddress },
+        { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 2 },
+      ),
+      rawLog(
+        ABIS.relay,
+        'Relayed',
+        { _asset: NATIVE, _recipient: FRESH, _recipientAmount: 1n, _feeRecipient: ALICE, _fee: 1n, _gasFunding: 0n },
+        { address: DEPLOYMENT.privacyPoolRelayAddress, block: 110, tx: TX_WITHDRAW, index: 0 },
+      ),
     ]);
     const body = (await (await app.request('/provider/chain')).json()) as { indexedThrough: string; deposits: unknown[]; withdrawals: unknown[] };
     expect(body.indexedThrough).toBe('120');
@@ -149,9 +164,19 @@ describe('gateway routes', () => {
   });
 
   it('answers a log query on the pool from its index, without the upstream, and logs what the query named', async () => {
-    const deposit = rawLog(ABIS.entrypoint, 'Deposited', { _asset: NATIVE, _depositor: ALICE, _value: 1n, _fee: 0n }, { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 });
+    const deposit = rawLog(
+      ABIS.entrypoint,
+      'Deposited',
+      { _asset: NATIVE, _depositor: ALICE, _value: 1n, _fee: 0n },
+      { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 },
+    );
     const { app, upstream, log } = build([deposit]);
-    const call = { jsonrpc: '2.0', id: 9, method: 'eth_getLogs', params: [{ address: DEPLOYMENT.entrypointAddress, fromBlock: '0x1', toBlock: 'latest', topics: [null, null, `0x${ALICE.slice(2).padStart(64, '0')}`] }] };
+    const call = {
+      jsonrpc: '2.0',
+      id: 9,
+      method: 'eth_getLogs',
+      params: [{ address: DEPLOYMENT.entrypointAddress, fromBlock: '0x1', toBlock: 'latest', topics: [null, null, `0x${ALICE.slice(2).padStart(64, '0')}`] }],
+    };
     const body = (await (await app.request('/rpc', rpc(call))).json()) as { id: number; result: { transactionHash: string }[] };
     expect(body).toMatchObject({ id: 9, result: [{ transactionHash: TX_DEPOSIT }] });
     expect(upstream.calls).toHaveLength(0);
@@ -171,7 +196,6 @@ describe('gateway routes', () => {
     expect(body).not.toContain(HOME_IP);
     expect(body).toMatch(/src-[0-9a-f]{8}/);
   });
-
 });
 
 describe('ProviderLog', () => {

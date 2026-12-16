@@ -54,7 +54,12 @@ function logged(s: SessionResult, namesDepositor: boolean, pollsReceipt: boolean
 
 const chainOf = (sessions: SessionResult[]): ChainView => ({
   indexedThrough: '1',
-  deposits: sessions.map((s) => ({ txHash: s.deposit.depositTx, depositor: s.deposit.address.toLowerCase(), time: s.startedAt + 2_000, label: s.deposit.label })),
+  deposits: sessions.map((s) => ({
+    txHash: s.deposit.depositTx,
+    depositor: s.deposit.address.toLowerCase(),
+    time: s.startedAt + 2_000,
+    label: s.deposit.label,
+  })),
   withdrawals: sessions.map((s) => ({ txHash: s.pay.withdrawalTx, recipient: s.pay.recipient.toLowerCase(), time: s.startedAt + 160_000 })),
 });
 
@@ -109,7 +114,16 @@ describe('scoreExperiment', () => {
 });
 
 describe('EventCollector', () => {
-  const event = (t: number, path = '/rpc'): CollectedEvent => ({ t, provider: 'rpc', source: 'src-1', action: 'read', path, status: 200, ms: 5, viaMixnet: true });
+  const event = (t: number, path = '/rpc'): CollectedEvent => ({
+    t,
+    provider: 'rpc',
+    source: 'src-1',
+    action: 'read',
+    path,
+    status: 200,
+    ms: 5,
+    viaMixnet: true,
+  });
 
   it('returns each event once across overlapping reads, and asks from before the last event it saw', async () => {
     const served: CollectedEvent[][] = [[event(1_000), event(2_000)], [event(2_000), event(3_000)], [event(3_000)]];

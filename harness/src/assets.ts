@@ -3,19 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { PoolDeployment } from '@amnesia/wallet';
-import {
-  createPublicClient,
-  createWalletClient,
-  defineChain,
-  http,
-  keccak256,
-  maxUint256,
-  parseAbi,
-  toBytes,
-  type Abi,
-  type Address,
-  type Hex,
-} from 'viem';
+import { createPublicClient, createWalletClient, defineChain, http, keccak256, maxUint256, parseAbi, toBytes, type Abi, type Address, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
 import { REPO_ROOT, foundryBin } from './env.js';
@@ -24,10 +12,7 @@ const ENTRYPOINT_ABI = parseAbi([
   'struct AssetConfig { bool enabled; uint256 minAmount; uint256 vettingFeeBPS; uint256 maxRelayFee; }',
   'function setAssetConfiguration(address asset, AssetConfig config)',
 ]);
-const ACCESS_ABI = parseAbi([
-  'function grantRole(bytes32 role, address account)',
-  'function hasRole(bytes32 role, address account) view returns (bool)',
-]);
+const ACCESS_ABI = parseAbi(['function grantRole(bytes32 role, address account)', 'function hasRole(bytes32 role, address account) view returns (bool)']);
 
 /** Role that publishes association-set roots. */
 export const POSTMAN_ROLE = keccak256(toBytes('POSTMAN_ROLE'));
@@ -64,12 +49,7 @@ export interface FinishedDeployment {
  * @param deployerKey - Holds the admin roles.
  * @param operator - Account of the gateway: faucet, minter and postman.
  */
-export async function finishDeployment(
-  rpcUrl: string,
-  deployerKey: Hex,
-  operator: Address,
-  deployment: PoolDeployment,
-): Promise<FinishedDeployment> {
+export async function finishDeployment(rpcUrl: string, deployerKey: Hex, operator: Address, deployment: PoolDeployment): Promise<FinishedDeployment> {
   const chain = defineChain({
     id: deployment.chainId,
     name: 'BNB Smart Chain Testnet',

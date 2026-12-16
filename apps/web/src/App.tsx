@@ -21,8 +21,8 @@ export function App() {
             The chain forgets who paid. <span>The network remembers.</span>
           </h1>
           <p>
-            Amnesia is a Privacy Pools wallet for BNB Chain. Each end of a payment leaves through its own Nym mixnet tunnel, and the paying end never names the account that
-            deposited.
+            Amnesia is a Privacy Pools wallet for BNB Chain. Each end of a payment leaves through its own Nym mixnet tunnel, and the paying end never names the
+            account that deposited.
           </p>
         </div>
         <div className="wallet">

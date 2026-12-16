@@ -1,10 +1,4 @@
-import {
-  HTTPRequestFailed,
-  HTTPResponseError,
-  ViemRPCInteractor,
-  type HTTPRequestOptions,
-  type IHTTPClient,
-} from '@0xbow/privacy-pools-v2-sdk';
+import { HTTPRequestFailed, HTTPResponseError, ViemRPCInteractor, type HTTPRequestOptions, type IHTTPClient } from '@0xbow/privacy-pools-v2-sdk';
 import { createPublicClient, http, toHex, type Address, type Chain, type Hex, type PublicClient } from 'viem';
 
 import type { FetchFn } from './routed-fetch.js';
@@ -73,12 +67,7 @@ export class MixnetHttpClient implements IHTTPClient {
     return this.request<Uint8Array>(url, { method: 'GET' }, options, 'binary');
   }
 
-  private async request<T>(
-    url: string,
-    init: RequestInit,
-    options: HTTPRequestOptions | undefined,
-    parseAs: 'json' | 'binary',
-  ): Promise<T> {
+  private async request<T>(url: string, init: RequestInit, options: HTTPRequestOptions | undefined, parseAs: 'json' | 'binary'): Promise<T> {
     const timeoutMs = options?.timeout ?? this.timeoutMs;
     const headers = { 'Content-Type': 'application/json', ...options?.headers };
     let lastError: Error | undefined;
@@ -188,10 +177,7 @@ export class PrivateRpcInteractor extends ViemRPCInteractor {
   private readonly timeoutMs: number;
   private readonly ownRecord?: OwnKeyRecord;
 
-  constructor(
-    config: ConstructorParameters<typeof ViemRPCInteractor>[0],
-    receipt: PrivateRpcOptions,
-  ) {
+  constructor(config: ConstructorParameters<typeof ViemRPCInteractor>[0], receipt: PrivateRpcOptions) {
     super(config);
     this.client = config.publicClient as PublicClient;
     this.watch = [...receipt.watchAddresses];

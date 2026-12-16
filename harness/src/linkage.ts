@@ -128,7 +128,8 @@ export function renderLinkage(report: LinkageReport): string {
     return `| ${NAMES[s.setup]} | ${s.sessions} | ${p.linkedUniquely} | ${p.narrowed} | ${p.unlinked} | ${s.rpcAlone.linkedUniquely + s.rpcAlone.narrowed} | ${p.meanAnonymitySet.toFixed(1)} | ${vectors || 'none'} |`;
   });
   const echo = report.setups.map(
-    (s) => `| ${NAMES[s.setup]} | ${s.sameSourceBothEnds} of ${s.sessions} | ${s.mixnetBothEnds} of ${s.sessions} | ${s.medianTunnelMs ?? 'no tunnel'} | ${s.medianSeconds} |`,
+    (s) =>
+      `| ${NAMES[s.setup]} | ${s.sameSourceBothEnds} of ${s.sessions} | ${s.mixnetBothEnds} of ${s.sessions} | ${s.medianTunnelMs ?? 'no tunnel'} | ${s.medianSeconds} |`,
   );
   const ms = (cell?: { n: number; medianMs: number }): string => (cell ? `${cell.medianMs} (n=${cell.n})` : '');
   const latency = report.latency.map((f) => `| ${f.kind} | ${NETWORK_SETUPS.map((s) => ms(f.bySetup[s])).join(' | ')} |`);

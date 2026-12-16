@@ -1,19 +1,10 @@
-import type {
-  ChainDeposit,
-  ChainWithdrawal,
-  Evidence,
-  LinkageScore,
-  ProviderEvent,
-  TruthPair,
-  WithdrawalLink,
-} from './types.js';
+import type { ChainDeposit, ChainWithdrawal, Evidence, LinkageScore, ProviderEvent, TruthPair, WithdrawalLink } from './types.js';
 
 const lower = (value: string | undefined): string | undefined => value?.toLowerCase();
 
 /** True when a read or log scan names `account`, directly or inside its calldata or topics. */
 const names = (e: ProviderEvent, account: string | undefined): boolean =>
-  account !== undefined &&
-  (lower(e.address) === account || (e.addresses ?? []).some((a) => a.toLowerCase() === account));
+  account !== undefined && (lower(e.address) === account || (e.addresses ?? []).some((a) => a.toLowerCase() === account));
 
 /** Options for {@link linkWithdrawals}. */
 export interface LinkOptions {
@@ -89,8 +80,7 @@ export function linkWithdrawals(
 ): WithdrawalLink[] {
   const sortedDeposits = [...deposits].sort((a, b) => a.time - b.time);
   return withdrawals.map((withdrawal) => {
-    const inWindow = (t: number): boolean =>
-      options.windowMs === undefined || (t <= withdrawal.time + 60_000 && t >= withdrawal.time - options.windowMs);
+    const inWindow = (t: number): boolean => options.windowMs === undefined || (t <= withdrawal.time + 60_000 && t >= withdrawal.time - options.windowMs);
     const scoped = events.filter((e) => inWindow(e.t));
     const wEvidence = withdrawalEvidence(withdrawal, scoped);
     const wSources = new Set(wEvidence.map((e) => e.source));

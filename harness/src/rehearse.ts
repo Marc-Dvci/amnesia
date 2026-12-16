@@ -23,8 +23,12 @@ async function main(): Promise<void> {
     log: (line) => console.log(`  ${line}`),
   });
   console.log(`\n${setup}: ${((result.finishedAt - result.startedAt) / 1000).toFixed(1)} s, tunnels ${result.tunnelSetupMs.join(' + ') || 'none'} ms`);
-  console.log(`  deposit    ${result.deposit.amount} tUSDT  ${result.deposit.depositTx}  source ${result.deposit.echo.tag} mixnet=${result.deposit.echo.viaMixnet}`);
-  console.log(`  withdrawal ${result.pay.amount} tUSDT  ${result.pay.withdrawalTx}  source ${result.pay.echo.tag} mixnet=${result.pay.echo.viaMixnet}, relay fee ${result.pay.relayFee}`);
+  console.log(
+    `  deposit    ${result.deposit.amount} tUSDT  ${result.deposit.depositTx}  source ${result.deposit.echo.tag} mixnet=${result.deposit.echo.viaMixnet}`,
+  );
+  console.log(
+    `  withdrawal ${result.pay.amount} tUSDT  ${result.pay.withdrawalTx}  source ${result.pay.echo.tag} mixnet=${result.pay.echo.viaMixnet}, relay fee ${result.pay.relayFee}`,
+  );
   console.log('\nflows:');
   for (const row of result.flows) {
     console.log(`  ${row.kind.padEnd(16)} ${row.route.padEnd(9)} n=${String(row.count).padStart(3)} fail=${row.failures} median=${row.medianMs} ms`);

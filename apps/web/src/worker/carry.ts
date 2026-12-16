@@ -7,15 +7,7 @@
  * the guard, then by the worker's own Content-Security-Policy.
  */
 import { DEFAULT_CIRCUIT_MANIFEST, NoteStatus, type ILogger } from '@0xbow/privacy-pools-v2-sdk';
-import {
-  FlowRecorder,
-  clearnetTransport,
-  createRoutedFetch,
-  openMixnetTunnel,
-  type Endpoints,
-  type FetchFn,
-  type Transport,
-} from '@amnesia/mixnet';
+import { FlowRecorder, clearnetTransport, createRoutedFetch, openMixnetTunnel, type Endpoints, type FetchFn, type Transport } from '@amnesia/mixnet';
 import { installNetworkGuard, runBypassProbes } from '@amnesia/mixnet/guard';
 import { createAmnesiaSession, type AmnesiaSession } from '@amnesia/wallet';
 import { parseAbi, toHex, zeroHash, type Address, type Hex } from 'viem';
@@ -105,7 +97,13 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     // From here on this realm has no plain network left.
     installNetworkGuard({ allow: (url) => url.origin === scope.location.origin, target: scope as unknown as typeof globalThis });
 
-    const routed = createRoutedFetch({ transport, recorder, endpoints: endpointsOf(params), side: params.end === 'deposit' ? 'deposit' : 'withdraw', neverName: params.end === 'pay' ? [params.keys.address] : [] });
+    const routed = createRoutedFetch({
+      transport,
+      recorder,
+      endpoints: endpointsOf(params),
+      side: params.end === 'deposit' ? 'deposit' : 'withdraw',
+      neverName: params.end === 'pay' ? [params.keys.address] : [],
+    });
     const withCircuits: FetchFn = (input, init) => {
       const url = input instanceof Request ? input.url : input.toString();
       return url.startsWith(`${CIRCUIT_BASE}/`) ? readCircuit(url, hostFetch) : routed(input, init);

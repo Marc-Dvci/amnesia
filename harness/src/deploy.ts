@@ -27,11 +27,7 @@ const LABELS: Record<string, keyof PoolDeployment> = {
  * @param output - Standard output of `forge script DeployE2ELocal`.
  * @throws {Error} When a line is missing.
  */
-export function parseDeployOutput(
-  output: string,
-  network: PoolDeployment['network'],
-  chainId: number,
-): PoolDeployment {
+export function parseDeployOutput(output: string, network: PoolDeployment['network'], chainId: number): PoolDeployment {
   const found: Partial<Record<keyof PoolDeployment, string>> = {};
   for (const [label, key] of Object.entries(LABELS)) {
     const match = new RegExp(`\\b${label}\\s+(0x[0-9a-fA-F]{40})\\b`).exec(output);

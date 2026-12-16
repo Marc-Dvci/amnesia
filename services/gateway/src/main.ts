@@ -42,9 +42,7 @@ function writeRelayerConfig(config: ReturnType<typeof loadConfig>, relayerKey: `
           native_currency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
           supported_assets: [
             { address: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', ticker: 'BNB', quoter: 'Native', fee_bps: '0', decimals: 18 },
-            ...(d.testDollarAddress
-              ? [{ address: d.testDollarAddress, ticker: 'USDT', quoter: 'Mock', fee_bps: '0', decimals: 18 }]
-              : []),
+            ...(d.testDollarAddress ? [{ address: d.testDollarAddress, ticker: 'USDT', quoter: 'Mock', fee_bps: '0', decimals: 18 }] : []),
           ],
         },
       ],
@@ -135,9 +133,7 @@ async function main(): Promise<void> {
         rpcUrl: config.upstreamRpc,
         chainId: config.deployment.chainId,
         dripWei: config.faucetDripWei,
-        dollar: config.deployment.testDollarAddress
-          ? { address: config.deployment.testDollarAddress, amount: config.faucetDollars }
-          : undefined,
+        dollar: config.deployment.testDollarAddress ? { address: config.deployment.testDollarAddress, amount: config.faucetDollars } : undefined,
         dailyLimit: config.faucetDailyLimit,
       })
     : undefined;
@@ -160,7 +156,9 @@ async function main(): Promise<void> {
   });
 
   serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
-    console.log(JSON.stringify({ msg: 'gateway listening', port: info.port, indexedThrough: indexer.indexedThrough.toString(), asp: asp.stats(), nymExits: exits.size }));
+    console.log(
+      JSON.stringify({ msg: 'gateway listening', port: info.port, indexedThrough: indexer.indexedThrough.toString(), asp: asp.stats(), nymExits: exits.size }),
+    );
   });
 }
 

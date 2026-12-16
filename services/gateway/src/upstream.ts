@@ -15,7 +15,10 @@ export class UpstreamRpc {
   private id = 1;
 
   /** @param url - Upstream endpoint. */
-  constructor(readonly url: string, private readonly fetchFn: typeof fetch = fetch) {}
+  constructor(
+    readonly url: string,
+    private readonly fetchFn: typeof fetch = fetch,
+  ) {}
 
   /**
    * Sends one call.
@@ -58,8 +61,6 @@ export class UpstreamRpc {
   }
 
   async logs(addresses: readonly Hex[], fromBlock: bigint, toBlock: bigint): Promise<RawLog[]> {
-    return this.call<RawLog[]>('eth_getLogs', [
-      { address: addresses, fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}` },
-    ]);
+    return this.call<RawLog[]>('eth_getLogs', [{ address: addresses, fromBlock: `0x${fromBlock.toString(16)}`, toBlock: `0x${toBlock.toString(16)}` }]);
   }
 }

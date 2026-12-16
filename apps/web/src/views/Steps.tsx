@@ -93,7 +93,9 @@ export function Steps({ wallet }: { wallet: Wallet }) {
             </p>
             <p>
               reaches {short(quote.to)}. The relayer charges {dollars(quote.fee)} tUSDT on top.{' '}
-              {quote.kind === 'pool' ? 'It stays inside the pool: the chain shows neither the amount nor who received it.' : 'The chain shows the amount, the time and this address. It does not show which deposit paid.'}
+              {quote.kind === 'pool'
+                ? 'It stays inside the pool: the chain shows neither the amount nor who received it.'
+                : 'The chain shows the amount, the time and this address. It does not show which deposit paid.'}
             </p>
             <button className="primary" disabled={Boolean(busy)} onClick={() => void wallet.pay()}>
               Pay
@@ -112,7 +114,15 @@ export function Steps({ wallet }: { wallet: Wallet }) {
             <p>{dollars(notes.active)} tUSDT ready in the pool.</p>
             <div className="field">
               <label htmlFor="to">To</label>
-              <input id="to" className="address" spellCheck={false} autoComplete="off" placeholder="0x…" value={to} onChange={(e) => setTo(e.target.value.trim())} />
+              <input
+                id="to"
+                className="address"
+                spellCheck={false}
+                autoComplete="off"
+                placeholder="0x…"
+                value={to}
+                onChange={(e) => setTo(e.target.value.trim())}
+              />
               <button type="button" className="link" onClick={() => setTo(privateKeyToAddress(generatePrivateKey()))}>
                 Use a new address
               </button>

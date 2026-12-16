@@ -62,8 +62,7 @@ interface RootUpdate extends Position {
   root: bigint;
 }
 
-const byPosition = (a: Position, b: Position): number =>
-  a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1;
+const byPosition = (a: Position, b: Position): number => (a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1);
 
 const lowerHex = (value: string): string => value.toLowerCase();
 
@@ -263,17 +262,44 @@ export class ChainIndexer {
       const a = event.args;
       switch (event.eventName) {
         case 'Deposited':
-          this.deposits.push({ ...at, outputCommitment: a.outputCommitment as bigint, asset: a.asset as Address, value: a.depositedValue as bigint, caller: a.caller as Address });
+          this.deposits.push({
+            ...at,
+            outputCommitment: a.outputCommitment as bigint,
+            asset: a.asset as Address,
+            value: a.depositedValue as bigint,
+            caller: a.caller as Address,
+          });
           break;
         case 'Transacted':
-          this.transacts.push({ ...at, outputCommitments: [...(a.outputCommitments as bigint[])], nullifierHashes: [...(a.nullifierHashes as bigint[])], asset: a.asset as Address, withdrawnValue: a.withdrawnValue as bigint, caller: a.caller as Address });
+          this.transacts.push({
+            ...at,
+            outputCommitments: [...(a.outputCommitments as bigint[])],
+            nullifierHashes: [...(a.nullifierHashes as bigint[])],
+            asset: a.asset as Address,
+            withdrawnValue: a.withdrawnValue as bigint,
+            caller: a.caller as Address,
+          });
           break;
         case 'Ragequit':
-          this.ragequits.push({ ...at, ragequitter: a.ragequitter as Address, asset: a.asset as Address, value: a.value as bigint, commitment: a.commitment as bigint, nullifierHash: a.nullifierHash as bigint, label: a.label as bigint });
+          this.ragequits.push({
+            ...at,
+            ragequitter: a.ragequitter as Address,
+            asset: a.asset as Address,
+            value: a.value as bigint,
+            commitment: a.commitment as bigint,
+            nullifierHash: a.nullifierHash as bigint,
+            label: a.label as bigint,
+          });
           break;
         case 'LeafInserted':
         case 'LeafUpdated':
-          this.leaves.push({ ...at, leaf: a._newLeaf as bigint, leafIndex: a._leafIndex as bigint, root: a._root as bigint, eventType: event.eventName === 'LeafInserted' ? 'inserted' : 'updated' });
+          this.leaves.push({
+            ...at,
+            leaf: a._newLeaf as bigint,
+            leafIndex: a._leafIndex as bigint,
+            root: a._root as bigint,
+            eventType: event.eventName === 'LeafInserted' ? 'inserted' : 'updated',
+          });
           break;
         case 'LeavesInserted':
           (a._newLeaves as bigint[]).forEach((leaf, i) => {
@@ -295,7 +321,13 @@ export class ChainIndexer {
           this.keystoreLeaves.push({ ...at, leaf, leafIndex: (a._startIndex as bigint) + BigInt(i), root: a._root as bigint, eventType: 'leaf_inserted' });
         });
       } else {
-        this.keystoreLeaves.push({ ...at, leaf: a._newLeaf as bigint, leafIndex: a._leafIndex as bigint, root: a._root as bigint, eventType: event.eventName === 'LeafInserted' ? 'leaf_inserted' : 'leaf_updated' });
+        this.keystoreLeaves.push({
+          ...at,
+          leaf: a._newLeaf as bigint,
+          leafIndex: a._leafIndex as bigint,
+          root: a._root as bigint,
+          eventType: event.eventName === 'LeafInserted' ? 'leaf_inserted' : 'leaf_updated',
+        });
       }
     } else if (address === lowerHex(this.deployment.entrypointAddress)) {
       const event = decode(ENTRYPOINT_EVENTS);

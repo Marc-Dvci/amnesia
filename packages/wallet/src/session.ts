@@ -16,9 +16,7 @@ import { chainFor, type PoolDeployment, type ServiceEndpoints } from './deployme
 import type { AccountKeys } from './keys.js';
 
 /** Where proofs read their circuit files from. Files from a gateway are checked against the SDK's pinned hashes. */
-export type CircuitSource =
-  | { kind: 'directory'; path: string }
-  | { kind: 'gateway'; urls: string[] };
+export type CircuitSource = { kind: 'directory'; path: string } | { kind: 'gateway'; urls: string[] };
 
 /**
  * The SDK's pinned circuit files, with every SHA-256 in the `0x` form its session builder accepts.
@@ -29,9 +27,7 @@ export function pinnedCircuits(): CircuitManifest {
   return Object.fromEntries(
     Object.entries(DEFAULT_CIRCUIT_MANIFEST).map(([name, files]) => [
       name,
-      Object.fromEntries(
-        Object.entries(files).map(([key, value]) => [key, key.endsWith('Sha256') && !value.startsWith('0x') ? `0x${value}` : value]),
-      ),
+      Object.fromEntries(Object.entries(files).map(([key, value]) => [key, key.endsWith('Sha256') && !value.startsWith('0x') ? `0x${value}` : value])),
     ]),
   ) as CircuitManifest;
 }

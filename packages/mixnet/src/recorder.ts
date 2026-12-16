@@ -88,7 +88,10 @@ export class FlowRecorder {
     return [...groups.entries()]
       .map(([key, list]) => {
         const [kind, route] = key.split('|') as [FlowKind, Route];
-        const durations = list.filter((r) => r.ok).map((r) => r.durationMs).sort((a, b) => a - b);
+        const durations = list
+          .filter((r) => r.ok)
+          .map((r) => r.durationMs)
+          .sort((a, b) => a - b);
         return {
           kind,
           route,

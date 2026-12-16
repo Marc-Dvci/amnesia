@@ -16,13 +16,38 @@ const TX_DEPOSIT = `0x${'d1'.repeat(32)}` as const;
 const TX_WITHDRAW = `0x${'e2'.repeat(32)}` as const;
 
 const depositLogs = (): RawLog[] => [
-  rawLog(ABIS.entrypoint, 'Deposited', { _asset: NATIVE, _depositor: ALICE, _value: 10n ** 16n, _fee: 0n }, { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 }),
-  rawLog(ABIS.pool, 'Deposited', { outputCommitment: 777n, asset: NATIVE, depositedValue: 10n ** 16n, caller: DEPLOYMENT.entrypointAddress }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 2 }),
-  rawLog(ABIS.pool, 'LeavesInserted', { _newLeaves: [777n], _root: 999n, _startIndex: 0n }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 3 }),
+  rawLog(
+    ABIS.entrypoint,
+    'Deposited',
+    { _asset: NATIVE, _depositor: ALICE, _value: 10n ** 16n, _fee: 0n },
+    { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 },
+  ),
+  rawLog(
+    ABIS.pool,
+    'Deposited',
+    { outputCommitment: 777n, asset: NATIVE, depositedValue: 10n ** 16n, caller: DEPLOYMENT.entrypointAddress },
+    { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 2 },
+  ),
+  rawLog(
+    ABIS.pool,
+    'LeavesInserted',
+    { _newLeaves: [777n], _root: 999n, _startIndex: 0n },
+    { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 3 },
+  ),
 ];
 const withdrawalLogs = (): RawLog[] => [
-  rawLog(ABIS.pool, 'Transacted', { outputCommitments: [5n], nullifierHashes: [6n], asset: NATIVE, withdrawnValue: 4n * 10n ** 15n, caller: DEPLOYMENT.privacyPoolRelayAddress }, { address: DEPLOYMENT.poolAddress, block: 140, tx: TX_WITHDRAW, index: 0 }),
-  rawLog(ABIS.relay, 'Relayed', { _asset: NATIVE, _recipient: FRESH, _recipientAmount: 4n * 10n ** 15n, _feeRecipient: ALICE, _fee: 10n ** 13n, _gasFunding: 0n }, { address: DEPLOYMENT.privacyPoolRelayAddress, block: 140, tx: TX_WITHDRAW, index: 1 }),
+  rawLog(
+    ABIS.pool,
+    'Transacted',
+    { outputCommitments: [5n], nullifierHashes: [6n], asset: NATIVE, withdrawnValue: 4n * 10n ** 15n, caller: DEPLOYMENT.privacyPoolRelayAddress },
+    { address: DEPLOYMENT.poolAddress, block: 140, tx: TX_WITHDRAW, index: 0 },
+  ),
+  rawLog(
+    ABIS.relay,
+    'Relayed',
+    { _asset: NATIVE, _recipient: FRESH, _recipientAmount: 4n * 10n ** 15n, _feeRecipient: ALICE, _fee: 10n ** 13n, _gasFunding: 0n },
+    { address: DEPLOYMENT.privacyPoolRelayAddress, block: 140, tx: TX_WITHDRAW, index: 1 },
+  ),
 ];
 
 /** An upstream that records the lowest block any history query asked for. */

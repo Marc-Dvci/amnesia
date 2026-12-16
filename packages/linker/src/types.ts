@@ -2,17 +2,7 @@
 export type Provider = 'rpc' | 'asp' | 'relayer' | 'faucet';
 
 /** What a logged request was. */
-export type Action =
-  | 'broadcast'
-  | 'receipt-poll'
-  | 'read'
-  | 'logs'
-  | 'asp-sync'
-  | 'label-status'
-  | 'relay-quote'
-  | 'relay-submit'
-  | 'faucet-drip'
-  | 'other';
+export type Action = 'broadcast' | 'receipt-poll' | 'read' | 'logs' | 'asp-sync' | 'label-status' | 'relay-quote' | 'relay-submit' | 'faucet-drip' | 'other';
 
 /**
  * One request as the service that received it sees it: when, from which source address, and the
@@ -57,14 +47,7 @@ export interface ChainWithdrawal {
 }
 
 /** Which network fact tied a source to one end of a payment. */
-export type Vector =
-  | 'broadcast-sender'
-  | 'depositor-read'
-  | 'faucet-drip'
-  | 'label-status'
-  | 'relay-recipient'
-  | 'recipient-read'
-  | 'receipt-poll';
+export type Vector = 'broadcast-sender' | 'depositor-read' | 'faucet-drip' | 'label-status' | 'relay-recipient' | 'recipient-read' | 'receipt-poll';
 
 /** One piece of evidence: a source seen at one end of the payment through one vector. */
 export interface Evidence {

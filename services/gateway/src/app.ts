@@ -70,9 +70,7 @@ export function createApp(deps: AppDeps): Hono {
     }),
   );
 
-  app.get('/deployment', (c) =>
-    c.json({ ...config.deployment, relayerAddress: deps.relayerAddress ?? null, aspPublicKey: asp.publicKey }),
-  );
+  app.get('/deployment', (c) => c.json({ ...config.deployment, relayerAddress: deps.relayerAddress ?? null, aspPublicKey: asp.publicKey }));
 
   /**
    * Answers a single `eth_getLogs` call on the pool's contracts from the index. Public nodes prune old logs
@@ -130,15 +128,31 @@ export function createApp(deps: AppDeps): Hono {
     const response = await handler(c);
     const path = new URL(c.req.url).pathname;
     const label = /\/labels\/(\d+)\/status$/.exec(path)?.[1];
-    record(c, started, response.status, { provider: 'asp', action: label ? 'label-status' : 'asp-sync', label: label ? `0x${BigInt(label).toString(16)}` : undefined });
+    record(c, started, response.status, {
+      provider: 'asp',
+      action: label ? 'label-status' : 'asp-sync',
+      label: label ? `0x${BigInt(label).toString(16)}` : undefined,
+    });
     return response;
   };
 
   app.get('/asp/health', (c) => c.json({ status: 'ok' }));
-  app.get('/asp/association-set/root', aspRoute((c) => c.json(asp.rootResponse())));
-  app.get('/asp/association-set/leaves', aspRoute((c) => c.json(asp.leavesResponse())));
-  app.get('/asp/labels/:n/status', aspRoute((c) => c.json(asp.statusOf(c.req.param('n')))));
-  app.get('/asp/public-key', aspRoute((c) => c.json(asp.publicKeyResponse())));
+  app.get(
+    '/asp/association-set/root',
+    aspRoute((c) => c.json(asp.rootResponse())),
+  );
+  app.get(
+    '/asp/association-set/leaves',
+    aspRoute((c) => c.json(asp.leavesResponse())),
+  );
+  app.get(
+    '/asp/labels/:n/status',
+    aspRoute((c) => c.json(asp.statusOf(c.req.param('n')))),
+  );
+  app.get(
+    '/asp/public-key',
+    aspRoute((c) => c.json(asp.publicKeyResponse())),
+  );
   app.get(
     '/asp/:chainId/public/note-events',
     aspRoute(async (c) => {

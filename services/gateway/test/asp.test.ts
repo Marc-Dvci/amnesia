@@ -46,12 +46,31 @@ function sdkLabel(p: Deposit): Hex {
 }
 
 function setup(count: number, opts: { publishedRoot?: bigint; now?: number; foreign?: boolean } = {}) {
-  const probe = new AspService({ indexer: {} as ChainIndexer, deployment: DEPLOYMENT, rpcUrl: 'http://unused', aspPrivateKey: ASP_KEY, postmanKey: POSTMAN, approvalDelaySec: 30 });
+  const probe = new AspService({
+    indexer: {} as ChainIndexer,
+    deployment: DEPLOYMENT,
+    rpcUrl: 'http://unused',
+    aspPrivateKey: ASP_KEY,
+    postmanKey: POSTMAN,
+    approvalDelaySec: 30,
+  });
   const logs = Array.from({ length: count }, (_, i) =>
-    rawLog(ABIS.registry, 'LabelRegistered', { _ciphertext: encryptToAsp(depositPayload(i), opts.foreign && i === 0 ? (`0x${'99'.repeat(32)}` as Hex) : probe.publicKey) }, { address: DEPLOYMENT.aspRegistryAddress, block: 101 + i, tx: toHex(BigInt(i + 1), { size: 32 }), index: 0 }),
+    rawLog(
+      ABIS.registry,
+      'LabelRegistered',
+      { _ciphertext: encryptToAsp(depositPayload(i), opts.foreign && i === 0 ? (`0x${'99'.repeat(32)}` as Hex) : probe.publicKey) },
+      { address: DEPLOYMENT.aspRegistryAddress, block: 101 + i, tx: toHex(BigInt(i + 1), { size: 32 }), index: 0 },
+    ),
   );
   if (opts.publishedRoot !== undefined) {
-    logs.push(rawLog(ABIS.registry, 'ASPRootUpdated', { _root: opts.publishedRoot, _ipfsCID: '0x01' }, { address: DEPLOYMENT.aspRegistryAddress, block: 150, tx: `0x${'f0'.repeat(32)}`, index: 0 }));
+    logs.push(
+      rawLog(
+        ABIS.registry,
+        'ASPRootUpdated',
+        { _root: opts.publishedRoot, _ipfsCID: '0x01' },
+        { address: DEPLOYMENT.aspRegistryAddress, block: 150, tx: `0x${'f0'.repeat(32)}`, index: 0 },
+      ),
+    );
   }
   const upstream = new FakeUpstream(160n, logs);
   const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);

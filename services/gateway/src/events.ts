@@ -19,15 +19,10 @@ export const KEYSTORE_EVENTS = parseAbi([
 ]);
 
 /** The Entrypoint names the depositor and the vetting fee. */
-export const ENTRYPOINT_EVENTS = parseAbi([
-  'event Deposited(address indexed _asset, address indexed _depositor, uint256 _value, uint256 _fee)',
-]);
+export const ENTRYPOINT_EVENTS = parseAbi(['event Deposited(address indexed _asset, address indexed _depositor, uint256 _value, uint256 _fee)']);
 
 /** The ASP registry: encrypted labels in, roots out. */
-export const ASP_REGISTRY_EVENTS = parseAbi([
-  'event LabelRegistered(bytes _ciphertext)',
-  'event ASPRootUpdated(uint256 indexed _root, bytes _ipfsCID)',
-]);
+export const ASP_REGISTRY_EVENTS = parseAbi(['event LabelRegistered(bytes _ciphertext)', 'event ASPRootUpdated(uint256 indexed _root, bytes _ipfsCID)']);
 
 /** The relay names the withdrawal recipient. */
 export const RELAY_EVENTS = parseAbi([
@@ -35,10 +30,7 @@ export const RELAY_EVENTS = parseAbi([
 ]);
 
 /** ASP registry writes. */
-export const ASP_REGISTRY_ABI = parseAbi([
-  'function updateASPRoot(uint256 aspRoot, bytes ipfsCID)',
-  'function latestASPRoot() view returns (uint256)',
-]);
+export const ASP_REGISTRY_ABI = parseAbi(['function updateASPRoot(uint256 aspRoot, bytes ipfsCID)', 'function latestASPRoot() view returns (uint256)']);
 
 /** The test dollar the faucet mints. */
 export const TEST_DOLLAR_ABI = parseAbi(['function mint(address to, uint256 value)']);

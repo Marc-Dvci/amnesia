@@ -1,12 +1,6 @@
 import { NoteStatus, type ILogger } from '@0xbow/privacy-pools-v2-sdk';
 import { createRoutedFetch, type Endpoints, type FetchFn, type FlowRecorder, type Transport } from '@amnesia/mixnet';
-import {
-  createAmnesiaSession,
-  type AccountKeys,
-  type CircuitSource,
-  type PoolDeployment,
-  type ServiceEndpoints,
-} from '@amnesia/wallet';
+import { createAmnesiaSession, type AccountKeys, type CircuitSource, type PoolDeployment, type ServiceEndpoints } from '@amnesia/wallet';
 import { formatEther, parseAbi, parseEther, toHex, type Address, type Hex } from 'viem';
 
 /** What both ends of a payment need. */
@@ -97,12 +91,7 @@ async function until<T>(what: string, read: () => Promise<T | undefined>, everyM
  *
  * @param amount - Dollars to deposit.
  */
-export async function runDepositEnd(
-  ctx: PaymentContext,
-  keys: AccountKeys,
-  connection: Connection,
-  amount: string,
-): Promise<DepositOutcome> {
+export async function runDepositEnd(ctx: PaymentContext, keys: AccountKeys, connection: Connection, amount: string): Promise<DepositOutcome> {
   const { deployment, services } = ctx;
   const log = ctx.log ?? (() => undefined);
   const dollar = deployment.testDollarAddress;
@@ -152,20 +141,27 @@ export async function runDepositEnd(
  *
  * @param amount - Dollars that leave the pool, relay fee included.
  */
-export async function runPayEnd(
-  ctx: PaymentContext,
-  keys: AccountKeys,
-  connection: Connection,
-  recipient: Address,
-  amount: string,
-): Promise<PayOutcome> {
+export async function runPayEnd(ctx: PaymentContext, keys: AccountKeys, connection: Connection, recipient: Address, amount: string): Promise<PayOutcome> {
   const { deployment, services } = ctx;
   const log = ctx.log ?? (() => undefined);
   const dollar = deployment.testDollarAddress;
   if (!dollar) throw new Error('the deployment has no test dollar');
-  const fetchFn = createRoutedFetch({ ...connection, endpoints: endpointsOf(services), side: 'withdraw', neverName: ctx.rpcClient === 'private' ? [keys.address] : [] });
+  const fetchFn = createRoutedFetch({
+    ...connection,
+    endpoints: endpointsOf(services),
+    side: 'withdraw',
+    neverName: ctx.rpcClient === 'private' ? [keys.address] : [],
+  });
   const echo = await readEcho(fetchFn, services);
-  const { session } = await createAmnesiaSession({ deployment, services, keys, fetch: fetchFn, circuits: ctx.circuits, rpcClient: ctx.rpcClient, logger: silent });
+  const { session } = await createAmnesiaSession({
+    deployment,
+    services,
+    keys,
+    fetch: fetchFn,
+    circuits: ctx.circuits,
+    rpcClient: ctx.rpcClient,
+    logger: silent,
+  });
 
   const value = parseEther(amount);
   const note = await until(

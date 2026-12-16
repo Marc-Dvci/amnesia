@@ -1,8 +1,8 @@
 packages:
-  - "packages/*"
-  - "services/*"
-  - "apps/*"
-  - "harness"
+  - 'packages/*'
+  - 'services/*'
+  - 'apps/*'
+  - 'harness'
 
 onlyBuiltDependencies:
   - esbuild

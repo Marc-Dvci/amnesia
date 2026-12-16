@@ -17,9 +17,7 @@
       "relayer": 2
     },
     "namesDepositor": 0,
-    "candidates": [
-      "0xdb6752330750f2e62d76d22dc3ccd647c3b9c10766d274a0c214c569e394266b"
-    ],
+    "candidates": ["0xdb6752330750f2e62d76d22dc3ccd647c3b9c10766d274a0c214c569e394266b"],
     "depositsOpen": 1,
     "seconds": 79
   },
@@ -41,9 +39,7 @@
       "relayer": 2
     },
     "namesDepositor": 2,
-    "candidates": [
-      "0xfeadae759fb5ad736088d92225f3734ddda4d8898488f6a0fde134806bee70f7"
-    ],
+    "candidates": ["0xfeadae759fb5ad736088d92225f3734ddda4d8898488f6a0fde134806bee70f7"],
     "depositsOpen": 2,
     "seconds": 189
   },

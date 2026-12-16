@@ -108,11 +108,7 @@ export function rpcMethodsOf(body: unknown): string[] {
     const parsed: unknown = JSON.parse(text);
     const calls = Array.isArray(parsed) ? parsed : [parsed];
     return calls
-      .map((call) =>
-        call !== null && typeof call === 'object' && 'method' in call
-          ? String((call as { method: unknown }).method)
-          : '',
-      )
+      .map((call) => (call !== null && typeof call === 'object' && 'method' in call ? String((call as { method: unknown }).method) : ''))
       .filter((method) => method.length > 0);
   } catch {
     return [];
@@ -180,11 +176,7 @@ function matchPrefix(url: URL, bases: readonly string[]): string | undefined {
  * @param endpoints - Where each service lives.
  * @returns The flow kind and the JSON-RPC methods it carries.
  */
-export function classify(
-  input: string | URL,
-  body: unknown,
-  endpoints: Endpoints,
-): { kind: FlowKind; rpcMethods: string[] } {
+export function classify(input: string | URL, body: unknown, endpoints: Endpoints): { kind: FlowKind; rpcMethods: string[] } {
   const url = new URL(input);
   const roles: [keyof Endpoints, readonly string[]][] = [
     ['rpc', endpoints.rpc],

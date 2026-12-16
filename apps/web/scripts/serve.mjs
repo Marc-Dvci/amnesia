@@ -7,7 +7,17 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const port = Number(process.argv[2] ?? 4173);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.json': 'application/json', '.wasm': 'application/wasm' };
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.json': 'application/json',
+  '.wasm': 'application/wasm',
+};
 
 /** Parses a Cloudflare Pages _headers file into rules, in order. */
 export function parseHeaders(text) {
@@ -35,7 +45,10 @@ createServer((request, response) => {
     for (const [name, value] of rule.set) headers.set(name.toLowerCase(), value);
   }
   if (process.env.LOCAL_CONNECT && path.startsWith('/workers/')) {
-    headers.set('content-security-policy', headers.get('content-security-policy').replace("connect-src 'self'", `connect-src 'self' ${process.env.LOCAL_CONNECT}`));
+    headers.set(
+      'content-security-policy',
+      headers.get('content-security-policy').replace("connect-src 'self'", `connect-src 'self' ${process.env.LOCAL_CONNECT}`),
+    );
   }
   let file = normalize(join(root, path));
   if (!file.startsWith(root)) return response.writeHead(403).end();

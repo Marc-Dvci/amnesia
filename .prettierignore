@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/dist/
+coverage/
+apps/web/public/circuits/
+contracts/out/
+contracts/cache/
+results/
+deploy/deployments/

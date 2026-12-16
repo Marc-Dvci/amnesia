@@ -12,15 +12,55 @@ const TX_KEYSTORE = `0x${'c3'.repeat(32)}` as const;
 
 function chain(): FakeUpstream {
   return new FakeUpstream(130n, [
-    rawLog(ABIS.keystore, 'LeafInserted', { _newLeaf: 11n, _root: 12n, _leafIndex: 0n }, { address: DEPLOYMENT.keystoreAddress, block: 101, tx: TX_KEYSTORE, index: 0 }),
-    rawLog(ABIS.entrypoint, 'Deposited', { _asset: NATIVE, _depositor: ALICE, _value: 10n ** 16n, _fee: 0n }, { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 }),
-    rawLog(ABIS.pool, 'Deposited', { outputCommitment: 777n, asset: NATIVE, depositedValue: 10n ** 16n, caller: DEPLOYMENT.entrypointAddress }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 2 }),
-    rawLog(ABIS.pool, 'LeavesInserted', { _newLeaves: [777n, 778n], _root: 999n, _startIndex: 4n }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 3 }),
-    rawLog(ABIS.pool, 'Note', { hint: `0x${'ab'.repeat(32)}`, data: `0x${'11'.repeat(32)}${'22'.repeat(40)}` }, { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 4 }),
+    rawLog(
+      ABIS.keystore,
+      'LeafInserted',
+      { _newLeaf: 11n, _root: 12n, _leafIndex: 0n },
+      { address: DEPLOYMENT.keystoreAddress, block: 101, tx: TX_KEYSTORE, index: 0 },
+    ),
+    rawLog(
+      ABIS.entrypoint,
+      'Deposited',
+      { _asset: NATIVE, _depositor: ALICE, _value: 10n ** 16n, _fee: 0n },
+      { address: DEPLOYMENT.entrypointAddress, block: 102, tx: TX_DEPOSIT, index: 1 },
+    ),
+    rawLog(
+      ABIS.pool,
+      'Deposited',
+      { outputCommitment: 777n, asset: NATIVE, depositedValue: 10n ** 16n, caller: DEPLOYMENT.entrypointAddress },
+      { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 2 },
+    ),
+    rawLog(
+      ABIS.pool,
+      'LeavesInserted',
+      { _newLeaves: [777n, 778n], _root: 999n, _startIndex: 4n },
+      { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 3 },
+    ),
+    rawLog(
+      ABIS.pool,
+      'Note',
+      { hint: `0x${'ab'.repeat(32)}`, data: `0x${'11'.repeat(32)}${'22'.repeat(40)}` },
+      { address: DEPLOYMENT.poolAddress, block: 102, tx: TX_DEPOSIT, index: 4 },
+    ),
     rawLog(ABIS.registry, 'LabelRegistered', { _ciphertext: '0x1234' }, { address: DEPLOYMENT.aspRegistryAddress, block: 102, tx: TX_DEPOSIT, index: 5 }),
-    rawLog(ABIS.pool, 'Transacted', { outputCommitments: [5n], nullifierHashes: [6n], asset: NATIVE, withdrawnValue: 4n * 10n ** 15n, caller: DEPLOYMENT.privacyPoolRelayAddress }, { address: DEPLOYMENT.poolAddress, block: 120, tx: TX_WITHDRAW, index: 0 }),
-    rawLog(ABIS.relay, 'Relayed', { _asset: NATIVE, _recipient: FRESH, _recipientAmount: 4n * 10n ** 15n, _feeRecipient: ALICE, _fee: 10n ** 13n, _gasFunding: 0n }, { address: DEPLOYMENT.privacyPoolRelayAddress, block: 120, tx: TX_WITHDRAW, index: 1 }),
-    rawLog(ABIS.registry, 'ASPRootUpdated', { _root: 4242n, _ipfsCID: '0x01' }, { address: DEPLOYMENT.aspRegistryAddress, block: 125, tx: `0x${'f5'.repeat(32)}`, index: 0 }),
+    rawLog(
+      ABIS.pool,
+      'Transacted',
+      { outputCommitments: [5n], nullifierHashes: [6n], asset: NATIVE, withdrawnValue: 4n * 10n ** 15n, caller: DEPLOYMENT.privacyPoolRelayAddress },
+      { address: DEPLOYMENT.poolAddress, block: 120, tx: TX_WITHDRAW, index: 0 },
+    ),
+    rawLog(
+      ABIS.relay,
+      'Relayed',
+      { _asset: NATIVE, _recipient: FRESH, _recipientAmount: 4n * 10n ** 15n, _feeRecipient: ALICE, _fee: 10n ** 13n, _gasFunding: 0n },
+      { address: DEPLOYMENT.privacyPoolRelayAddress, block: 120, tx: TX_WITHDRAW, index: 1 },
+    ),
+    rawLog(
+      ABIS.registry,
+      'ASPRootUpdated',
+      { _root: 4242n, _ipfsCID: '0x01' },
+      { address: DEPLOYMENT.aspRegistryAddress, block: 125, tx: `0x${'f5'.repeat(32)}`, index: 0 },
+    ),
   ]);
 }
 
@@ -104,7 +144,12 @@ describe('ChainIndexer', () => {
     await indexer.sync();
     upstream.head = 140n;
     upstream.logsList.push(
-      rawLog(ABIS.pool, 'Deposited', { outputCommitment: 888n, asset: NATIVE, depositedValue: 1n, caller: DEPLOYMENT.entrypointAddress }, { address: DEPLOYMENT.poolAddress, block: 135, tx: `0x${'a9'.repeat(32)}`, index: 0 }),
+      rawLog(
+        ABIS.pool,
+        'Deposited',
+        { outputCommitment: 888n, asset: NATIVE, depositedValue: 1n, caller: DEPLOYMENT.entrypointAddress },
+        { address: DEPLOYMENT.poolAddress, block: 135, tx: `0x${'a9'.repeat(32)}`, index: 0 },
+      ),
     );
     await indexer.sync();
     expect(indexer.deposits.map((d) => d.outputCommitment)).toEqual([777n, 888n]);
@@ -112,7 +157,12 @@ describe('ChainIndexer', () => {
 
   it('ignores logs from addresses it does not follow', async () => {
     const upstream = new FakeUpstream(110n, [
-      rawLog(ABIS.pool, 'Deposited', { outputCommitment: 1n, asset: NATIVE, depositedValue: 1n, caller: ALICE }, { address: '0x000000000000000000000000000000000000dEaD', block: 105, tx: TX_DEPOSIT, index: 0 }),
+      rawLog(
+        ABIS.pool,
+        'Deposited',
+        { outputCommitment: 1n, asset: NATIVE, depositedValue: 1n, caller: ALICE },
+        { address: '0x000000000000000000000000000000000000dEaD', block: 105, tx: TX_DEPOSIT, index: 0 },
+      ),
     ]);
     const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
     await indexer.sync();
@@ -121,7 +171,9 @@ describe('ChainIndexer', () => {
 
   describe('answers eth_getLogs from the index', () => {
     const topic = (name: string): string => {
-      const log = chain().logsList.find((l) => l.address.toLowerCase() === DEPLOYMENT.poolAddress.toLowerCase() && l.transactionHash === (name === 'deposit' ? TX_DEPOSIT : TX_WITHDRAW));
+      const log = chain().logsList.find(
+        (l) => l.address.toLowerCase() === DEPLOYMENT.poolAddress.toLowerCase() && l.transactionHash === (name === 'deposit' ? TX_DEPOSIT : TX_WITHDRAW),
+      );
       return log?.topics[0] ?? '';
     };
 
@@ -141,7 +193,9 @@ describe('ChainIndexer', () => {
       const indexer = new ChainIndexer(chain().asUpstream(), DEPLOYMENT);
       await indexer.sync();
       const deposited = topic('deposit');
-      expect(indexer.logsFor({ address: [DEPLOYMENT.poolAddress], fromBlock: 'earliest', topics: [deposited] })?.map((l) => l.transactionHash)).toEqual([TX_DEPOSIT]);
+      expect(indexer.logsFor({ address: [DEPLOYMENT.poolAddress], fromBlock: 'earliest', topics: [deposited] })?.map((l) => l.transactionHash)).toEqual([
+        TX_DEPOSIT,
+      ]);
       expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, fromBlock: 'earliest', topics: [[deposited, topic('withdraw')]] })).toHaveLength(2);
       expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, fromBlock: 'earliest', topics: [null, `0x${'00'.repeat(32)}`] })).toEqual([]);
       expect(indexer.logsFor({ address: DEPLOYMENT.poolAddress, topics: [deposited] })).toEqual([]);

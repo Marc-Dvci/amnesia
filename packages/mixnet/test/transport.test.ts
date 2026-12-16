@@ -59,7 +59,17 @@ describe('createRoutedFetch', () => {
 describe('FlowRecorder', () => {
   it('summarises count, failures and latency per kind and route', () => {
     const recorder = new FlowRecorder(() => 0);
-    const base: Omit<FlowRecord, 'id' | 'kind' | 'route' | 'durationMs' | 'ok'> = { side: 'shared', method: 'GET', origin: 'o', path: '/', rpcMethods: [], startedAt: 0, status: 200, bytesOut: 0, bytesIn: 0 };
+    const base: Omit<FlowRecord, 'id' | 'kind' | 'route' | 'durationMs' | 'ok'> = {
+      side: 'shared',
+      method: 'GET',
+      origin: 'o',
+      path: '/',
+      rpcMethods: [],
+      startedAt: 0,
+      status: 200,
+      bytesOut: 0,
+      bytesIn: 0,
+    };
     for (const ms of [100, 300, 200, 900]) recorder.add({ ...base, kind: 'asp.root', route: 'mixnet', durationMs: ms, ok: true });
     recorder.add({ ...base, kind: 'asp.root', route: 'mixnet', durationMs: 5, ok: false, status: 500 });
     recorder.add({ ...base, kind: 'asp.root', route: 'clearnet', durationMs: 50, ok: true });
@@ -74,7 +84,21 @@ describe('FlowRecorder', () => {
     const recorder = new FlowRecorder(() => 0);
     const seen: number[] = [];
     const stop = recorder.subscribe((r) => seen.push(r.id));
-    const base: Omit<FlowRecord, 'id'> = { kind: 'echo', route: 'mixnet', side: 'shared', method: 'GET', origin: 'o', path: '/', rpcMethods: [], startedAt: 0, durationMs: 1, status: 200, ok: true, bytesOut: 0, bytesIn: 0 };
+    const base: Omit<FlowRecord, 'id'> = {
+      kind: 'echo',
+      route: 'mixnet',
+      side: 'shared',
+      method: 'GET',
+      origin: 'o',
+      path: '/',
+      rpcMethods: [],
+      startedAt: 0,
+      durationMs: 1,
+      status: 200,
+      ok: true,
+      bytesOut: 0,
+      bytesIn: 0,
+    };
     recorder.add(base);
     stop();
     recorder.add(base);
