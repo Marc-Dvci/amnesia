@@ -1,0 +1,11 @@
+packages:
+  - "packages/*"
+  - "services/*"
+  - "apps/*"
+  - "harness"
+
+onlyBuiltDependencies:
+  - esbuild
+  - keccak
+  - bufferutil
+  - utf-8-validate

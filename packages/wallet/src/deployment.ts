@@ -1,0 +1,83 @@
+import { defineChain, type Address, type Chain } from 'viem';
+import { bscTestnet } from 'viem/chains';
+
+/** A Privacy Pools v2 deployment Amnesia can talk to. */
+export interface PoolDeployment {
+  /** `bsc-testnet` for the public deployment, `local` for a local chain with the same chain id. */
+  network: 'bsc-testnet' | 'local';
+  chainId: number;
+  accessRouterAddress: Address;
+  keystoreAddress: Address;
+  aspRegistryAddress: Address;
+  poolAddress: Address;
+  entrypointAddress: Address;
+  privacyPoolRelayAddress: Address;
+  /** Block the contracts were deployed at. Every log scan starts here. */
+  deploymentBlock: number;
+}
+
+/** The services a wallet session talks to. */
+export interface ServiceEndpoints {
+  rpcUrl: string;
+  aspUrl: string;
+  relayerUrl: string;
+  /** Address the relayer signs with; the SDK checks quotes against it. */
+  relayerAddress: Address;
+  faucetUrl?: string;
+  echoUrl?: string;
+  /** Base URL serving circuit artifacts by content id (browser sessions). */
+  artifactsUrl?: string;
+}
+
+/** The pool's native-asset placeholder. */
+export const NATIVE_ASSET: Address = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
+
+/**
+ * The viem chain for a deployment.
+ *
+ * @param deployment - The deployment.
+ * @param rpcUrl - The RPC the session uses (a local chain has no public RPC).
+ */
+export function chainFor(deployment: PoolDeployment, rpcUrl: string): Chain {
+  if (deployment.network === 'bsc-testnet') {
+    return { ...bscTestnet, rpcUrls: { default: { http: [rpcUrl] } } };
+  }
+  return defineChain({
+    id: deployment.chainId,
+    name: 'BNB Smart Chain Testnet (local)',
+    nativeCurrency: { name: 'BNB', symbol: 'tBNB', decimals: 18 },
+    rpcUrls: { default: { http: [rpcUrl] } },
+  });
+}
+
+/**
+ * Checks a deployment record read from disk or the network.
+ *
+ * @throws {Error} When a field is missing or malformed.
+ */
+export function parseDeployment(raw: unknown): PoolDeployment {
+  if (raw === null || typeof raw !== 'object') throw new Error('deployment must be an object');
+  const r = raw as Record<string, unknown>;
+  const address = (key: string): Address => {
+    const v = r[key];
+    if (typeof v !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(v)) throw new Error(`deployment.${key} must be an address`);
+    return v as Address;
+  };
+  const network = r.network;
+  if (network !== 'bsc-testnet' && network !== 'local') throw new Error('deployment.network must be bsc-testnet or local');
+  const chainId = Number(r.chainId);
+  const deploymentBlock = Number(r.deploymentBlock);
+  if (!Number.isInteger(chainId) || chainId <= 0) throw new Error('deployment.chainId must be a positive integer');
+  if (!Number.isInteger(deploymentBlock) || deploymentBlock < 0) throw new Error('deployment.deploymentBlock must be a block number');
+  return {
+    network,
+    chainId,
+    accessRouterAddress: address('accessRouterAddress'),
+    keystoreAddress: address('keystoreAddress'),
+    aspRegistryAddress: address('aspRegistryAddress'),
+    poolAddress: address('poolAddress'),
+    entrypointAddress: address('entrypointAddress'),
+    privacyPoolRelayAddress: address('privacyPoolRelayAddress'),
+    deploymentBlock,
+  };
+}

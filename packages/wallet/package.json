@@ -1,0 +1,23 @@
+{
+  "name": "@amnesia/wallet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Privacy Pools v2 wallet sessions for BNB Chain with every network flow on the Nym mixnet.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@amnesia/mixnet": "workspace:*",
+    "@0xbow/privacy-pools-v2-sdk": "1.1.0",
+    "@noble/curves": "2.0.1",
+    "@noble/hashes": "2.0.1",
+    "viem": "2.45.3"
+  }
+}

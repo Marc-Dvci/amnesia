@@ -1,0 +1,113 @@
+import {
+  PoolSessionBuilder,
+  type CircuitManifest,
+  type ILogger,
+  type PersistentStorageConfig,
+  type PoolSession,
+} from '@0xbow/privacy-pools-v2-sdk';
+import { MixnetHttpClient, createRoutedPublicClient, createRoutedRpcInteractor, type FetchFn } from '@amnesia/mixnet';
+import { createWalletClient, http, toHex, type Address, type PublicClient, type WalletClient } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
+
+import { chainFor, type PoolDeployment, type ServiceEndpoints } from './deployment.js';
+import type { AccountKeys } from './keys.js';
+
+/** Where proofs read their circuit files from. */
+export type CircuitSource =
+  | { kind: 'directory'; path: string }
+  | { kind: 'gateway'; urls: string[]; manifest: CircuitManifest };
+
+/** Options for {@link createAmnesiaSession}. */
+export interface AmnesiaSessionOptions {
+  deployment: PoolDeployment;
+  services: ServiceEndpoints;
+  keys: AccountKeys;
+  /** The routed `fetch` every request of this session goes through. */
+  fetch: FetchFn;
+  circuits: CircuitSource;
+  /** Gives the session a signer for deposits and keystore registration. Withdrawals need none. */
+  withWallet?: boolean;
+  persistentStorage?: PersistentStorageConfig;
+  logger?: ILogger;
+}
+
+/** A Privacy Pools session whose traffic all runs through one routed `fetch`. */
+export interface AmnesiaSession {
+  session: PoolSession;
+  publicClient: PublicClient;
+  walletClient?: WalletClient;
+}
+
+/** The SDK requires a RelaySwaps address; Amnesia uses no swaps, so it points at a contract that has none. */
+const NO_SWAPS: Address = '0x0000000000000000000000000000000000000001';
+
+/**
+ * Builds a Privacy Pools v2 session whose RPC, ASP, relayer and artifact traffic all go through
+ * `options.fetch`.
+ *
+ * The SDK's own transports are replaced through its builder hooks: `withRpcInteractor` for every RPC
+ * read and log scan, `withHttpClient` for the ASP, the relayer and circuit downloads, and a viem wallet
+ * client on the same `fetch` for broadcasts. Log scans start at the deployment block, so a scan's range
+ * is the same for every user and carries no session cursor.
+ */
+export async function createAmnesiaSession(options: AmnesiaSessionOptions): Promise<AmnesiaSession> {
+  const { deployment, services, keys } = options;
+  const chain = chainFor(deployment, services.rpcUrl);
+  const deploymentBlock = BigInt(deployment.deploymentBlock);
+  const rpcOptions = { rpcUrl: services.rpcUrl, chain, fetch: options.fetch, deploymentBlock };
+
+  const walletClient = options.withWallet
+    ? createWalletClient({
+        account: privateKeyToAccount(keys.walletPrivateKey),
+        chain,
+        transport: http(services.rpcUrl, { fetchFn: options.fetch as typeof fetch, timeout: 120_000, retryCount: 2 }),
+      })
+    : undefined;
+
+  const circuitConfig =
+    options.circuits.kind === 'directory'
+      ? { circuitArtifactsDir: options.circuits.path }
+      : { circuitGatewayUrls: options.circuits.urls, circuitManifest: options.circuits.manifest };
+
+  const builder = PoolSessionBuilder.fromConfig({
+    chainId: deployment.chainId,
+    rpcUrl: services.rpcUrl,
+    ownerAddress: keys.address,
+    protocolKeys: {
+      privateNullifyingKey: keys.privateNullifyingKey,
+      privateRevocableKey: keys.privateRevocableKey,
+      revocableKeyIndex: '0x0',
+      viewingPrivateKey: keys.viewingPrivateKey,
+      viewingPublicKey: keys.viewingPublicKey,
+    },
+    deployment: {
+      poolAddress: deployment.poolAddress,
+      entrypointAddress: deployment.entrypointAddress,
+      keystoreAddress: deployment.keystoreAddress,
+      aspRegistryAddress: deployment.aspRegistryAddress,
+      relaySwapsAddress: NO_SWAPS,
+    },
+    deploymentBlock: toHex(deploymentBlock),
+    aspUrl: services.aspUrl,
+    relayers: [
+      {
+        name: 'Amnesia testnet relayer',
+        url: services.relayerUrl,
+        address: services.relayerAddress,
+        processorAddress: deployment.privacyPoolRelayAddress,
+        chainId: deployment.chainId,
+        chainType: 'evm',
+        status: 'active',
+      },
+    ],
+    ...circuitConfig,
+    logger: options.logger,
+    persistentStorage: options.persistentStorage,
+    walletInteractor: walletClient ? { type: 'viem', walletClient } : undefined,
+  } as Parameters<typeof PoolSessionBuilder.fromConfig>[0])
+    .withRpcInteractor(createRoutedRpcInteractor(rpcOptions))
+    .withHttpClient(new MixnetHttpClient({ fetch: options.fetch }));
+
+  const session = (await builder.create()) as PoolSession;
+  return { session, publicClient: createRoutedPublicClient(rpcOptions), walletClient };
+}

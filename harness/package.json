@@ -1,0 +1,24 @@
+{
+  "name": "@amnesia/harness",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deployment, rehearsal and measurement runs for Amnesia.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "local-chain": "tsx src/local-chain.ts",
+    "rehearse": "tsx src/rehearse.ts"
+  },
+  "dependencies": {
+    "@amnesia/linker": "workspace:*",
+    "@amnesia/mixnet": "workspace:*",
+    "@amnesia/wallet": "workspace:*",
+    "@0xbow/privacy-pools-v2-sdk": "1.1.0",
+    "viem": "2.45.3"
+  },
+  "devDependencies": {
+    "tsx": "4.20.3"
+  }
+}

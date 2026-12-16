@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.vite/
+.DS_Store
+# local runs, keys and raw provider logs never leave the machine
+.local/
+runs/raw/
+*.key
+*.pem
