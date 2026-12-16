@@ -20,7 +20,8 @@ export function gap(ms: number): string {
 
 /**
  * What stays public once the last payment is made: the pool hides which deposit paid, and the chain
- * still shows both amounts and both times.
+ * still shows the deposit, and the amount, recipient and time of a payment to an address. A transfer inside
+ * the pool shows only its time.
  *
  * @returns The facts, or undefined before the first payment.
  */
@@ -30,7 +31,13 @@ export function publicFacts(saved: Pick<Saved, 'deposit' | 'payments'> & { keys:
   const received: Hex = last.received;
   return [
     { what: 'Your deposit', value: `${dollars(saved.deposit.amount)} tUSDT from ${short(saved.keys.address)} at ${clock(saved.deposit.at)}` },
-    { what: 'Your payment', value: `${dollars(received)} tUSDT to ${short(last.to)} at ${clock(last.at)}` },
+    {
+      what: 'Your payment',
+      value:
+        last.kind === 'pool'
+          ? `a transfer inside the pool at ${clock(last.at)}; the amount and the recipient stay hidden`
+          : `${dollars(received)} tUSDT to ${short(last.to)} at ${clock(last.at)}`,
+    },
     { what: 'Time between them', value: gap(last.at - saved.deposit.at) },
   ];
 }

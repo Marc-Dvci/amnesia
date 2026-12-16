@@ -12,5 +12,11 @@ export default defineConfig({
   forbidOnly: true,
   reporter: [['list']],
   use: { baseURL: process.env.LIVE_URL ?? 'https://amnesia-wallet.pages.dev', viewport: { width: 1440, height: 1000 }, trace: 'off' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } } }],
+  projects: [
+    {
+      name: 'chromium',
+      // Film captures (SHOTS_DIR) are taken at 2x.
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, deviceScaleFactor: process.env.SHOTS_DIR ? 2 : 1 },
+    },
+  ],
 });

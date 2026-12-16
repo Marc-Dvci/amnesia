@@ -7,6 +7,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 /** Pays this account inside the pool when set (a private transfer); otherwise a fresh address outside it. */
 const PAY_TO = process.env.PAY_TO;
 
+/** When set, a 2x screenshot of the page every second goes here, named by milliseconds since the start. */
+const SHOTS_DIR = process.env.SHOTS_DIR;
+
 /** Where the run is saved: the routing report reads it. */
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'results', 'browser', PAY_TO ? 'live-transfer.json' : 'live-payment.json');
 
@@ -48,6 +51,16 @@ test('one private payment on the live page, and every host the browser contacted
   page.on('websocket', (socket) => seen('websocket', socket.url()));
 
   const startedAt = Date.now();
+  let shooting = Boolean(SHOTS_DIR);
+  const shots = (async () => {
+    if (!SHOTS_DIR) return;
+    mkdirSync(SHOTS_DIR, { recursive: true });
+    while (shooting) {
+      const at = Date.now() - startedAt;
+      await page.screenshot({ path: join(SHOTS_DIR, `${String(at).padStart(7, '0')}.png`) }).catch(() => undefined);
+      await page.waitForTimeout(Math.max(0, 1_000 - (Date.now() - startedAt - at))).catch(() => undefined);
+    }
+  })();
   const steps: { step: string; seconds: number }[] = [];
   const mark = (step: string): void => {
     steps.push({ step, seconds: Math.round((Date.now() - startedAt) / 1000) });
@@ -85,6 +98,13 @@ test('one private payment on the live page, and every host the browser contacted
   mark('recipient paid');
 
   const quoteKind = PAY_TO ? 'pool' : 'address';
+  await page.waitForTimeout(SHOTS_DIR ? 4_000 : 0);
+  shooting = false;
+  await shots;
+  if (SHOTS_DIR) {
+    await page.screenshot({ path: join(SHOTS_DIR, 'final-full.png'), fullPage: true });
+    writeFileSync(join(SHOTS_DIR, 'marks.json'), `${JSON.stringify(steps, null, 2)}\n`);
+  }
   const verdict = (await page.locator('.network .verdict').first().innerText()).trim();
   const payments = await page.locator('.payments li').allInnerTexts();
   const result = {

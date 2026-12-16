@@ -39,6 +39,15 @@ describe('publicFacts', () => {
     ]);
   });
 
+  it('keeps the amount and the recipient of a transfer inside the pool out of the list', () => {
+    const facts = publicFacts({
+      keys,
+      deposit: { txHash: '0x01', amount: dollars(1200), at: at(9, 12) },
+      payments: [{ ...payment, kind: 'pool', at: at(9, 40) }],
+    });
+    expect(facts?.[1]).toEqual({ what: 'Your payment', value: 'a transfer inside the pool at 09:40; the amount and the recipient stay hidden' });
+  });
+
   it('says nothing before the first payment', () => {
     expect(publicFacts({ keys, deposit: { txHash: '0x01', amount: dollars(1200), at: at(9, 12) }, payments: [] })).toBeUndefined();
   });

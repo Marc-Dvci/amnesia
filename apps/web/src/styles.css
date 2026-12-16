@@ -344,6 +344,15 @@ input:not([type='checkbox']) {
 .probes p {
   margin: 8px 0 16px;
 }
+.probes button {
+  border: 2px solid var(--ink);
+  font-weight: 650;
+  padding: 10px 20px;
+}
+.probes button:hover:not(:disabled) {
+  background: var(--ink);
+  color: #fff;
+}
 .probes .verdict {
   min-height: 0;
   margin: 20px 0 12px;
