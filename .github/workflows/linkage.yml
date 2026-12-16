@@ -33,7 +33,8 @@ jobs:
         env:
           ROUNDS: ${{ inputs.rounds }}
           SETUPS: ${{ inputs.setups }}
-        # Round by round, so every setup sees the same hours of the day and the same pool size.
+        # Round by round, so the setups of one round run in the same hours and against the same pool size.
+        # A payment that fails is not run again.
         run: |
           node -e '
             const setups = process.env.SETUPS.split(",").map((s) => s.trim()).filter(Boolean);

@@ -155,7 +155,7 @@ export async function runDepositEnd(ctx: PaymentContext, keys: AccountKeys, conn
  * The paying end: a session that knows only the keys finds the note on chain, then pays a fresh address
  * through the relayer. The change stays in the pool.
  *
- * @param amount - Dollars that leave the pool, relay fee included.
+ * @param amount - Dollars the recipient receives; the relayer's fee comes on top, from the same note.
  */
 export async function runPayEnd(ctx: PaymentContext, keys: AccountKeys, connection: Connection, recipient: Address, amount: string): Promise<PayOutcome> {
   const { deployment, services } = ctx;

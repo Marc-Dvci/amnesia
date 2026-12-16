@@ -8,12 +8,12 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | packages/mixnet  |     73 of 73 | 89.5 % |   87.5 % |
 | packages/wallet  |     15 of 15 | 60.2 % |   81.8 % |
 | services/gateway |     64 of 64 | 57.8 % |   79.7 % |
-| apps/web         |     78 of 78 | 23.9 % |   88.6 % |
-| harness          |     28 of 28 | 31.9 % |   86.3 % |
+| apps/web         |     92 of 92 | 24.6 % |   89.2 % |
+| harness          |     31 of 31 | 33.4 % |   87.2 % |
 
-283 tests, 0 failed, 0 skipped.
+300 tests, 0 failed, 0 skipped.
 
-**Decision core, 16 modules: 94.1 % of lines, 89.2 % of branches** (floor 85 % of lines).
+**Decision core, 16 modules: 93.4 % of lines, 89.4 % of branches** (floor 85 % of lines).
 
 | Module                               |   Lines | Branches |
 | ------------------------------------ | ------: | -------: |
@@ -32,4 +32,4 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | apps/web/src/lib/probes.ts           | 100.0 % |  100.0 % |
 | apps/web/src/lib/exposure.ts         | 100.0 % |  100.0 % |
 | harness/src/linkage.ts               |  87.2 % |   96.3 % |
-| harness/src/routing-report.ts        |  86.2 % |   84.1 % |
+| harness/src/routing-report.ts        |  83.2 % |   86.7 % |

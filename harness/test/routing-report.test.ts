@@ -2,7 +2,18 @@ import type { FlowRecord } from '@amnesia/mixnet';
 import { describe, expect, it } from 'vitest';
 
 import type { LinkageReport } from '../src/linkage.js';
-import { fillMarkers, renderBypass, renderEcho, renderFlowTable, renderLatency, routeCounts, type RoutingInputs } from '../src/routing-report.js';
+import {
+  fillMarkers,
+  namesSession,
+  renderBypass,
+  renderEcho,
+  renderFlowTable,
+  renderGateway,
+  renderLatency,
+  routeCounts,
+  type GatewayEvent,
+  type RoutingInputs,
+} from '../src/routing-report.js';
 import type { SessionResult } from '../src/session.js';
 
 const record = (kind: FlowRecord['kind'], route: FlowRecord['route']): FlowRecord => ({
@@ -128,6 +139,40 @@ describe('renderFlowTable', () => {
     expect(table).toContain('(exception 1)');
     expect(table).toContain('(exception 2)');
     expect(table).toContain('(exception 3)');
+  });
+});
+
+describe('renderGateway', () => {
+  const paid = (setup: SessionResult['setup'], account: string): SessionResult =>
+    ({
+      ...session(setup, []),
+      deposit: { address: account, depositTx: `0xd${account.slice(3)}` },
+      pay: { withdrawalTx: `0xe${account.slice(3)}`, recipient: `0xf${account.slice(3)}` },
+    }) as unknown as SessionResult;
+  const mine = paid('amnesia', '0xaaa1');
+  const plain = paid('direct', '0xbbb2');
+  const events: GatewayEvent[] = [
+    { t: 1, source: 'src-exit1', viaMixnet: true, address: '0xAAA1' },
+    { t: 2, source: 'src-exit1', viaMixnet: true, addresses: ['0xaaa1'] },
+    { t: 3, source: 'src-exit2', viaMixnet: true, txHash: '0xeaa1' },
+    { t: 4, source: 'src-exit2', viaMixnet: true, recipient: '0xfaa1' },
+    { t: 5, source: 'src-home', viaMixnet: false, sender: '0xbbb2' },
+    { t: 6, source: 'src-other', viaMixnet: false, address: '0xccc3' },
+  ];
+
+  it('ties a logged request to the payment whose account, transactions or recipient it names', () => {
+    expect(events.filter((e) => namesSession(e, mine)).map((e) => e.t)).toEqual([1, 2, 3, 4]);
+    expect(events.filter((e) => namesSession(e, plain)).map((e) => e.t)).toEqual([5]);
+  });
+
+  it('counts, per setup, the requests naming a payment that came from a listed Nym exit', () => {
+    const table = renderGateway({ ...inputs, sessions: [mine, plain], events });
+    expect(table).toContain('| Amnesia | 1 | 4 | 4 of 4 (100 %) |');
+    expect(table).toContain('| Plain network | 1 | 1 | 0 of 1 (0 %) |');
+  });
+
+  it('says when no gateway log is saved', () => {
+    expect(renderGateway({ ...inputs, events: [] })).toBe('No gateway log saved yet.');
   });
 });
 

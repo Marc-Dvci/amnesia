@@ -2,8 +2,8 @@
  * Writes the routing report from the saved runs, so every number in it traces back to a file.
  *
  * Usage: pnpm --filter @amnesia/harness routing-report <results-dir> <out.md>
- *   Reads <results>/linkage/linkage.json, <results>/linkage/sessions/*.json, <results>/echo/*.json and
- *   <results>/browser/live-payment.json.
+ *   Reads <results>/linkage/linkage.json, <results>/linkage/sessions/*.json, <results>/linkage/events.jsonl (the
+ *   gateway's own log), <results>/echo/*.json and <results>/browser/live-payment.json.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -33,12 +33,26 @@ export interface BrowserRun {
   blockedByPolicy: string[];
 }
 
+/** One request as the gateway logged it: the source is a keyed tag, with whether it was a listed Nym exit. */
+export interface GatewayEvent {
+  t: number;
+  source: string;
+  viaMixnet: boolean;
+  address?: string;
+  addresses?: string[];
+  sender?: string;
+  txHash?: string;
+  recipient?: string;
+}
+
 /** Everything the report is built from. */
 export interface RoutingInputs {
   linkage: LinkageReport;
   sessions: SessionResult[];
   echoes: EchoComparison[];
   browser?: BrowserRun;
+  /** The gateway's own log over the experiment, independent of the client's recorder. */
+  events?: GatewayEvent[];
 }
 
 /** Requests per flow kind and route, over the sessions of one setup. */
@@ -112,6 +126,49 @@ export function renderFlowTable(inputs: RoutingInputs): string {
     '| Page shell: HTML, scripts, styles, fonts | Clearnet, page origin (exception 1) | loaded once per visit | The host learns that someone opened Amnesia. |',
     '| Nym directory, validator.nymtech.net | Clearnet (exception 3) | before each tunnel | Nym learns that this address starts a mixnet client. |',
     '| Nym entry gateway, WebSocket on port 9001 | The mixnet itself | one socket per tunnel | The entry gateway sees the address and encrypted Sphinx packets, never the destination. |',
+  ].join('\n');
+}
+
+/**
+ * Whether a logged request names something only this payment has: its wallet account, its two transactions or
+ * its recipient.
+ */
+export function namesSession(event: GatewayEvent, session: SessionResult): boolean {
+  const lc = (value: string | undefined): string => (value ?? '').toLowerCase();
+  const account = lc(session.deposit.address);
+  const txs = [lc(session.deposit.depositTx), lc(session.pay.withdrawalTx)];
+  const recipient = lc(session.pay.recipient);
+  return (
+    (account !== '' && (lc(event.address) === account || lc(event.sender) === account || (event.addresses ?? []).some((a) => lc(a) === account))) ||
+    (event.txHash !== undefined && txs.includes(lc(event.txHash))) ||
+    (recipient !== '' && lc(event.recipient) === recipient)
+  );
+}
+
+/** Section 1, checked from the services' side: how the requests that name each payment reached the gateway. */
+export function renderGateway(inputs: RoutingInputs): string {
+  const events = inputs.events ?? [];
+  if (events.length === 0) return 'No gateway log saved yet.';
+  const rows = (Object.keys(SETUP_NAMES) as SessionResult['setup'][]).flatMap((setup) => {
+    const sessions = inputs.sessions.filter((s) => s.setup === setup);
+    if (sessions.length === 0) return [];
+    let logged = 0;
+    let viaNym = 0;
+    for (const session of sessions) {
+      for (const event of events) {
+        if (!namesSession(event, session)) continue;
+        logged += 1;
+        if (event.viaMixnet) viaNym += 1;
+      }
+    }
+    return [`| ${SETUP_NAMES[setup]} | ${sessions.length} | ${logged} | ${viaNym} of ${logged} (${pct(viaNym, logged)}) |`];
+  });
+  return [
+    "The table above counts what the client's own recorder saw. This one comes from the other end: the gateway's log, which checks every source address against the exit nodes in the Nym directory. For each experiment payment it takes every request that names something only that payment has (its wallet account, its two transactions, its recipient), whatever route it took. A request carrying any of these that went around the tunnel would show up here from a source that is not a Nym exit, as every plain-network request does.",
+    '',
+    '| Setup | Payments | Requests the gateway logged that name the payment | From a listed Nym exit |',
+    '|---|---:|---:|---:|',
+    ...rows,
   ].join('\n');
 }
 
@@ -220,17 +277,31 @@ function readJsonDir<T>(dir: string): T[] {
 /** Loads the saved runs. */
 export function readInputs(results: string): RoutingInputs {
   const browserPath = join(results, 'browser', 'live-payment.json');
+  const eventsPath = join(results, 'linkage', 'events.jsonl');
+  const events = existsSync(eventsPath)
+    ? readFileSync(eventsPath, 'utf8')
+        .split('\n')
+        .filter((line) => line.trim().length > 0)
+        .map((line) => JSON.parse(line) as GatewayEvent)
+    : undefined;
   return {
     linkage: JSON.parse(readFileSync(join(results, 'linkage', 'linkage.json'), 'utf8')) as LinkageReport,
     sessions: readJsonDir<SessionResult>(join(results, 'linkage', 'sessions')),
     echoes: readJsonDir<EchoComparison>(join(results, 'echo')),
     browser: existsSync(browserPath) ? (JSON.parse(readFileSync(browserPath, 'utf8')) as BrowserRun) : undefined,
+    events,
   };
 }
 
-/** The four sections the Nym track asks for, as Markdown fragments keyed by marker name. */
-export function renderSections(inputs: RoutingInputs): Record<'flows' | 'echo' | 'bypass' | 'latency', string> {
-  return { flows: renderFlowTable(inputs), echo: renderEcho(inputs), bypass: renderBypass(inputs), latency: renderLatency(inputs) };
+/** The four sections the Nym track asks for, and the gateway's side of section 1, keyed by marker name. */
+export function renderSections(inputs: RoutingInputs): Record<'flows' | 'gateway' | 'echo' | 'bypass' | 'latency', string> {
+  return {
+    flows: renderFlowTable(inputs),
+    gateway: renderGateway(inputs),
+    echo: renderEcho(inputs),
+    bypass: renderBypass(inputs),
+    latency: renderLatency(inputs),
+  };
 }
 
 /**
