@@ -10,6 +10,7 @@
     "test": "vitest run --passWithNoTests",
     "local-chain": "tsx --env-file-if-exists=../.env src/local-chain.ts",
     "deploy:testnet": "tsx --env-file-if-exists=../.env src/deploy-testnet.ts",
+    "balances": "tsx --env-file-if-exists=../.env src/balances.ts",
     "rehearse": "tsx --env-file-if-exists=../.env src/rehearse.ts"
   },
   "dependencies": {
