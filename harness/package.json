@@ -13,7 +13,9 @@
     "balances": "tsx --env-file-if-exists=../.env src/balances.ts",
     "fund": "tsx --env-file-if-exists=../.env src/fund.ts",
     "rehearse": "tsx --env-file-if-exists=../.env src/rehearse.ts",
-    "circuits": "tsx src/circuits.ts"
+    "circuits": "tsx src/circuits.ts",
+    "collect": "tsx src/collect.ts",
+    "linkage": "tsx src/linkage.ts"
   },
   "dependencies": {
     "@amnesia/linker": "workspace:*",

@@ -30,7 +30,7 @@ export interface CircuitFile {
 export function circuitFiles(): CircuitFile[] {
   return PAYMENT_CIRCUITS.flatMap((circuit) => {
     const pins = DEFAULT_CIRCUIT_MANIFEST[circuit];
-    if (!pins) throw new Error(`the SDK manifest has no ${circuit} circuit`);
+    if (!pins?.wasmSha256 || !pins.provingKeySha256 || !pins.verificationKeySha256) throw new Error(`the SDK manifest does not pin every ${circuit} file`);
     return [
       { circuit, path: `${circuit}/${circuit}_js/${circuit}.wasm`, cid: pins.wasm, sha256: pins.wasmSha256 },
       { circuit, path: `${circuit}/groth16_pkey.zkey`, cid: pins.provingKey, sha256: pins.provingKeySha256 },

@@ -1,0 +1,75 @@
+name: Linkage experiment
+# Private payments on BSC testnet from GitHub runners. Each job is one user: its own machine, its own
+# network address, one deposit and one payment. The gateway's logs are copied out while the jobs run, then
+# `pnpm --filter @amnesia/harness linkage <dir>` scores them.
+
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: Payments per setup
+        default: '6'
+      setups:
+        description: Setups, comma-separated
+        default: direct,one-tunnel,two-tunnels,amnesia
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linkage
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      payments: ${{ steps.plan.outputs.payments }}
+    steps:
+      - id: plan
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+          SETUPS: ${{ inputs.setups }}
+        # Round by round, so every setup sees the same hours of the day and the same pool size.
+        run: |
+          node -e '
+            const setups = process.env.SETUPS.split(",").map((s) => s.trim()).filter(Boolean);
+            const payments = [];
+            for (let round = 1; round <= Number(process.env.ROUNDS); round++) for (const setup of setups) payments.push({ setup, round });
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `payments=${JSON.stringify(payments)}\n`);
+          '
+
+  payment:
+    needs: plan
+    name: ${{ matrix.payment.setup }} ${{ matrix.payment.round }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        payment: ${{ fromJson(needs.plan.outputs.payments) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "@amnesia/harness..."
+      - run: pnpm --filter "@amnesia/harness^..." run build
+      - uses: actions/cache@v4
+        with:
+          path: .circuits
+          key: circuits-privacy-pools-v2-sdk-1.1.0
+      - name: Circuit files, checked against the SDK's pinned SHA-256
+        run: pnpm --filter @amnesia/harness circuits .circuits https://amnesia-wallet.pages.dev/circuits
+      - name: One private payment
+        env:
+          CIRCUITS_DIR: ${{ github.workspace }}/.circuits
+        run: pnpm --filter @amnesia/harness rehearse deploy/deployments/bsc-testnet.json deploy/deployments/bsc-testnet.services.json ${{ matrix.payment.setup }} session.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: session-${{ matrix.payment.round }}-${{ matrix.payment.setup }}
+          path: session.json
+          retention-days: 30
