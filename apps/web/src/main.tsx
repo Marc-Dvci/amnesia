@@ -1,4 +1,17 @@
-import { EndClient } from './lib/end';
+import '@fontsource-variable/schibsted-grotesk';
+import '@fontsource/dm-mono/400.css';
+import { installNetworkGuard } from '@amnesia/mixnet/guard';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 
-// Local build only: drives the worker from the console while the interface is written.
-(globalThis as unknown as { EndClient: typeof EndClient }).EndClient = EndClient;
+import { App } from './App';
+import './styles.css';
+
+// The page reaches its own files and nothing else. Its Content-Security-Policy says the same.
+installNetworkGuard({ allow: (url) => url.origin === location.origin });
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

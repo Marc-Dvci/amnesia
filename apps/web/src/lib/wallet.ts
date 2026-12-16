@@ -1,0 +1,202 @@
+import { createAccountKeys, parseAccountKeys, type AccountKeys } from '@amnesia/wallet/keys';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Address, Hex } from 'viem';
+
+import { EndClient } from './end';
+import { DEPLOYMENT, SERVICES } from './network';
+import type { Echo, End, Quote, ServiceEvent } from './protocol';
+
+const STORE = 'amnesia.wallet.v1';
+
+/** A payment that left the pool. */
+export interface Payment {
+  txHash: Hex;
+  to: Address;
+  kind: Quote['kind'];
+  received: Hex;
+  fee: Hex;
+  at: number;
+}
+
+/** What the browser keeps. The keys never leave it. */
+export interface Saved {
+  keys: AccountKeys;
+  paid: boolean;
+  deposit?: { txHash: Hex; amount: Hex; at: number };
+  payments: Payment[];
+  sources: Partial<Record<End, Echo>>;
+  seen: Record<End, ServiceEvent[]>;
+}
+
+const fresh = (): Saved => ({ keys: createAccountKeys(), paid: false, payments: [], sources: {}, seen: { deposit: [], pay: [] } });
+
+function load(): Saved {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE) ?? '') as Saved;
+    return { ...fresh(), ...raw, keys: parseAccountKeys(raw.keys) };
+  } catch {
+    return fresh();
+  }
+}
+
+/** Requests per service since the page opened an end, before the service's own log comes back. */
+export type LiveCounts = Record<End, number>;
+
+/** The wallet: what is saved, what is running, and the actions a person can take. */
+export function useWallet() {
+  const [saved, setSaved] = useState<Saved>(load);
+  const [busy, setBusy] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [notes, setNotes] = useState<{ active: Hex; pending: Hex }>();
+  const [quote, setQuote] = useState<Quote & { to: Address }>();
+  const [sent, setSent] = useState<LiveCounts>({ deposit: 0, pay: 0 });
+  const ends = useRef<Partial<Record<End, EndClient>>>({});
+  const state = useRef(saved);
+
+  const update = useCallback((change: Partial<Saved> | ((s: Saved) => Partial<Saved>)) => {
+    state.current = { ...state.current, ...(typeof change === 'function' ? change(state.current) : change) };
+    localStorage.setItem(STORE, JSON.stringify(state.current));
+    setSaved(state.current);
+  }, []);
+
+  useEffect(() => () => Object.values(ends.current).forEach((end) => end?.close()), []);
+
+  /** Opens an end, or returns the open one. The paying end refuses to come out where the deposit did. */
+  const open = useCallback(
+    async (end: End): Promise<EndClient> => {
+      const running = ends.current[end];
+      if (running) return running;
+      for (let attempt = 1; ; attempt++) {
+        const client = new EndClient({
+          onStep: setBusy,
+          onFlow: () => setSent((s) => ({ ...s, [end]: s[end] + 1 })),
+        });
+        try {
+          const route = import.meta.env.VITE_LOCAL === 'true' ? 'clearnet' : 'mixnet';
+          const { echo } = await client.call('open', { end, deployment: DEPLOYMENT, services: SERVICES, keys: state.current.keys, route });
+          const other = state.current.sources[end === 'pay' ? 'deposit' : 'pay'];
+          if (route === 'mixnet' && other?.tag === echo.tag && attempt < 4) throw new Error('same exit as the other end');
+          update((s) => ({ sources: { ...s.sources, [end]: echo } }));
+          ends.current[end] = client;
+          return client;
+        } catch (cause) {
+          client.close();
+          if (attempt >= 4) throw cause;
+          setBusy('Trying another way into the mixnet');
+        }
+      }
+    },
+    [update],
+  );
+
+  const close = useCallback((end: End) => {
+    ends.current[end]?.close();
+    delete ends.current[end];
+  }, []);
+
+  /** Asks the services, through the end itself, what they logged about it. */
+  const look = useCallback(
+    async (end: End) => {
+      const { events } = await (await open(end)).call('seen', { since: 0 });
+      update((s) => ({ seen: { ...s.seen, [end]: events } }));
+    },
+    [open, update],
+  );
+
+  const run = useCallback(async (work: () => Promise<void>) => {
+    setError(undefined);
+    try {
+      await work();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(undefined);
+    }
+  }, []);
+
+  const receive = useCallback(
+    () =>
+      run(async () => {
+        setBusy('Opening the first tunnel');
+        const end = await open('deposit');
+        setBusy('Your client is paying the invoice');
+        await end.call('receive');
+        for (let i = 0; i < 40; i++) {
+          if (BigInt((await end.call('balance')).dollars) > 0n) break;
+          await new Promise((resolve) => setTimeout(resolve, 2_000));
+        }
+        update({ paid: true });
+        await look('deposit');
+      }),
+    [look, open, run, update],
+  );
+
+  const deposit = useCallback(
+    (amount: Hex) =>
+      run(async () => {
+        const end = await open('deposit');
+        const { txHash } = await end.call('deposit', { amount });
+        update({ deposit: { txHash, amount, at: Date.now() } });
+        await look('deposit');
+        close('deposit');
+      }),
+    [close, look, open, run, update],
+  );
+
+  const findNotes = useCallback(
+    () =>
+      run(async () => {
+        setBusy('Opening the second tunnel');
+        const end = await open('pay');
+        setBusy('Waiting for the pool to approve your deposit');
+        for (let i = 0; i < 60; i++) {
+          const found = await end.call('notes');
+          setNotes(found);
+          if (BigInt(found.active) > 0n) break;
+          await new Promise((resolve) => setTimeout(resolve, 4_000));
+        }
+      }),
+    [open, run],
+  );
+
+  const review = useCallback(
+    (to: Address, amount: Hex, gasTopUp: boolean) =>
+      run(async () => {
+        const end = await open('pay');
+        setQuote({ ...(await end.call('quote', { to, amount, gasTopUp })), to });
+      }),
+    [open, run],
+  );
+
+  const pay = useCallback(
+    () =>
+      run(async () => {
+        if (!quote) return;
+        const end = await open('pay');
+        const { txHash } = await end.call('confirm', { id: quote.id });
+        const payment: Payment = { txHash, to: quote.to, kind: quote.kind, received: quote.received, fee: quote.fee, at: Date.now() };
+        update((s) => ({ payments: [...s.payments, payment] }));
+        setQuote(undefined);
+        setNotes(await end.call('notes'));
+        await look('pay');
+      }),
+    [look, open, quote, run, update],
+  );
+
+  /** Forgets everything: the keys, the payments and what the services saw. */
+  const forget = useCallback(() => {
+    close('deposit');
+    close('pay');
+    localStorage.removeItem(STORE);
+    state.current = fresh();
+    setSaved(state.current);
+    setNotes(undefined);
+    setQuote(undefined);
+    setSent({ deposit: 0, pay: 0 });
+  }, [close]);
+
+  return { saved, busy, error, notes, quote, sent, receive, deposit, findNotes, review, pay, dropQuote: () => setQuote(undefined), forget };
+}
+
+/** What {@link useWallet} returns. */
+export type Wallet = ReturnType<typeof useWallet>;

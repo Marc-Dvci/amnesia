@@ -1,0 +1,72 @@
+[
+  {
+    "setup": "direct",
+    "depositTx": "0xdb6752330750f2e62d76d22dc3ccd647c3b9c10766d274a0c214c569e394266b",
+    "paymentTx": "0xd8d11c2281ef268dadbe9306db30ef78c82f26abdd97859adea4a2c09d62ebed",
+    "depositSource": "src-12cc06ea",
+    "paymentSource": "src-12cc06ea",
+    "viaMixnet": false,
+    "deposit": {
+      "rpc": 52,
+      "faucet": 1,
+      "asp": 1
+    },
+    "payment": {
+      "rpc": 38,
+      "asp": 23,
+      "relayer": 2
+    },
+    "namesDepositor": 0,
+    "candidates": [
+      "0xdb6752330750f2e62d76d22dc3ccd647c3b9c10766d274a0c214c569e394266b"
+    ],
+    "depositsOpen": 1,
+    "seconds": 79
+  },
+  {
+    "setup": "two-tunnels",
+    "depositTx": "0xfeadae759fb5ad736088d92225f3734ddda4d8898488f6a0fde134806bee70f7",
+    "paymentTx": "0xae13ed51851ea6ec22aac2a655199c659a40a2fe70d5fd37cf62ca0413c7fe4e",
+    "depositSource": "src-9071c112",
+    "paymentSource": "src-d687e9ee",
+    "viaMixnet": true,
+    "deposit": {
+      "rpc": 54,
+      "faucet": 1,
+      "asp": 1
+    },
+    "payment": {
+      "rpc": 20,
+      "asp": 5,
+      "relayer": 2
+    },
+    "namesDepositor": 2,
+    "candidates": [
+      "0xfeadae759fb5ad736088d92225f3734ddda4d8898488f6a0fde134806bee70f7"
+    ],
+    "depositsOpen": 2,
+    "seconds": 189
+  },
+  {
+    "setup": "amnesia",
+    "depositTx": "0xd226e238ba275a132d872a2e69b855d87b39b0e321fcb493b4c5a5bbe2065a9e",
+    "paymentTx": "0x801bcf013f35f097f9bd959be19e0fac34649e0efe3c4299d0e8152648ee1db7",
+    "depositSource": "src-79bc36b4",
+    "paymentSource": "src-348f4ac8",
+    "viaMixnet": true,
+    "deposit": {
+      "rpc": 59,
+      "faucet": 1,
+      "asp": 1
+    },
+    "payment": {
+      "rpc": 21,
+      "asp": 8,
+      "relayer": 2
+    },
+    "namesDepositor": 0,
+    "candidates": [],
+    "depositsOpen": 3,
+    "seconds": 192
+  }
+]
