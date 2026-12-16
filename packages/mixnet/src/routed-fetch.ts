@@ -1,4 +1,4 @@
-import { classify, type Endpoints, type Route, type Side } from './flows.js';
+import { classify, type Endpoints, type FlowKind, type Route, type Side } from './flows.js';
 import type { FlowRecorder } from './recorder.js';
 
 /** A `fetch`-shaped function. */
@@ -17,6 +17,25 @@ export interface RoutedFetchOptions {
   endpoints: Endpoints;
   /** Which end of the payment the requests belong to. */
   side: Side;
+  /**
+   * Accounts this end must never mention, whatever the route. The paying end lists the account that made
+   * the deposit: a new source address hides nothing if the request itself names the old one.
+   */
+  neverName?: readonly string[];
+}
+
+/** Thrown in place of a request that would have named an account in {@link RoutedFetchOptions.neverName}. */
+export class NamedAccountError extends Error {
+  constructor(readonly kind: FlowKind) {
+    super(`Refused a ${kind} request: it names the account that made the deposit`);
+    this.name = 'NamedAccountError';
+  }
+}
+
+function textOf(body: unknown): string {
+  if (typeof body === 'string') return body;
+  if (body instanceof Uint8Array || body instanceof ArrayBuffer) return new TextDecoder().decode(body);
+  return '';
 }
 
 function urlOf(input: string | URL | Request): string {
@@ -43,12 +62,34 @@ function byteLength(body: unknown): number {
  */
 export function createRoutedFetch(options: RoutedFetchOptions): FetchFn {
   const { transport, recorder, endpoints, side } = options;
+  const neverName = (options.neverName ?? []).map((account) => account.toLowerCase().replace(/^0x/, ''));
   return async (input, init) => {
     const url = urlOf(input);
     const parsed = new URL(url);
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const { kind, rpcMethods } = classify(url, init?.body, endpoints);
     const startedAt = recorder.time();
+    const carried = `${url}\n${textOf(init?.body)}`.toLowerCase();
+    if (neverName.some((account) => carried.includes(account))) {
+      const error = new NamedAccountError(kind);
+      recorder.add({
+        kind,
+        route: 'blocked',
+        side,
+        method,
+        origin: parsed.origin,
+        path: parsed.pathname,
+        rpcMethods,
+        startedAt,
+        durationMs: 0,
+        status: 0,
+        ok: false,
+        bytesOut: 0,
+        bytesIn: 0,
+        error: error.message,
+      });
+      throw error;
+    }
     try {
       const response = await transport.fetch(url, init);
       const bytesIn = (await response.clone().arrayBuffer()).byteLength;

@@ -1,7 +1,7 @@
 import { createPublicClient, custom, type Hex } from 'viem';
 import { describe, expect, it } from 'vitest';
 
-import { PrivateReceiptRpcInteractor } from '../src/index.js';
+import { PrivateRpcInteractor } from '../src/index.js';
 
 const POOL = '0x9710c976e29F1A1b31Fd3029519Ce4804842B4d9';
 const TARGET = `0x${'ab'.repeat(32)}` as Hex;
@@ -40,10 +40,10 @@ function node(appearAfterPolls: number) {
   return { client, methods };
 }
 
-describe('PrivateReceiptRpcInteractor', () => {
+describe('PrivateRpcInteractor', () => {
   it('finds a transaction in the pool logs and returns only its own logs', async () => {
     const { client, methods } = node(2);
-    const rpc = new PrivateReceiptRpcInteractor({ publicClient: client } as never, { watchAddresses: [POOL], pollMs: 1 });
+    const rpc = new PrivateRpcInteractor({ publicClient: client } as never, { watchAddresses: [POOL], pollMs: 1 });
     const receipt = await rpc.waitForTransactionReceipt(TARGET);
     expect(receipt).toMatchObject({ txHash: TARGET, status: true, blockNumber: '0x64' });
     expect(receipt.logs.map((l) => l.logIndex)).toEqual([1, 2]);
@@ -52,7 +52,7 @@ describe('PrivateReceiptRpcInteractor', () => {
 
   it('never asks the node for the transaction by its hash', async () => {
     const { client, methods } = node(1);
-    const rpc = new PrivateReceiptRpcInteractor({ publicClient: client } as never, { watchAddresses: [POOL], pollMs: 1 });
+    const rpc = new PrivateRpcInteractor({ publicClient: client } as never, { watchAddresses: [POOL], pollMs: 1 });
     await rpc.waitForTransactionReceipt(TARGET);
     expect(methods).not.toContain('eth_getTransactionReceipt');
     expect(methods).not.toContain('eth_getTransactionByHash');
@@ -60,7 +60,7 @@ describe('PrivateReceiptRpcInteractor', () => {
 
   it('fails instead of falling back to a hash lookup when the transaction never appears', async () => {
     const { client, methods } = node(Number.POSITIVE_INFINITY);
-    const rpc = new PrivateReceiptRpcInteractor({ publicClient: client } as never, { watchAddresses: [POOL], pollMs: 1, timeoutMs: 30 });
+    const rpc = new PrivateRpcInteractor({ publicClient: client } as never, { watchAddresses: [POOL], pollMs: 1, timeoutMs: 30 });
     await expect(rpc.waitForTransactionReceipt(TARGET)).rejects.toThrow('not seen in pool logs');
     expect(methods).not.toContain('eth_getTransactionReceipt');
   });

@@ -1,0 +1,8 @@
+{
+  "rpcUrl": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+  "aspUrl": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+  "relayerUrl": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+  "relayerAddress": "0x7D6fD6012cCA9bc193921Dc14E67DB0f711738bD",
+  "faucetUrl": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/faucet",
+  "echoUrl": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/echo"
+}

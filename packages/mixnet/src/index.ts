@@ -13,15 +13,16 @@ export {
   type Side,
 } from './flows.js';
 export { FlowRecorder, type FlowListener, type FlowSummary } from './recorder.js';
-export { createRoutedFetch, type FetchFn, type RoutedFetchOptions, type Transport } from './routed-fetch.js';
+export { NamedAccountError, createRoutedFetch, type FetchFn, type RoutedFetchOptions, type Transport } from './routed-fetch.js';
 export { clearnetTransport, openMixnetTunnel, type MixnetTunnel, type TunnelOptions } from './tunnel.js';
 export {
   MixnetHttpClient,
-  PrivateReceiptRpcInteractor,
+  PrivateRpcInteractor,
   createRoutedPublicClient,
   createRoutedRpcInteractor,
   type MixnetHttpClientOptions,
-  type PrivateReceiptOptions,
+  type OwnKeyRecord,
+  type PrivateRpcOptions,
   type RoutedRpcOptions,
   type SdkTxReceipt,
 } from './sdk.js';

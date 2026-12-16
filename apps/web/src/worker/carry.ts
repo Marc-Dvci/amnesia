@@ -105,7 +105,7 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     // From here on this realm has no plain network left.
     installNetworkGuard({ allow: (url) => url.origin === scope.location.origin, target: scope as unknown as typeof globalThis });
 
-    const routed = createRoutedFetch({ transport, recorder, endpoints: endpointsOf(params), side: params.end === 'deposit' ? 'deposit' : 'withdraw' });
+    const routed = createRoutedFetch({ transport, recorder, endpoints: endpointsOf(params), side: params.end === 'deposit' ? 'deposit' : 'withdraw', neverName: params.end === 'pay' ? [params.keys.address] : [] });
     const withCircuits: FetchFn = (input, init) => {
       const url = input instanceof Request ? input.url : input.toString();
       return url.startsWith(`${CIRCUIT_BASE}/`) ? readCircuit(url, hostFetch) : routed(input, init);

@@ -144,18 +144,35 @@ export interface SdkTxReceipt {
   }[];
 }
 
-/** Options for the private receipt wait. */
-export interface PrivateReceiptOptions {
+/** The session owner's own entry in the pool's key registry. */
+export interface OwnKeyRecord {
+  keystore: Address;
+  owner: Address;
+  nullifyingKeyHash: Hex;
+  viewingKey: Hex;
+}
+
+/** Options for {@link PrivateRpcInteractor}. */
+export interface PrivateRpcOptions {
   /** Contracts whose logs make up a pool transaction's receipt. */
   watchAddresses: readonly Address[];
   /** Blocks before the current head the scan starts from. */
   lookbackBlocks?: bigint;
   pollMs?: number;
   timeoutMs?: number;
+  /**
+   * Set on the paying end. Reads of this record are answered here, because asking the RPC for it would name
+   * the account that made the deposit.
+   */
+  ownRecord?: OwnKeyRecord;
 }
 
 /**
- * An RPC interactor that never names a transaction hash to the RPC.
+ * An RPC interactor that names neither the withdrawal nor the depositor to the RPC.
+ *
+ * Before every proof the SDK reads the owner's entry in the pool's key registry with `eth_call`, which
+ * carries the depositor's address. Its two values derive from keys the wallet holds, so with `ownRecord`
+ * set they are answered on the device.
  *
  * The SDK waits for a relayed withdrawal with `eth_getTransactionReceipt(hash)` unless a relayed-tx
  * confirmer is wired in, and the session builder offers no hook for one. That call tells the RPC which
@@ -163,16 +180,17 @@ export interface PrivateReceiptOptions {
  * over the recent blocks, the same bulk read every syncing client makes, and finds the hash locally.
  * When the transaction does not appear, the wait fails; it never falls back to asking for the hash.
  */
-export class PrivateReceiptRpcInteractor extends ViemRPCInteractor {
+export class PrivateRpcInteractor extends ViemRPCInteractor {
   private readonly client: PublicClient;
   private readonly watch: Address[];
   private readonly lookback: bigint;
   private readonly pollMs: number;
   private readonly timeoutMs: number;
+  private readonly ownRecord?: OwnKeyRecord;
 
   constructor(
     config: ConstructorParameters<typeof ViemRPCInteractor>[0],
-    receipt: PrivateReceiptOptions,
+    receipt: PrivateRpcOptions,
   ) {
     super(config);
     this.client = config.publicClient as PublicClient;
@@ -180,6 +198,22 @@ export class PrivateReceiptRpcInteractor extends ViemRPCInteractor {
     this.lookback = receipt.lookbackBlocks ?? 40n;
     this.pollMs = receipt.pollMs ?? 2_000;
     this.timeoutMs = receipt.timeoutMs ?? 180_000;
+    this.ownRecord = receipt.ownRecord;
+  }
+
+  override async readContract(params: Parameters<ViemRPCInteractor['readContract']>[0]): Promise<unknown> {
+    const own = this.ownRecord;
+    const [account] = (params.args ?? []) as unknown[];
+    if (
+      own &&
+      params.address.toLowerCase() === own.keystore.toLowerCase() &&
+      typeof account === 'string' &&
+      account.toLowerCase() === own.owner.toLowerCase()
+    ) {
+      if (params.functionName === 'nullifyingKeys') return BigInt(own.nullifyingKeyHash);
+      if (params.functionName === 'viewingKeys') return own.viewingKey;
+    }
+    return super.readContract(params);
   }
 
   override async waitForTransactionReceipt(hash: Hex): Promise<SdkTxReceipt> {
@@ -219,8 +253,8 @@ export class PrivateReceiptRpcInteractor extends ViemRPCInteractor {
  * @returns The interactor, with log scans floored at the deployment block and receipt waits that never
  * name a hash.
  */
-export function createRoutedRpcInteractor(options: RoutedRpcOptions, receipt: PrivateReceiptOptions): ViemRPCInteractor {
-  return new PrivateReceiptRpcInteractor(
+export function createRoutedRpcInteractor(options: RoutedRpcOptions, receipt: PrivateRpcOptions): ViemRPCInteractor {
+  return new PrivateRpcInteractor(
     {
       publicClient: createRoutedPublicClient(options),
       minFromBlock: options.deploymentBlock,

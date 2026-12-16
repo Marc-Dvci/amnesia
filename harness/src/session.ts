@@ -15,12 +15,15 @@ import { runDepositEnd, runPayEnd, type Connection, type DepositOutcome, type Pa
  *
  * - `direct`: both ends on the plain network, as a wallet works today.
  * - `one-tunnel`: both ends through one mixnet tunnel, so through one exit.
- * - `two-tunnels`: Amnesia. Each end in its own process with its own mixnet tunnel.
+ * - `two-tunnels`: each end in its own process with its own mixnet tunnel.
+ * - `amnesia`: two tunnels, and a paying end that never names the depositor.
+ *
+ * The first three use the SDK's RPC client as shipped, so each step shows what one layer adds.
  */
-export type NetworkSetup = 'direct' | 'one-tunnel' | 'two-tunnels';
+export type NetworkSetup = 'direct' | 'one-tunnel' | 'two-tunnels' | 'amnesia';
 
-/** The three setups, in the order reports list them. */
-export const NETWORK_SETUPS: readonly NetworkSetup[] = ['direct', 'one-tunnel', 'two-tunnels'];
+/** The four setups, in the order reports list them. */
+export const NETWORK_SETUPS: readonly NetworkSetup[] = ['direct', 'one-tunnel', 'two-tunnels', 'amnesia'];
 
 /** One finished payment, with no address of the machine that made it. */
 export interface SessionResult {
@@ -55,6 +58,7 @@ interface EndRequest {
   keys: AccountKeys;
   amount: string;
   recipient: `0x${string}`;
+  rpcClient: 'private' | 'stock';
 }
 interface EndReply {
   outcome?: DepositOutcome | PayOutcome;
@@ -64,11 +68,12 @@ interface EndReply {
   line?: string;
 }
 
-function contextOf(deploymentPath: string, servicesPath: string, log?: (line: string) => void): PaymentContext {
+function contextOf(deploymentPath: string, servicesPath: string, rpcClient: 'private' | 'stock', log?: (line: string) => void): PaymentContext {
   return {
     deployment: parseDeployment(JSON.parse(readFileSync(deploymentPath, 'utf8'))),
     services: JSON.parse(readFileSync(servicesPath, 'utf8')) as ServiceEndpoints,
     circuits: { kind: 'directory', path: process.env.CIRCUITS_DIR ?? join(monorepoDir(), 'packages', 'circuits', 'build') },
+    rpcClient,
     log,
   };
 }
@@ -101,7 +106,7 @@ export async function serveEnd(request: EndRequest, reply: (message: EndReply) =
     const recorder = new FlowRecorder();
     const tunnel = await openMixnetTunnel({ clientId: `amnesia-${request.end}-${process.pid}-${Date.now()}` });
     const connection: Connection = { transport: tunnel.transport, recorder };
-    const ctx = contextOf(request.deploymentPath, request.servicesPath, (line) => reply({ line }));
+    const ctx = contextOf(request.deploymentPath, request.servicesPath, request.rpcClient, (line) => reply({ line }));
     const outcome =
       request.end === 'deposit'
         ? await runDepositEnd(ctx, request.keys, connection, request.amount)
@@ -129,8 +134,8 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   let pay: PayOutcome;
   const recorder = new FlowRecorder();
 
-  if (setup === 'two-tunnels') {
-    const base = { deploymentPath, servicesPath, keys, recipient };
+  if (setup === 'two-tunnels' || setup === 'amnesia') {
+    const base = { deploymentPath, servicesPath, keys, recipient, rpcClient: setup === 'amnesia' ? ('private' as const) : ('stock' as const) };
     const first = await runEndInOwnTunnel({ ...base, end: 'deposit', amount: options.depositDollars }, log);
     await gap();
     const second = await runEndInOwnTunnel({ ...base, end: 'pay', amount: options.payDollars }, log);
@@ -139,7 +144,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     tunnelSetupMs.push(first.setupMs, second.setupMs);
     for (const record of [...first.records, ...second.records]) recorder.add(record);
   } else {
-    const ctx = contextOf(deploymentPath, servicesPath, log);
+    const ctx = contextOf(deploymentPath, servicesPath, 'stock', log);
     let connection: Connection = { transport: clearnetTransport, recorder };
     if (setup === 'one-tunnel') {
       const tunnel = await openMixnetTunnel({ clientId: `amnesia-one-${process.pid}-${startedAt}` });

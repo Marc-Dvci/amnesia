@@ -1,13 +1,15 @@
 import {
   DEFAULT_CIRCUIT_MANIFEST,
   PoolSessionBuilder,
+  PoseidonHashService,
+  ViemRPCInteractor,
   type CircuitManifest,
   type ILogger,
   type PersistentStorageConfig,
   type PoolSession,
 } from '@0xbow/privacy-pools-v2-sdk';
-import { MixnetHttpClient, createRoutedPublicClient, createRoutedRpcInteractor, type FetchFn } from '@amnesia/mixnet';
-import { createWalletClient, http, toHex, type Address, type PublicClient, type WalletClient } from 'viem';
+import { MixnetHttpClient, createRoutedPublicClient, createRoutedRpcInteractor, type FetchFn, type OwnKeyRecord } from '@amnesia/mixnet';
+import { createWalletClient, http, toHex, type Address, type Hex, type PublicClient, type WalletClient } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
 import { chainFor, type PoolDeployment, type ServiceEndpoints } from './deployment.js';
@@ -44,6 +46,11 @@ export interface AmnesiaSessionOptions {
   circuits: CircuitSource;
   /** Gives the session a signer for deposits and keystore registration. Withdrawals need none. */
   withWallet?: boolean;
+  /**
+   * `private` (default) keeps the depositor and the withdrawal hash out of every RPC request. `stock` uses
+   * the SDK's own RPC client, for measuring what those requests give away.
+   */
+  rpcClient?: 'private' | 'stock';
   persistentStorage?: PersistentStorageConfig;
   logger?: ILogger;
 }
@@ -53,6 +60,21 @@ export interface AmnesiaSession {
   session: PoolSession;
   publicClient: PublicClient;
   walletClient?: WalletClient;
+}
+
+/**
+ * The owner's entry in the pool's key registry, computed from the keys instead of read from chain.
+ *
+ * @param keystore - The registry contract.
+ */
+export async function ownKeyRecord(keystore: Address, keys: AccountKeys): Promise<OwnKeyRecord> {
+  const poseidon = await PoseidonHashService.create();
+  return {
+    keystore,
+    owner: keys.address,
+    nullifyingKeyHash: poseidon.hash([keys.privateNullifyingKey]) as Hex,
+    viewingKey: keys.viewingPublicKey,
+  };
 }
 
 /** The SDK requires a RelaySwaps address; Amnesia uses no swaps, so it points at a contract that has none. */
@@ -80,6 +102,21 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
         transport: http(services.rpcUrl, { fetchFn: options.fetch as typeof fetch, timeout: 120_000, retryCount: 2 }),
       })
     : undefined;
+
+  const rpcInteractor =
+    options.rpcClient === 'stock'
+      ? new ViemRPCInteractor({ publicClient: createRoutedPublicClient(rpcOptions), minFromBlock: deploymentBlock, chunkSize: 5_000n })
+      : createRoutedRpcInteractor(rpcOptions, {
+          watchAddresses: [
+            deployment.poolAddress,
+            deployment.entrypointAddress,
+            deployment.keystoreAddress,
+            deployment.aspRegistryAddress,
+            deployment.privacyPoolRelayAddress,
+            ...(deployment.testDollarAddress ? [deployment.testDollarAddress] : []),
+          ],
+          ownRecord: options.withWallet ? undefined : await ownKeyRecord(deployment.keystoreAddress, keys),
+        });
 
   const circuitConfig =
     options.circuits.kind === 'directory'
@@ -122,18 +159,7 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
     persistentStorage: options.persistentStorage,
     walletInteractor: walletClient ? { type: 'viem', walletClient } : undefined,
   } as Parameters<typeof PoolSessionBuilder.fromConfig>[0])
-    .withRpcInteractor(
-      createRoutedRpcInteractor(rpcOptions, {
-        watchAddresses: [
-          deployment.poolAddress,
-          deployment.entrypointAddress,
-          deployment.keystoreAddress,
-          deployment.aspRegistryAddress,
-          deployment.privacyPoolRelayAddress,
-          ...(deployment.testDollarAddress ? [deployment.testDollarAddress] : []),
-        ],
-      }),
-    )
+    .withRpcInteractor(rpcInteractor)
     .withHttpClient(new MixnetHttpClient({ fetch: options.fetch }));
 
   const session = (await builder.create()) as PoolSession;

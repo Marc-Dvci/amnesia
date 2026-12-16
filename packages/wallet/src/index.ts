@@ -7,4 +7,4 @@ export {
   type AccountKeys,
   type ProtocolKeyMaterial,
 } from './keys.js';
-export { createAmnesiaSession, pinnedCircuits, type AmnesiaSession, type AmnesiaSessionOptions, type CircuitSource } from './session.js';
+export { createAmnesiaSession, ownKeyRecord, pinnedCircuits, type AmnesiaSession, type AmnesiaSessionOptions, type CircuitSource } from './session.js';

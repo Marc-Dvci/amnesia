@@ -14,6 +14,8 @@ export interface PaymentContext {
   deployment: PoolDeployment;
   services: ServiceEndpoints;
   circuits: CircuitSource;
+  /** `private` is the Amnesia client, `stock` the SDK's own. */
+  rpcClient: 'private' | 'stock';
   log?: (line: string) => void;
 }
 
@@ -114,6 +116,7 @@ export async function runDepositEnd(
     fetch: fetchFn,
     circuits: ctx.circuits,
     withWallet: true,
+    rpcClient: ctx.rpcClient,
     logger: silent,
   });
 
@@ -160,9 +163,9 @@ export async function runPayEnd(
   const log = ctx.log ?? (() => undefined);
   const dollar = deployment.testDollarAddress;
   if (!dollar) throw new Error('the deployment has no test dollar');
-  const fetchFn = createRoutedFetch({ ...connection, endpoints: endpointsOf(services), side: 'withdraw' });
+  const fetchFn = createRoutedFetch({ ...connection, endpoints: endpointsOf(services), side: 'withdraw', neverName: ctx.rpcClient === 'private' ? [keys.address] : [] });
   const echo = await readEcho(fetchFn, services);
-  const { session } = await createAmnesiaSession({ deployment, services, keys, fetch: fetchFn, circuits: ctx.circuits, logger: silent });
+  const { session } = await createAmnesiaSession({ deployment, services, keys, fetch: fetchFn, circuits: ctx.circuits, rpcClient: ctx.rpcClient, logger: silent });
 
   const value = parseEther(amount);
   const note = await until(

@@ -1,8 +1,8 @@
-import { DEFAULT_CIRCUIT_MANIFEST } from '@0xbow/privacy-pools-v2-sdk';
+import { DEFAULT_CIRCUIT_MANIFEST, PoseidonHashService } from '@0xbow/privacy-pools-v2-sdk';
 import { x25519 } from '@noble/curves/ed25519.js';
 import { describe, expect, it } from 'vitest';
 
-import { chainFor, createAccountKeys, parseAccountKeys, parseDeployment, pinnedCircuits, viewingPublicKeyOf } from '../src/index.js';
+import { chainFor, createAccountKeys, ownKeyRecord, parseAccountKeys, parseDeployment, pinnedCircuits, viewingPublicKeyOf } from '../src/index.js';
 
 const seeded = (): ((n: number) => Uint8Array) => {
   let i = 1;
@@ -78,5 +78,19 @@ describe('pinnedCircuits', () => {
     expect(pinned!.provingKey).toBe(published.provingKey);
     expect(pinned!.provingKeySha256).toBe(`0x${published.provingKeySha256}`);
     expect(Object.keys(pinnedCircuits())).toEqual(Object.keys(DEFAULT_CIRCUIT_MANIFEST));
+  });
+});
+
+describe('ownKeyRecord', () => {
+  it('derives the registry entry from the keys: Poseidon of the nullifying key, and the viewing key', async () => {
+    const keys = createAccountKeys(seeded());
+    const poseidon = await PoseidonHashService.create();
+    const record = await ownKeyRecord(deployment.keystoreAddress as `0x${string}`, keys);
+    expect(record).toEqual({
+      keystore: deployment.keystoreAddress,
+      owner: keys.address,
+      nullifyingKeyHash: poseidon.hash([keys.privateNullifyingKey]),
+      viewingKey: keys.viewingPublicKey,
+    });
   });
 });
