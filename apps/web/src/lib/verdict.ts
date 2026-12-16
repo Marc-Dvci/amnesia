@@ -1,6 +1,17 @@
 import type { Service, TraceEnd } from '../views/Trace';
 import type { Echo, End, ServiceEvent } from './protocol';
 
+/** Clock margin between the browser and the services, in milliseconds. */
+export const SEEN_SKEW_MS = 120_000;
+
+/**
+ * Where to start reading an end's requests back from the services' logs: when the end first opened. A Nym
+ * exit carries many people's traffic, so older requests from the same exit belong to someone else.
+ */
+export function seenSince(openedAt: number | undefined, now: number): number {
+  return Math.max(0, (openedAt ?? now) - SEEN_SKEW_MS);
+}
+
 /** What the services can say about the visitor's payment. */
 export type Verdict =
   /** One end has not reached the services yet. */

@@ -6,6 +6,7 @@ import type { Address, Hex } from 'viem';
 import { EndClient } from './end';
 import { DEPLOYMENT, SERVICES } from './network';
 import { ROUTE_DROPPED, SAME_EXIT, isRouteFailure } from './route';
+import { seenSince } from './verdict';
 import type { Echo, End, Quote, ServiceEvent } from './protocol';
 
 const STORE = 'amnesia.wallet.v1';
@@ -27,6 +28,8 @@ export interface Saved {
   deposit?: { txHash: Hex; amount: Hex; at: number };
   payments: Payment[];
   sources: Partial<Record<End, Echo>>;
+  /** When each end first opened: the services' logs are read back from then on. */
+  openedAt?: Partial<Record<End, number>>;
   seen: Record<End, ServiceEvent[]>;
 }
 
@@ -84,7 +87,7 @@ export function useWallet() {
           const other = state.current.sources[end === 'pay' ? 'deposit' : 'pay'];
           // Both ends through one exit would give the services one address to join: never accepted.
           if (route === 'mixnet' && other?.tag === echo.tag) throw new Error(SAME_EXIT);
-          update((s) => ({ sources: { ...s.sources, [end]: echo } }));
+          update((s) => ({ sources: { ...s.sources, [end]: echo }, openedAt: { ...s.openedAt, [end]: s.openedAt?.[end] ?? Date.now() } }));
           ends.current[end] = client;
           return client;
         } catch (cause) {
@@ -105,7 +108,8 @@ export function useWallet() {
   /** Asks the services, through the end itself, what they logged about it. */
   const look = useCallback(
     async (end: End) => {
-      const { events } = await (await open(end)).call('seen', { since: 0 });
+      const client = await open(end);
+      const { events } = await client.call('seen', { since: seenSince(state.current.openedAt?.[end], Date.now()) });
       update((s) => ({ seen: { ...s.seen, [end]: events } }));
     },
     [open, update],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ServiceEvent } from '../src/lib/protocol';
-import { judge, traceEnd } from '../src/lib/verdict';
+import { SEEN_SKEW_MS, judge, seenSince, traceEnd } from '../src/lib/verdict';
 
 const DEPOSITOR = '0xD6B8000000000000000000000000000000008725';
 
@@ -49,5 +49,19 @@ describe('judge', () => {
   it('never marks the deposit end for naming its own account', () => {
     const { deposit } = judge({ deposit: echo('src-1'), pay: echo('src-2') }, { deposit: [naming, naming], pay: [event('relayer')] }, DEPOSITOR);
     expect(deposit.namesDepositor).toBe(0);
+  });
+});
+
+describe('seenSince', () => {
+  it('reads an end back from when it first opened, with a margin for clocks', () => {
+    expect(seenSince(1_800_000_000_000, 1_800_000_500_000)).toBe(1_800_000_000_000 - SEEN_SKEW_MS);
+  });
+
+  it('reads from now when the end has no opening time yet', () => {
+    expect(seenSince(undefined, 1_800_000_500_000)).toBe(1_800_000_500_000 - SEEN_SKEW_MS);
+  });
+
+  it('never asks for a time before zero', () => {
+    expect(seenSince(1_000, 2_000)).toBe(0);
   });
 });
