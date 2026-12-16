@@ -2,7 +2,16 @@ import { DEFAULT_CIRCUIT_MANIFEST, PoseidonHashService } from '@0xbow/privacy-po
 import { x25519 } from '@noble/curves/ed25519.js';
 import { describe, expect, it } from 'vitest';
 
-import { chainFor, createAccountKeys, ownKeyRecord, parseAccountKeys, parseDeployment, pinnedCircuits, viewingPublicKeyOf } from '../src/index.js';
+import {
+  chainFor,
+  createAccountKeys,
+  ownKeyRecord,
+  parseAccountKeys,
+  parseDeployment,
+  pinnedCircuits,
+  viewingPublicKeyOf,
+  withGasHeadroom,
+} from '../src/index.js';
 
 const seeded = (): ((n: number) => Uint8Array) => {
   let i = 1;
@@ -92,5 +101,29 @@ describe('ownKeyRecord', () => {
       nullifyingKeyHash: poseidon.hash([keys.privateNullifyingKey]),
       viewingKey: keys.viewingPublicKey,
     });
+  });
+});
+
+describe('withGasHeadroom', () => {
+  const rpc =
+    (result: unknown, status = 200) =>
+    () =>
+      Promise.resolve(Response.json({ jsonrpc: '2.0', id: 1, result }, { status }));
+  const call = (method: string) => ({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: [] }) });
+
+  it('adds ten percent to a gas estimate', async () => {
+    const response = await withGasHeadroom(rpc('0x8a5a0'))('https://rpc.test', call('eth_estimateGas'));
+    expect(await response.json()).toEqual({ jsonrpc: '2.0', id: 1, result: '0x982fc' });
+    expect(BigInt('0x982fc')).toBe((566_688n * 110n) / 100n);
+  });
+
+  it('leaves every other answer as it came', async () => {
+    const response = await withGasHeadroom(rpc('0x61'))('https://rpc.test', call('eth_chainId'));
+    expect(await response.json()).toMatchObject({ result: '0x61' });
+  });
+
+  it('leaves errors and odd answers alone', async () => {
+    expect((await withGasHeadroom(rpc('0x10', 500))('https://rpc.test', call('eth_estimateGas'))).status).toBe(500);
+    expect(await (await withGasHeadroom(rpc(null))('https://rpc.test', call('eth_estimateGas'))).json()).toMatchObject({ result: null });
   });
 });

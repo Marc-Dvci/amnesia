@@ -145,6 +145,8 @@ export async function runDepositEnd(ctx: PaymentContext, keys: AccountKeys, conn
   }
   const prepared = await session.prepareDeposit({ tokenId: dollar, value: toHex(value) });
   const receipt = await session.executeDeposit(prepared);
+  // The SDK returns a reverted deposit without throwing; the dollars are still in the wallet.
+  if (!receipt.status) throw new Error(`deposit ${receipt.txHash} reverted on chain`);
   log(`deposit ${receipt.txHash}`);
   return { address: keys.address, depositTx: receipt.txHash as Hex, label: prepared.pendingNote.label as Hex, amount, echo };
 }

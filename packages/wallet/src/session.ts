@@ -15,6 +15,33 @@ import { privateKeyToAccount } from 'viem/accounts';
 import { chainFor, type PoolDeployment, type ServiceEndpoints } from './deployment.js';
 import type { AccountKeys } from './keys.js';
 
+/** Gas margin, in percent, added to every estimate for the wallet's own transactions. */
+export const GAS_HEADROOM_PERCENT = 10;
+
+/**
+ * Adds {@link GAS_HEADROOM_PERCENT} to the answer of every `eth_estimateGas` sent through `fetchFn`.
+ *
+ * viem sends a transaction with the bare estimate as its gas limit. A deposit inserts a leaf in the pool's
+ * tree, so a deposit mined just before it can make it cost slightly more than estimated, and the
+ * transaction then runs out of gas.
+ */
+export function withGasHeadroom(fetchFn: FetchFn, percent = GAS_HEADROOM_PERCENT): FetchFn {
+  return async (input, init) => {
+    const response = await fetchFn(input, init);
+    let method: unknown;
+    try {
+      method = typeof init?.body === 'string' ? (JSON.parse(init.body) as { method?: unknown }).method : undefined;
+    } catch {
+      method = undefined;
+    }
+    if (method !== 'eth_estimateGas' || !response.ok) return response;
+    const answer = (await response.clone().json()) as { result?: unknown };
+    if (typeof answer.result !== 'string' || !/^0x[0-9a-f]+$/i.test(answer.result)) return response;
+    const padded = (BigInt(answer.result) * BigInt(100 + percent)) / 100n;
+    return new Response(JSON.stringify({ ...answer, result: toHex(padded) }), { status: response.status, headers: response.headers });
+  };
+}
+
 /** Where proofs read their circuit files from. Files from a gateway are checked against the SDK's pinned hashes. */
 export type CircuitSource = { kind: 'directory'; path: string } | { kind: 'gateway'; urls: string[] };
 
@@ -95,7 +122,7 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
     ? createWalletClient({
         account: privateKeyToAccount(keys.walletPrivateKey),
         chain,
-        transport: http(services.rpcUrl, { fetchFn: options.fetch as typeof fetch, timeout: 120_000, retryCount: 2 }),
+        transport: http(services.rpcUrl, { fetchFn: withGasHeadroom(options.fetch) as typeof fetch, timeout: 120_000, retryCount: 2 }),
       })
     : undefined;
 

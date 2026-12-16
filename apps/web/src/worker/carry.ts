@@ -155,6 +155,7 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     const prepared = await session.session.prepareDeposit({ tokenId: dollar, value: amount });
     step('Sending the deposit');
     const receipt = await session.session.executeDeposit(prepared);
+    if (!receipt.status) throw new Error('The deposit did not go through on chain. Your test dollars are still in your wallet: deposit again.');
     return { txHash: receipt.txHash as Hex, label: prepared.pendingNote.label as Hex };
   },
 
