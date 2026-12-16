@@ -1,7 +1,7 @@
 import { HTTPRequestFailed, HTTPResponseError } from '@0xbow/privacy-pools-v2-sdk';
 import { describe, expect, it } from 'vitest';
 
-import { FlowRecorder, MixnetHttpClient, createRoutedFetch, type Endpoints, type FetchFn, type FlowRecord } from '../src/index.js';
+import { FlowRecorder, MixnetHttpClient, createRoutedFetch, isRepeatable, type Endpoints, type FetchFn, type FlowRecord } from '../src/index.js';
 
 const endpoints: Endpoints = {
   rpc: ['https://gw.example/rpc'],
@@ -53,6 +53,64 @@ describe('createRoutedFetch', () => {
     const routed = createRoutedFetch({ transport, recorder, endpoints, side: 'deposit' });
     await expect(routed('https://gw.example/asp/public-key')).rejects.toThrow('tunnel closed');
     expect(recorder.all()[0]).toMatchObject({ kind: 'asp.pubkey', ok: false, status: 0, error: 'tunnel closed' });
+  });
+
+  function flaky(failures: number): { transport: { route: 'mixnet'; fetch: FetchFn }; calls: () => number } {
+    let calls = 0;
+    const fetch: FetchFn = () => {
+      calls += 1;
+      return calls <= failures ? Promise.reject(new Error('operation timed out')) : Promise.resolve(new Response('{"result":"0x1"}'));
+    };
+    return { transport: { route: 'mixnet', fetch }, calls: () => calls };
+  }
+
+  it('sends a read again after a lost request and records every attempt', async () => {
+    const recorder = new FlowRecorder(clock().now);
+    const { transport, calls } = flaky(2);
+    const routed = createRoutedFetch({ transport, recorder, endpoints, side: 'withdraw', retries: 2 });
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] });
+    const response = await routed('https://gw.example/rpc', { method: 'POST', body });
+    expect(response.ok).toBe(true);
+    expect(calls()).toBe(3);
+    expect(recorder.all().map((r) => [r.kind, r.ok, r.error])).toEqual([
+      ['rpc.read', false, 'operation timed out'],
+      ['rpc.read', false, 'operation timed out'],
+      ['rpc.read', true, undefined],
+    ]);
+  });
+
+  it('gives up once the retries are spent', async () => {
+    const recorder = new FlowRecorder(clock().now);
+    const { transport, calls } = flaky(5);
+    const routed = createRoutedFetch({ transport, recorder, endpoints, side: 'deposit', retries: 1 });
+    await expect(routed('https://gw.example/asp/association-set/root')).rejects.toThrow('operation timed out');
+    expect(calls()).toBe(2);
+  });
+
+  it.each([
+    ['a broadcast', 'https://gw.example/rpc', JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_sendRawTransaction', params: ['0x00'] })],
+    ['a relay', 'https://gw.example/relayer/v1/relay/evm/97/withdrawal', '{}'],
+  ])('never sends %s twice', async (_name, url, body) => {
+    const recorder = new FlowRecorder(clock().now);
+    const { transport, calls } = flaky(1);
+    const routed = createRoutedFetch({ transport, recorder, endpoints, side: 'withdraw', retries: 3 });
+    await expect(routed(url, { method: 'POST', body })).rejects.toThrow('operation timed out');
+    expect(calls()).toBe(1);
+  });
+});
+
+describe('isRepeatable', () => {
+  it.each([
+    ['rpc.read', true],
+    ['rpc.logs', true],
+    ['asp.label', true],
+    ['relayer.quote', true],
+    ['rpc.broadcast', false],
+    ['relayer.relay', false],
+    ['faucet', false],
+    ['other', false],
+  ] as const)('%s -> %s', (kind, expected) => {
+    expect(isRepeatable(kind)).toBe(expected);
   });
 });
 

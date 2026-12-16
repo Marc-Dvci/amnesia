@@ -22,7 +22,9 @@ async function main(): Promise<void> {
     payDollars: process.env.PAY_DOLLARS ?? '300',
     log: (line) => console.log(`  ${line}`),
   });
-  console.log(`\n${setup}: ${((result.finishedAt - result.startedAt) / 1000).toFixed(1)} s, tunnels ${result.tunnelSetupMs.join(' + ') || 'none'} ms`);
+  const seconds = ((result.finishedAt - result.startedAt) / 1000).toFixed(1);
+  const tunnels = result.tunnelSetupMs.join(' + ') || 'none';
+  console.log(`\n${setup}: ${seconds} s, tunnels ${tunnels} ms, attempts ${result.attempts.deposit} + ${result.attempts.pay}`);
   console.log(
     `  deposit    ${result.deposit.amount} tUSDT  ${result.deposit.depositTx}  source ${result.deposit.echo.tag} mixnet=${result.deposit.echo.viaMixnet}`,
   );

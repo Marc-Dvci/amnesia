@@ -63,8 +63,14 @@ const median = (values: readonly number[]): number => quantile(values, 0.5);
  * @param events - The services' logs, pooled.
  * @param chain - Deposits and withdrawals on chain.
  * @param sessions - The payments made, with their transactions.
+ * @throws {Error} When a session's deposit or withdrawal is not in `chain`: the chain view was saved before
+ * the payment finished, and scoring it would count the payment as never made.
  */
 export function scoreExperiment(events: readonly ProviderEvent[], chain: ChainView, sessions: readonly SessionResult[]): LinkageReport {
+  const onChain = new Set([...chain.deposits.map((d) => d.txHash.toLowerCase()), ...chain.withdrawals.map((w) => w.txHash.toLowerCase())]);
+  const missing = sessions.flatMap((s) => [s.deposit.depositTx, s.pay.withdrawalTx]).filter((tx) => !onChain.has(tx.toLowerCase()));
+  if (missing.length > 0)
+    throw new Error(`the chain view predates ${missing.length} transaction(s) of the sessions (first: ${missing[0]}); save chain.json again`);
   const pooledLinks = linkWithdrawals(events, chain.deposits, chain.withdrawals);
   const rpcLinks = linkWithdrawals(
     events.filter((e) => e.provider === ('rpc' satisfies Provider)),

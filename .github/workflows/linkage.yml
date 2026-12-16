@@ -12,6 +12,9 @@ on:
       setups:
         description: Setups, comma-separated
         default: direct,one-tunnel,two-tunnels,amnesia
+      batch:
+        description: Prefix for the session files, so batches never overwrite each other
+        default: b1
 
 permissions:
   contents: read
@@ -70,6 +73,6 @@ jobs:
         run: pnpm --filter @amnesia/harness rehearse deploy/deployments/bsc-testnet.json deploy/deployments/bsc-testnet.services.json ${{ matrix.payment.setup }} session.json
       - uses: actions/upload-artifact@v4
         with:
-          name: session-${{ matrix.payment.round }}-${{ matrix.payment.setup }}
+          name: ${{ inputs.batch }}-session-${{ matrix.payment.round }}-${{ matrix.payment.setup }}
           path: session.json
           retention-days: 30

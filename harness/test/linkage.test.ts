@@ -34,6 +34,7 @@ function session(n: number, setup: NetworkSetup, tags: [string, string], mixnet:
     deposit: { address: address(0xa00 + n), depositTx: hex(0xd00 + n), label: hex(0x1a00 + n), amount: '1200', echo: { tag: tags[0], viaMixnet: mixnet } },
     pay: { withdrawalTx: hex(0xe00 + n), recipient: address(0xf00 + n), amount: '300', relayFee: '0.084', echo: { tag: tags[1], viaMixnet: mixnet } },
     tunnelSetupMs: mixnet ? [4000, 6000] : [],
+    attempts: { deposit: 1, pay: 1 },
     flows: [],
     records: [record('rpc.read', mixnet ? 800 : 100), record('relayer.quote', mixnet ? 1500 : 300)],
   };
@@ -103,6 +104,11 @@ describe('scoreExperiment', () => {
     const read = report.latency.find((l) => l.kind === 'rpc.read');
     expect(read?.bySetup.direct).toEqual({ n: 2, medianMs: 100, p90Ms: 100, failures: 0 });
     expect(read?.bySetup.amnesia).toMatchObject({ n: 2, medianMs: 800 });
+  });
+
+  it('refuses to score a payment the chain view does not hold yet', () => {
+    const stale = { ...chainOf(sessions), withdrawals: chainOf(sessions).withdrawals.slice(0, -1) };
+    expect(() => scoreExperiment(events, stale, sessions)).toThrow('predates 1 transaction');
   });
 
   it('renders one row per setup in each table', () => {

@@ -13,7 +13,7 @@ export {
   type Side,
 } from './flows.js';
 export { FlowRecorder, type FlowListener, type FlowSummary } from './recorder.js';
-export { NamedAccountError, createRoutedFetch, type FetchFn, type RoutedFetchOptions, type Transport } from './routed-fetch.js';
+export { NamedAccountError, createRoutedFetch, isRepeatable, type FetchFn, type RoutedFetchOptions, type Transport } from './routed-fetch.js';
 export { clearnetTransport, openMixnetTunnel, type MixnetTunnel, type TunnelOptions } from './tunnel.js';
 export {
   MixnetHttpClient,

@@ -34,6 +34,8 @@ export interface SessionResult {
   pay: PayOutcome;
   /** Tunnel setup times, one per tunnel opened. */
   tunnelSetupMs: number[];
+  /** Attempts each end needed. A failed end starts again, as a user reopening the wallet would. */
+  attempts: { deposit: number; pay: number };
   flows: FlowSummary[];
   records: FlowRecord[];
 }
@@ -78,6 +80,42 @@ function contextOf(deploymentPath: string, servicesPath: string, rpcClient: 'pri
   };
 }
 
+/** Attempts per end: the deposit end resumes after its drip, the paying end only reads before it relays. */
+const ATTEMPTS: Record<End, number> = { deposit: 2, pay: 3 };
+
+/** An end that failed, with the requests it sent before failing. */
+class EndFailure extends Error {
+  constructor(
+    message: string,
+    readonly records: FlowRecord[],
+  ) {
+    super(message);
+    this.name = 'EndFailure';
+  }
+}
+
+/**
+ * Runs `attempt` until it succeeds or {@link ATTEMPTS} runs out, keeping the requests of failed attempts.
+ *
+ * @returns The outcome, the attempts it took, and every record.
+ */
+async function withAttempts<T>(
+  end: End,
+  attempt: () => Promise<T>,
+  recorder: FlowRecorder,
+  log?: (line: string) => void,
+): Promise<{ outcome: T; attempts: number }> {
+  for (let n = 1; ; n++) {
+    try {
+      return { outcome: await attempt(), attempts: n };
+    } catch (error) {
+      if (error instanceof EndFailure) for (const record of error.records) recorder.add(record);
+      if (n >= ATTEMPTS[end]) throw error;
+      log?.(`${end} end failed (${error instanceof Error ? error.message.split('\n')[0] : String(error)}), starting it again`);
+    }
+  }
+}
+
 /** Runs one end in a child process that opens its own mixnet tunnel. */
 function runEndInOwnTunnel(request: EndRequest, log?: (line: string) => void): Promise<Required<Pick<EndReply, 'outcome' | 'records' | 'setupMs'>>> {
   return new Promise((resolve, reject) => {
@@ -90,11 +128,11 @@ function runEndInOwnTunnel(request: EndRequest, log?: (line: string) => void): P
       }
       settled = true;
       child.kill();
-      if (message.error || !message.outcome) reject(new Error(message.error ?? 'no outcome'));
+      if (message.error || !message.outcome) reject(new EndFailure(message.error ?? 'no outcome', message.records ?? []));
       else resolve({ outcome: message.outcome, records: message.records ?? [], setupMs: message.setupMs ?? 0 });
     });
     child.on('exit', (code) => {
-      if (!settled) reject(new Error(`${request.end} process exited with ${code}`));
+      if (!settled) reject(new EndFailure(`${request.end} process exited with ${code}`, []));
     });
     child.send(request);
   });
@@ -102,8 +140,8 @@ function runEndInOwnTunnel(request: EndRequest, log?: (line: string) => void): P
 
 /** Child-process side of {@link runEndInOwnTunnel}. */
 export async function serveEnd(request: EndRequest, reply: (message: EndReply) => void): Promise<void> {
+  const recorder = new FlowRecorder();
   try {
-    const recorder = new FlowRecorder();
     const tunnel = await openMixnetTunnel({ clientId: `amnesia-${request.end}-${process.pid}-${Date.now()}` });
     const connection: Connection = { transport: tunnel.transport, recorder };
     const ctx = contextOf(request.deploymentPath, request.servicesPath, request.rpcClient, (line) => reply({ line }));
@@ -113,7 +151,7 @@ export async function serveEnd(request: EndRequest, reply: (message: EndReply) =
         : await runPayEnd(ctx, request.keys, connection, request.recipient, request.amount);
     reply({ outcome, records: recorder.all(), setupMs: tunnel.setupMs });
   } catch (error) {
-    reply({ error: error instanceof Error ? (error.stack ?? error.message) : String(error) });
+    reply({ error: error instanceof Error ? (error.stack ?? error.message) : String(error), records: recorder.all() });
   }
 }
 
@@ -134,15 +172,22 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   let pay: PayOutcome;
   const recorder = new FlowRecorder();
 
+  const attempts = { deposit: 0, pay: 0 };
   if (setup === 'two-tunnels' || setup === 'amnesia') {
     const base = { deploymentPath, servicesPath, keys, recipient, rpcClient: setup === 'amnesia' ? ('private' as const) : ('stock' as const) };
-    const first = await runEndInOwnTunnel({ ...base, end: 'deposit', amount: options.depositDollars }, log);
+    const inOwnTunnel = async (end: End, amount: string): Promise<DepositOutcome | PayOutcome> => {
+      const { outcome, records, setupMs } = await runEndInOwnTunnel({ ...base, end, amount }, log);
+      tunnelSetupMs.push(setupMs);
+      for (const record of records) recorder.add(record);
+      return outcome;
+    };
+    const first = await withAttempts('deposit', () => inOwnTunnel('deposit', options.depositDollars), recorder, log);
     await gap();
-    const second = await runEndInOwnTunnel({ ...base, end: 'pay', amount: options.payDollars }, log);
+    const second = await withAttempts('pay', () => inOwnTunnel('pay', options.payDollars), recorder, log);
     deposit = first.outcome as DepositOutcome;
     pay = second.outcome as PayOutcome;
-    tunnelSetupMs.push(first.setupMs, second.setupMs);
-    for (const record of [...first.records, ...second.records]) recorder.add(record);
+    attempts.deposit = first.attempts;
+    attempts.pay = second.attempts;
   } else {
     const ctx = contextOf(deploymentPath, servicesPath, 'stock', log);
     let connection: Connection = { transport: clearnetTransport, recorder };
@@ -151,9 +196,13 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
       tunnelSetupMs.push(tunnel.setupMs);
       connection = { transport: tunnel.transport, recorder };
     }
-    deposit = await runDepositEnd(ctx, keys, connection, options.depositDollars);
+    const first = await withAttempts('deposit', () => runDepositEnd(ctx, keys, connection, options.depositDollars), recorder, log);
     await gap();
-    pay = await runPayEnd(ctx, keys, connection, recipient, options.payDollars);
+    const second = await withAttempts('pay', () => runPayEnd(ctx, keys, connection, recipient, options.payDollars), recorder, log);
+    deposit = first.outcome;
+    pay = second.outcome;
+    attempts.deposit = first.attempts;
+    attempts.pay = second.attempts;
   }
-  return { setup, startedAt, finishedAt: Date.now(), deposit, pay, tunnelSetupMs, flows: recorder.summary(), records: recorder.all() };
+  return { setup, startedAt, finishedAt: Date.now(), deposit, pay, tunnelSetupMs, attempts, flows: recorder.summary(), records: recorder.all() };
 }

@@ -58,6 +58,9 @@ const silent: ILogger = {
 };
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+/** Extra attempts for a read the mixnet dropped. */
+const READ_RETRIES = 2;
+
 /** The services of a deployment as the flow classifier knows them. */
 export function endpointsOf(services: ServiceEndpoints): Endpoints {
   return {
@@ -96,7 +99,7 @@ export async function runDepositEnd(ctx: PaymentContext, keys: AccountKeys, conn
   const log = ctx.log ?? (() => undefined);
   const dollar = deployment.testDollarAddress;
   if (!dollar) throw new Error('the deployment has no test dollar');
-  const fetchFn = createRoutedFetch({ ...connection, endpoints: endpointsOf(services), side: 'deposit' });
+  const fetchFn = createRoutedFetch({ ...connection, endpoints: endpointsOf(services), side: 'deposit', retries: READ_RETRIES });
   const echo = await readEcho(fetchFn, services);
   const { session, publicClient } = await createAmnesiaSession({
     deployment,
@@ -110,25 +113,36 @@ export async function runDepositEnd(ctx: PaymentContext, keys: AccountKeys, conn
   });
 
   if (!services.faucetUrl) throw new Error('services have no faucet');
-  const drip = await fetchFn(services.faucetUrl, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ address: keys.address }),
-  });
-  if (!drip.ok) throw new Error(`faucet refused: HTTP ${drip.status} ${await drip.text()}`);
   const value = parseEther(amount);
+  const held = (): Promise<bigint> => publicClient.readContract({ address: dollar, abi: ERC20, functionName: 'balanceOf', args: [keys.address] });
+  // A second attempt at this end finds the drip already paid.
+  if ((await held()) < value) {
+    const drip = await fetchFn(services.faucetUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ address: keys.address }),
+    });
+    if (!drip.ok) throw new Error(`faucet refused: HTTP ${drip.status} ${await drip.text()}`);
+  }
   await until(
     'the faucet payment',
     async () => {
-      const held = await publicClient.readContract({ address: dollar, abi: ERC20, functionName: 'balanceOf', args: [keys.address] });
-      return held >= value ? held : undefined;
+      const balance = await held();
+      return balance >= value ? balance : undefined;
     },
     2_000,
     180_000,
   );
   log(`paid ${keys.address} by the faucet`);
 
-  await session.registerKeystore();
+  // Registration reads the Keystore first, so a second call after a revert sends only what is missing.
+  try {
+    await session.registerKeystore();
+  } catch (error) {
+    log(`key registration failed once (${error instanceof Error ? error.message : String(error)}), sending it again`);
+    await sleep(5_000);
+    await session.registerKeystore();
+  }
   const prepared = await session.prepareDeposit({ tokenId: dollar, value: toHex(value) });
   const receipt = await session.executeDeposit(prepared);
   log(`deposit ${receipt.txHash}`);
@@ -151,6 +165,7 @@ export async function runPayEnd(ctx: PaymentContext, keys: AccountKeys, connecti
     endpoints: endpointsOf(services),
     side: 'withdraw',
     neverName: ctx.rpcClient === 'private' ? [keys.address] : [],
+    retries: READ_RETRIES,
   });
   const echo = await readEcho(fetchFn, services);
   const { session } = await createAmnesiaSession({

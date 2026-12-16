@@ -22,6 +22,37 @@ export interface RoutedFetchOptions {
    * the deposit: a new source address hides nothing if the request itself names the old one.
    */
   neverName?: readonly string[];
+  /**
+   * Extra attempts after a transport error (no HTTP response), for requests that are safe to send again.
+   * A mixnet route drops a request now and then; a read can simply go again. Defaults to 0.
+   */
+  retries?: number;
+}
+
+/** Flows that change nothing on the service, so a lost request can go again. */
+const REPEATABLE: ReadonlySet<FlowKind> = new Set<FlowKind>([
+  'rpc.read',
+  'rpc.logs',
+  'rpc.receipt',
+  'asp.root',
+  'asp.leaves',
+  'asp.label',
+  'asp.pubkey',
+  'asp.snapshot',
+  'asp.notes',
+  'relayer.details',
+  'relayer.quote',
+  'artifact',
+  'echo',
+]);
+
+/**
+ * Whether a request of this kind may be sent again after a transport error.
+ *
+ * Broadcasts, relays and faucet drips are excluded: the first copy may have arrived.
+ */
+export function isRepeatable(kind: FlowKind): boolean {
+  return REPEATABLE.has(kind);
 }
 
 /** Thrown in place of a request that would have named an account in {@link RoutedFetchOptions.neverName}. */
@@ -90,43 +121,47 @@ export function createRoutedFetch(options: RoutedFetchOptions): FetchFn {
       });
       throw error;
     }
-    try {
-      const response = await transport.fetch(url, init);
-      const bytesIn = (await response.clone().arrayBuffer()).byteLength;
-      recorder.add({
-        kind,
-        route: transport.route,
-        side,
-        method,
-        origin: parsed.origin,
-        path: parsed.pathname,
-        rpcMethods,
-        startedAt,
-        durationMs: recorder.time() - startedAt,
-        status: response.status,
-        ok: response.ok,
-        bytesOut: byteLength(init?.body),
-        bytesIn,
-      });
-      return response;
-    } catch (error) {
-      recorder.add({
-        kind,
-        route: transport.route,
-        side,
-        method,
-        origin: parsed.origin,
-        path: parsed.pathname,
-        rpcMethods,
-        startedAt,
-        durationMs: recorder.time() - startedAt,
-        status: 0,
-        ok: false,
-        bytesOut: byteLength(init?.body),
-        bytesIn: 0,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      throw error;
+    const attempts = 1 + (isRepeatable(kind) ? Math.max(0, options.retries ?? 0) : 0);
+    for (let attempt = 1; ; attempt++) {
+      const attemptStartedAt = attempt === 1 ? startedAt : recorder.time();
+      try {
+        const response = await transport.fetch(url, init);
+        const bytesIn = (await response.clone().arrayBuffer()).byteLength;
+        recorder.add({
+          kind,
+          route: transport.route,
+          side,
+          method,
+          origin: parsed.origin,
+          path: parsed.pathname,
+          rpcMethods,
+          startedAt: attemptStartedAt,
+          durationMs: recorder.time() - attemptStartedAt,
+          status: response.status,
+          ok: response.ok,
+          bytesOut: byteLength(init?.body),
+          bytesIn,
+        });
+        return response;
+      } catch (error) {
+        recorder.add({
+          kind,
+          route: transport.route,
+          side,
+          method,
+          origin: parsed.origin,
+          path: parsed.pathname,
+          rpcMethods,
+          startedAt: attemptStartedAt,
+          durationMs: recorder.time() - attemptStartedAt,
+          status: 0,
+          ok: false,
+          bytesOut: byteLength(init?.body),
+          bytesIn: 0,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        if (attempt >= attempts) throw error;
+      }
     }
   };
 }
