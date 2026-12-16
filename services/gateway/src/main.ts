@@ -55,6 +55,24 @@ function writeRelayerConfig(config: ReturnType<typeof loadConfig>, relayerKey: `
 }
 
 /**
+ * Waits until the relayer answers, so the gateway never accepts a payment it cannot pass on.
+ *
+ * @throws {Error} When the relayer stays unreachable for `timeoutMs`.
+ */
+async function relayerReady(url: string, timeoutMs = 90_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const answered = await fetch(`${url}/v1/details`).then(
+      (response) => response.ok,
+      () => false,
+    );
+    if (answered) return;
+    if (Date.now() > deadline) throw new Error(`relayer did not answer on ${url} within ${timeoutMs} ms`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
+/**
  * Starts the gateway, and the relayer next to it when `RELAYER_COMMAND` names one. The relayer gets its
  * own configuration file and none of the gateway's keys.
  */
@@ -115,7 +133,7 @@ async function main(): Promise<void> {
       })
     : undefined;
 
-  await asp.start();
+  await Promise.all([asp.start(), relayerCommand ? relayerReady(config.relayerUpstream) : undefined]);
   const relayerAddress = process.env.RELAYER_KEY ? privateKeyToAccount(process.env.RELAYER_KEY as `0x${string}`).address : process.env.RELAYER_ADDRESS;
   const app = createApp({ config, upstream, indexer, asp, log, exits, faucet, relayerAddress });
 

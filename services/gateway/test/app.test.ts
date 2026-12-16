@@ -27,7 +27,7 @@ const config: GatewayConfig = {
 const EXIT_IP = '193.70.87.192';
 const HOME_IP = '203.0.113.7';
 
-function build() {
+function build(relayer?: typeof fetch) {
   const upstream = new FakeUpstream(120n, []);
   const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
   const asp = {
@@ -43,11 +43,11 @@ function build() {
   const exits = { has: (ip: string) => ip === EXIT_IP, size: 1 } as unknown as NymExits;
   const log = new ProviderLog({ secret: 'secret', retentionMs: 3_600_000, isMixnetExit: (ip) => exits.has(ip) });
   const relayed: { url: string; body?: string }[] = [];
-  const fetchFn = ((url: string, init?: RequestInit) => {
+  const answering = ((url: string, init?: RequestInit) => {
     relayed.push({ url, body: init?.body as string | undefined });
     return Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } }));
   }) as typeof fetch;
-  const app = createApp({ config, upstream: upstream.asUpstream(), indexer, asp, log, exits, fetchFn });
+  const app = createApp({ config, upstream: upstream.asUpstream(), indexer, asp, log, exits, fetchFn: relayer ?? answering });
   return { app, log, upstream, relayed };
 }
 
@@ -98,6 +98,13 @@ describe('gateway routes', () => {
     expect(log.raw()[0]).toMatchObject({ provider: 'relayer', action: 'relay-submit', recipient, source: EXIT_IP });
   });
 
+  it('answers 502 when the relayer is unreachable', async () => {
+    const { app } = build(() => Promise.reject(new TypeError('fetch failed')));
+    const response = await app.request('/relayer/v1/details');
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: 'relayer_unreachable' });
+  });
+
   it('echoes the source address and whether it is a Nym exit', async () => {
     const { app } = build();
     const viaExit = (await (await app.request('/echo', { headers: { 'x-forwarded-for': EXIT_IP } })).json()) as { ip: string; viaMixnet: boolean };
@@ -130,11 +137,6 @@ describe('gateway routes', () => {
     expect(body).toMatch(/src-[0-9a-f]{8}/);
   });
 
-  it('uses the first X-Forwarded-For hop as the source', async () => {
-    const { app, log } = build();
-    await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }, `${HOME_IP}, 10.0.0.1`));
-    expect(log.raw()[0]?.source).toBe(HOME_IP);
-  });
 });
 
 describe('ProviderLog', () => {

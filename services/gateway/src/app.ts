@@ -157,7 +157,11 @@ export function createApp(deps: AppDeps): Hono {
       method,
       headers: { 'content-type': c.req.header('content-type') ?? 'application/json' },
       body: bodyText,
-    });
+    }).catch(() => undefined);
+    if (!response) {
+      record(c, started, 502, { provider: 'relayer', action: 'other', recipient });
+      return c.json({ error: 'relayer_unreachable' }, 502);
+    }
     const text = await response.text();
     const action = path.includes('/relay/') ? 'relay-submit' : path.includes('/quote/') ? 'relay-quote' : 'other';
     record(c, started, response.status, { provider: 'relayer', action, recipient });

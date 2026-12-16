@@ -53,7 +53,7 @@ process.stdout.write(Object.entries(env).map(([k, v]) => `${k}: ${JSON.stringify
 
 gcloud run deploy "$SERVICE" --project="$PROJECT" --region="$REGION" --image="$IMAGE" \
   --service-account="$SA" --allow-unauthenticated \
-  --min-instances=0 --max-instances=1 --concurrency=80 --cpu=1 --memory=1Gi --timeout=300 --cpu-boost \
+  --min-instances=0 --max-instances=1 --concurrency=80 --cpu=1 --memory=1Gi --timeout=300 --cpu-boost --no-cpu-throttling \
   --env-vars-file="$ENV_FILE" \
   --set-secrets=POSTMAN_KEY=operator-key:latest,FAUCET_KEY=operator-key:latest,RELAYER_KEY=relayer-key:latest,ASP_PRIVATE_KEY=asp-key:latest,LOG_SECRET=log-secret:latest \
   --quiet
