@@ -5,7 +5,7 @@ import type { Address, Hex } from 'viem';
 
 import { EndClient } from './end';
 import { DEPLOYMENT, SERVICES } from './network';
-import { NEW_PRICE, ROUTE_DROPPED, SAME_EXIT, isRouteFailure } from './route';
+import { NEW_PRICE, PAID_UNREAD, PAY_DROPPED, ROUTE_DROPPED, SAME_EXIT, isRouteFailure } from './route';
 import { seenSince } from './verdict';
 import { HOLD_EVERY_MS, QUOTE_FRESH_MS, holdLeft, type Action, type Hold } from './timing';
 import { newVaultKey, parseSealed, seal, unseal, type VaultKey } from './vault';
@@ -178,6 +178,11 @@ export function useWallet() {
           if (!route || !isRouteFailure(cause)) throw cause;
           close(route.end);
           if (route.end === 'pay') setQuote(undefined);
+          if (action === 'pay') {
+            // The payment may have left before the route went silent: the pool says so, on a new tunnel.
+            setNotes(undefined);
+            throw new Error(PAY_DROPPED);
+          }
           if (!route.again) throw new Error(ROUTE_DROPPED);
           setBusy('Opening a new tunnel');
           await work();
@@ -394,12 +399,18 @@ export function useWallet() {
           };
           update((s) => ({ payments: [...s.payments, payment] }));
           setQuote(undefined);
-          setNotes(await end.call('notes'));
-          await look('pay');
+          try {
+            setNotes(await end.call('notes'));
+            await look('pay');
+          } catch (cause) {
+            if (!isRouteFailure(cause)) throw cause;
+            close('pay');
+            throw new Error(PAID_UNREAD);
+          }
         },
         { end: 'pay' },
       ),
-    [look, open, price, quote, run, update],
+    [close, look, open, price, quote, run, update],
   );
 
   /**

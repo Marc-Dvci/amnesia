@@ -2,18 +2,20 @@
 
 This report covers the four points the Nym track asks for: every outbound flow with its route, the
 source address an echo service sees with and without the mixnet, the check that catches a routing
-bypass, and latency for real flows with and without the mixnet.
+bypass, and latency for real flows with and without the mixnet. Sections 5 and 6 go further: what the
+services can still link, and the same client reading the production pool on BNB Chain mainnet.
 
 The tables between the `generated` markers are written by
 `pnpm --filter @amnesia/harness routing-report results docs/ROUTING_REPORT.md` from the saved runs in
 [`results/`](../results). Nothing in them is typed by hand.
 
-| Source                                                                      | What it holds                                                         | How it was made                                                                                  |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`results/linkage/sessions/`](../results/linkage/sessions)                  | Every request of every experiment payment, with its route and latency | [Linkage experiment](../.github/workflows/linkage.yml) on GitHub runners, one runner per payment |
-| [`results/linkage/linkage.json`](../results/linkage/linkage.json)           | Linkage scores and latency per setup                                  | `pnpm --filter @amnesia/harness linkage results/linkage`                                         |
-| [`results/echo/`](../results/echo)                                          | Echo readings, plain network and Nym, from three runners              | [Echo comparison](../.github/workflows/echo.yml)                                                 |
-| [`results/browser/live-payment.json`](../results/browser/live-payment.json) | Bypass probes and every host the browser contacted, on the live page  | `LIVE_URL=https://amnesia-wallet.pages.dev pnpm --filter @amnesia/web e2e:live`                  |
+| Source                                                                      | What it holds                                                              | How it was made                                                                                  |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [`results/linkage/sessions/`](../results/linkage/sessions)                  | Every request of every experiment payment, with its route and latency      | [Linkage experiment](../.github/workflows/linkage.yml) on GitHub runners, one runner per payment |
+| [`results/linkage/linkage.json`](../results/linkage/linkage.json)           | Linkage scores and latency per setup                                       | `pnpm --filter @amnesia/harness linkage results/linkage`                                         |
+| [`results/echo/`](../results/echo)                                          | Echo readings, plain network and Nym, from three runners                   | [Echo comparison](../.github/workflows/echo.yml)                                                 |
+| [`results/mainnet/`](../results/mainnet)                                    | Reads of the production pool on BNB Chain, both routes, from three runners | [Mainnet reads](../.github/workflows/mainnet.yml)                                                |
+| [`results/browser/live-payment.json`](../results/browser/live-payment.json) | Bypass probes and every host the browser contacted, on the live page       | `LIVE_URL=https://amnesia-wallet.pages.dev pnpm --filter @amnesia/web e2e:live`                  |
 
 ## How Amnesia routes a payment
 
@@ -121,6 +123,10 @@ address: the RPC front forwards reads and broadcasts to `bsc-testnet-rpc.publicn
 from its own index, built from `bsc-prebsc-dataseed.bnbchain.org`), and the 0xbow relayer, in the same
 container, submits the proved withdrawals. Those requests carry what the client sent through the mixnet, never the client's
 address: the gateway only ever saw a Nym exit.
+
+The gateway stops when nobody uses it, so the page's host wakes it when somebody opens the page
+([`deploy/pages/wake.js`](../deploy/pages/wake.js)). That call goes from Cloudflare to the gateway, is the same for
+everybody, carries nothing of the visit, and is made at most once every ten minutes. The browser never makes it.
 
 ## 2. Source address, plain network against the mixnet
 
@@ -238,5 +244,60 @@ withdrawal, the amounts, and the size of the pool stay visible to anyone reading
 measured too: in the experiment the right deposit was among the last three before its payment in 24 of 24
 payments, Amnesia's 6 included, because each paid a minute or two after depositing
 ([timing table](../results/linkage/LINKAGE.md#can-timing-on-the-chain-alone-tie-each-payment-to-its-deposit)).
-The mixnet cannot hide that. The wallet counts the deposits since the user's own before each payment, with
-the same log read every visitor sends, and says where the deposit stood after it.
+The mixnet cannot hide that. Only other people's deposits can.
+
+How long does that take where real money moves? The production pool on BNB Chain answers it, because its history is
+public:
+
+<!-- generated:crowd -->
+
+Every deposit in 0xbow's production pool on BNB Chain, 244 from 2026-09-02 to 2026-12-23, read from its public history (block 141101330). For each one, how many others came in after it before its owner could have paid:
+
+| Wait before paying | Other deposits since, median | In the same asset, median | Deposits nobody followed | Deposits measured |
+| ------------------ | ---------------------------: | ------------------------: | -----------------------: | ----------------: |
+| An hour            |                            0 |                         0 |                     55 % |               244 |
+| Six hours          |                            1 |                         1 |                     37 % |               242 |
+| A day              |                            3 |                         1 |                     10 % |               240 |
+| Two days           |                            6 |                         3 |                      5 % |               234 |
+| A week             |                           17 |                         7 |                under 1 % |               217 |
+
+A payment shows its asset on chain, so only deposits in the same asset can hide it: three more of them take 43 hours to come in, at the median.
+
+<!-- /generated:crowd -->
+
+So the wallet does two things about it. The quote counts the deposits since the user's own, with the same log read
+every visitor sends, and offers to hold the payment until three more have come in
+([`apps/web/src/lib/timing.ts`](../apps/web/src/lib/timing.ts)). After the payment, the verdict says where the
+deposit stood.
+
+## 6. The same client on BNB Chain mainnet
+
+The payments above run on my own deployment on BSC testnet. This section points the same client at Privacy Pools v2
+in production on BNB Chain: 0xbow's pool, its ASP and its relayer
+([addresses](../deploy/deployments/bsc-mainnet.json)). It makes every read a wallet makes around a payment: a
+balance and a registration, the ASP's key, a scan of the whole pool for notes with the tree's root checked on chain,
+the association set, and a fee quote from the relayer. The accounts are new and hold nothing, so nothing is signed
+or sent to the chain. Run it with
+`pnpm --filter @amnesia/harness mainnet deploy/deployments/bsc-mainnet.json deploy/deployments/bsc-mainnet.services.json`.
+
+<!-- generated:mainnet -->
+
+3 runs, each on a fresh GitHub runner, chain 56: 57 requests through Nym, 3 of 3 tunnels leaving by a listed Nym exit.
+
+| Flow                                    | Service                                       | Plain median ms |              n | Through Nym median ms |              n |
+| --------------------------------------- | --------------------------------------------- | --------------: | -------------: | --------------------: | -------------: |
+| RPC reads (balances, keys, gas, nonces) | bsc-rpc.publicnode.com                        |              81 |             15 |                  1075 |             15 |
+| RPC event sync (pool logs)              | bsc-rpc.publicnode.com                        |              77 | 9 (18 refused) |                   851 | 3 (18 refused) |
+| ASP association-set leaves              | api-v2.0xbow.io                               |             138 |              3 |                  8517 |              3 |
+| ASP encryption key                      | api-v2.0xbow.io                               |             217 |              3 |                  6407 |              3 |
+| ASP pool event snapshot                 | api-v2.0xbow.io                               |             386 |              3 |                 57364 |              3 |
+| ASP note events                         | api-v2.0xbow.io                               |             235 |              3 |                 16657 |              3 |
+| Relayer details                         | relayer-v2-prod-149184580131.us-east1.run.app |             106 |              3 |                  6526 |              3 |
+| Relayer fee quote                       | relayer-v2-prod-149184580131.us-east1.run.app |             297 |              3 |                  1129 |              3 |
+| Echo service (measurement only)         | amnesia-gateway-jviijqrfdq-ew.a.run.app       |             217 |              3 |                  5207 |              3 |
+
+<!-- /generated:mainnet -->
+
+The refused log queries are part of the scan. The public RPC keeps no logs from September and answers 403, and the SDK
+then reads that history from the ASP. The pool snapshot is 1.1 MB, by far the largest answer, which is why it takes
+the longest through the mixnet.

@@ -99,6 +99,22 @@ export function crowdAfter(deposits: readonly PoolDeposit[], hours: number, now:
   };
 }
 
+/**
+ * How long it takes, at the median, for `count` more deposits in the same asset to follow a deposit. A payment
+ * shows its asset on chain, so only those can hide it.
+ *
+ * @returns Hours. `Infinity` when fewer than half of the deposits were ever followed by that many.
+ */
+export function hoursUntilFollowed(deposits: readonly PoolDeposit[], count: number): number {
+  const sorted = [...deposits].sort((a, b) => a.at - b.at);
+  return median(
+    sorted.map((d, i) => {
+      const nth = sorted.slice(i + 1).filter((other) => other.asset === d.asset)[count - 1];
+      return nth ? (nth.at - d.at) / 3_600_000 : Infinity;
+    }),
+  );
+}
+
 /** Does once, over one transport, every read a wallet makes around a payment. */
 export async function readProduction(
   deployment: PoolDeployment,

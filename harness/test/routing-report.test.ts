@@ -269,6 +269,9 @@ describe('the production pool on BNB Chain', () => {
     expect(table).toContain('3 from 2026-12-01 to 2026-12-22');
     expect(table).toContain('| An hour | 0 | 0 | 67 % | 3 |');
     expect(table).toContain('| A week | 1 | 1 | 33 % | 3 |');
+    expect(renderCrowd({ ...inputs, mainnet: [{ ...mainnet[0]!, deposits: [0, 1, 2, 7, 8, 9].map((h) => ({ at: h * hour, asset: 'bnb' })) }] })).toContain(
+      'three more of them take 7 hours to come in, at the median',
+    );
   });
 
   it('says so when no run is saved', () => {

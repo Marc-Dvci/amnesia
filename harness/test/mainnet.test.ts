@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { crowdAfter, readDeposits, type PoolDeposit } from '../src/mainnet.js';
+import { crowdAfter, hoursUntilFollowed, readDeposits, type PoolDeposit } from '../src/mainnet.js';
 
 const HOUR = 3_600_000;
 const START = Date.parse('2026-12-01T00:00:00Z');
@@ -21,6 +21,17 @@ describe('crowdAfter', () => {
 
   it('measures nothing on an empty pool', () => {
     expect(crowdAfter([], 24, START)).toEqual({ hours: 24, measured: 0, median: 0, medianSameAsset: 0, alone: 0 });
+  });
+});
+
+describe('hoursUntilFollowed', () => {
+  it('times the nth later deposit in the same asset, at the median', () => {
+    // First followers in bnb: 2 h, 48 h, never. In usd: 2.5 h, never. The median of the five is 48 h.
+    expect(hoursUntilFollowed([at(50), at(0), at(0.5, 'usd'), at(2), at(3, 'usd')], 1)).toBe(48);
+  });
+
+  it('is endless when most deposits were never followed by that many', () => {
+    expect(hoursUntilFollowed([at(0), at(1), at(2)], 2)).toBe(Infinity);
   });
 });
 

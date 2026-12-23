@@ -86,3 +86,16 @@ describe('holdLeft', () => {
     expect(holdLeft(held(0, HOLD_FOR + 5))).toBe(0);
   });
 });
+
+describe('REAL_WAIT', () => {
+  it("says what the production pool's saved history shows: three more deposits in the same asset, about two days", () => {
+    const path = fileURLToPath(new URL('../../../results/mainnet/mainnet-3.json', import.meta.url));
+    const { deposits } = JSON.parse(readFileSync(path, 'utf8')) as { deposits: { at: number; asset: string }[] };
+    const waits = deposits
+      .map((d, i) => (deposits.slice(i + 1).filter((other) => other.asset === d.asset)[HOLD_FOR - 1]?.at ?? Infinity) - d.at)
+      .sort((a, b) => a - b);
+    const days = waits[Math.ceil(waits.length / 2) - 1]! / 86_400_000;
+    expect(Math.round(days)).toBe(2);
+    expect(REAL_WAIT).toContain('three more in the same asset typically take about two days');
+  });
+});

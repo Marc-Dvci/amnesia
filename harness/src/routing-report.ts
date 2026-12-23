@@ -12,7 +12,7 @@ import { FLOW_EXPOSURE, FLOW_KINDS, type FlowKind } from '@amnesia/mixnet';
 
 import type { EchoRun } from './echo.js';
 import type { LinkageReport } from './linkage.js';
-import { crowdAfter, type MainnetRun } from './mainnet.js';
+import { crowdAfter, hoursUntilFollowed, type MainnetRun } from './mainnet.js';
 import type { SessionResult } from './session.js';
 
 /** One echo comparison, as `echo` saves it. */
@@ -303,7 +303,7 @@ const WAITS: readonly [number, string][] = [
   [1, 'An hour'],
   [6, 'Six hours'],
   [24, 'A day'],
-  [72, 'Three days'],
+  [48, 'Two days'],
   [168, 'A week'],
 ];
 
@@ -316,7 +316,8 @@ export function renderCrowd(inputs: RoutingInputs): string {
   const day = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
   const rows = WAITS.map(([hours, name]) => {
     const c = crowdAfter(last.deposits, hours, now);
-    return `| ${name} | ${c.median} | ${c.medianSameAsset} | ${Math.round(100 * c.alone)} % | ${c.measured} |`;
+    const alone = c.alone > 0 && c.alone < 0.01 ? 'under 1 %' : `${Math.round(100 * c.alone)} %`;
+    return `| ${name} | ${c.median} | ${c.medianSameAsset} | ${alone} | ${c.measured} |`;
   });
   return [
     `Every deposit in 0xbow's production pool on BNB Chain, ${last.deposits.length} from ${day(first)} to ${day(now)}, read from its public history (block ${last.snapshotBlock}). For each one, how many others came in after it before its owner could have paid:`,
@@ -324,6 +325,8 @@ export function renderCrowd(inputs: RoutingInputs): string {
     '| Wait before paying | Other deposits since, median | In the same asset, median | Deposits nobody followed | Deposits measured |',
     '|---|---:|---:|---:|---:|',
     ...rows,
+    '',
+    `A payment shows its asset on chain, so only deposits in the same asset can hide it: three more of them take ${Math.round(hoursUntilFollowed(last.deposits, 3))} hours to come in, at the median.`,
   ].join('\n');
 }
 

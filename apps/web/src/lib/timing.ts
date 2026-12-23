@@ -55,9 +55,9 @@ const span = (ms: number): string => (ms < 60_000 ? 'under a minute' : gap(ms));
 
 /**
  * How long that takes where real money moves: measured on 0xbow's production pool on BNB Chain, in the routing
- * report's table of waits (a test checks this sentence against `results/mainnet`).
+ * report's section 5 (a test checks this sentence against `results/mainnet`).
  */
-export const REAL_WAIT = "On BNB Chain's production pool, three others usually come in within a day.";
+export const REAL_WAIT = "On BNB Chain's production pool, three more in the same asset typically take about two days.";
 
 /**
  * What the chain's timing alone says about paying now: anyone can bet that a payment comes from one of the
