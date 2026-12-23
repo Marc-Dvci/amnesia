@@ -1,3 +1,5 @@
+import type { Address, Hex } from 'viem';
+
 import { gap } from './exposure';
 
 /**
@@ -16,6 +18,32 @@ export const RECORDED_SECONDS = {
 /** Something the wallet does that the person waits for. */
 export type Action = keyof typeof RECORDED_SECONDS | 'unlock' | 'restore' | 'exit';
 
+/**
+ * How long a quote stays payable, in milliseconds. The relayer holds its price for two minutes, and proving and
+ * sending a payment takes part of that, so an older quote is asked for again instead of being sent.
+ */
+export const QUOTE_FRESH_MS = 75_000;
+
+/** Deposits a held payment waits for. */
+export const HOLD_FOR = 3;
+
+/** How often a held payment counts the pool's deposits again, in milliseconds. */
+export const HOLD_EVERY_MS = 60_000;
+
+/** A payment put off until other deposits have come in after the person's own. */
+export interface Hold {
+  to: Address;
+  amount: Hex;
+  gasTopUp: boolean;
+  /** Deposits since the person's own when the wait began. */
+  from: number;
+  /** Deposits since the person's own at the last count. */
+  since: number;
+}
+
+/** Deposits a held payment still waits for. */
+export const holdLeft = ({ from, since }: Hold): number => Math.max(0, HOLD_FOR - (since - from));
+
 /** `m:ss`, from whole seconds. */
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -24,6 +52,12 @@ export function clock(seconds: number): string {
 
 /** A span of time in words, as the rest of the page writes it: `under a minute`, `4 min`, `2 h 05 min`. */
 const span = (ms: number): string => (ms < 60_000 ? 'under a minute' : gap(ms));
+
+/**
+ * How long that takes where real money moves: measured on 0xbow's production pool on BNB Chain, in the routing
+ * report's table of waits (a test checks this sentence against `results/mainnet`).
+ */
+export const REAL_WAIT = "On BNB Chain's production pool, three others usually come in within a day.";
 
 /**
  * What the chain's timing alone says about paying now: anyone can bet that a payment comes from one of the
@@ -38,7 +72,7 @@ export function timingNote(since: number | null | undefined, depositedAt: number
     return 'Timing: anyone can bet a payment comes from one of the last deposits before it. Waiting longer after your deposit makes yours harder to pick out.';
   }
   if (since === 0) {
-    return `Timing: yours is still the last deposit in the pool${when}. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out.`;
+    return `Timing: yours is still the last deposit in the pool${when}. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out. ${REAL_WAIT}`;
   }
   const others = since === 1 ? '1 other deposit' : `${since} other deposits`;
   return `Timing: ${others} since yours${when}. Anyone can bet a payment comes from one of the last deposits before it, so paying now leaves yours among the last ${since + 1}. Waiting for more makes it harder to pick out.`;

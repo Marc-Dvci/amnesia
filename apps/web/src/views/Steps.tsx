@@ -3,7 +3,7 @@ import { isAddress, type Address } from 'viem';
 import { generatePrivateKey, privateKeyToAddress } from 'viem/accounts';
 
 import { dollars, parseDollars, short, txUrl } from '../lib/format';
-import { timingNote } from '../lib/timing';
+import { HOLD_FOR, REAL_WAIT, holdLeft, timingNote, type Hold } from '../lib/timing';
 import { MIN_PASSPHRASE } from '../lib/vault';
 import type { Wallet } from '../lib/wallet';
 
@@ -121,6 +121,35 @@ function SealPlain({ wallet }: { wallet: Wallet }) {
   );
 }
 
+/** A payment waiting for other people's deposits, which are what hides one in time. */
+function Held({ wallet, hold }: { wallet: Wallet; hold: Hold }) {
+  const left = holdLeft(hold);
+  const busy = Boolean(wallet.busy);
+  return (
+    <div className="quote">
+      <p className="figure">
+        {HOLD_FOR - left} <small>of {HOLD_FOR} deposits</small>
+      </p>
+      {left > 0 ? (
+        <p role="status">
+          Your payment of {dollars(hold.amount)} tUSDT to {short(hold.to)} waits for {left === 1 ? '1 more deposit' : `${left} more deposits`} in the pool. This
+          page counts them every minute while it stays open. {REAL_WAIT}
+        </p>
+      ) : (
+        <p role="status">
+          {HOLD_FOR} others have deposited since you began to wait. Your payment of {dollars(hold.amount)} tUSDT to {short(hold.to)} is ready to review.
+        </p>
+      )}
+      <button className="primary" disabled={busy} onClick={() => void wallet.review(hold.to, hold.amount, hold.gasTopUp)}>
+        {left > 0 ? 'Review it now' : 'Review'}
+      </button>{' '}
+      <button disabled={busy} onClick={wallet.stopWaiting}>
+        Stop waiting
+      </button>
+    </div>
+  );
+}
+
 /** The wallet: get paid, put it in the pool, pay from the pool. */
 export function Steps({ wallet }: { wallet: Wallet }) {
   if (wallet.lock === 'locked') return <Unlock wallet={wallet} />;
@@ -129,7 +158,7 @@ export function Steps({ wallet }: { wallet: Wallet }) {
 }
 
 function Open({ wallet }: { wallet: Wallet }) {
-  const { saved, busy, notes, quote } = wallet;
+  const { saved, busy, notes, quote, hold } = wallet;
   const [pass, setPass] = useState('');
   const [putIn, setPutIn] = useState('1,200');
   const [to, setTo] = useState('');
@@ -226,7 +255,14 @@ function Open({ wallet }: { wallet: Wallet }) {
             <button disabled={Boolean(busy)} onClick={wallet.dropQuote}>
               Change
             </button>
+            {quote.crowd === null ? null : (
+              <button disabled={Boolean(busy)} onClick={wallet.waitForOthers}>
+                Wait for {HOLD_FOR} more deposits
+              </button>
+            )}
           </div>
+        ) : hold ? (
+          <Held wallet={wallet} hold={hold} />
         ) : (
           <form
             onSubmit={(e) => {
@@ -260,7 +296,7 @@ function Open({ wallet }: { wallet: Wallet }) {
             </button>
           </form>
         )}
-        {saved.deposit && !saved.exit && saved.payments.length === 0 && !quote ? (
+        {saved.deposit && !saved.exit && saved.payments.length === 0 && !quote && !hold ? (
           <div className="exit">
             <p>
               If the pool never approves your deposit, you can take it back to {short(saved.keys.address)}. That is public: the chain shows this account taking

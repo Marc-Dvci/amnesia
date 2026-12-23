@@ -4,6 +4,9 @@ export const SAME_EXIT = 'This tunnel came out of the same Nym exit as your othe
 /** What the page says when a mixnet route stops answering. */
 export const ROUTE_DROPPED = 'The mixnet route stopped answering. Press the button again: Amnesia opens a new tunnel for this step.';
 
+/** What the page says when a quote was left standing too long and has just been asked for again. */
+export const NEW_PRICE = 'The relayer holds a price for two minutes, so this is a new one. Press Pay to send it.';
+
 /**
  * Whether an error comes from the tunnel rather than from a service: a Nym exit that went silent, a
  * request that never came back, a connection closed halfway.

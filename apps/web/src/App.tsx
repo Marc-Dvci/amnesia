@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { RECORDED_SECONDS, clock } from './lib/timing';
+import { RECORDED_SECONDS, clock, holdLeft } from './lib/timing';
 import { useWallet, type Activity, type Wallet } from './lib/wallet';
 import { Probes } from './views/Probes';
 import { Recorded } from './views/Recorded';
@@ -41,6 +41,11 @@ export function App() {
   const wallet = useWallet();
   // The bypass check opens a tunnel too, but it is not a payment.
   const started = wallet.saved.paid || (Boolean(wallet.busy) && !wallet.probing);
+  // A held payment can wait for hours in a background tab: the tab says when it is ready.
+  const ready = wallet.hold !== undefined && holdLeft(wallet.hold) === 0;
+  useEffect(() => {
+    document.title = ready ? 'Ready to pay: Amnesia' : 'Amnesia: private payments on BNB Chain';
+  }, [ready]);
   return (
     <>
       <header>

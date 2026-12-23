@@ -69,10 +69,51 @@ describe('Steps, open', () => {
   });
 
   it('puts the timing of a payment made now next to its quote', () => {
-    const quote = { id: 'q', kind: 'address' as const, amount: dollars(300), fee: dollars(0), received: dollars(300), to: keys.address, crowd: 2 };
+    const quote = {
+      id: 'q',
+      kind: 'address' as const,
+      amount: dollars(300),
+      fee: dollars(0),
+      received: dollars(300),
+      to: keys.address,
+      crowd: 2,
+      gasTopUp: true,
+      at: Date.now(),
+    };
     const html = renderToStaticMarkup(<Steps wallet={wallet({ saved: { paid: true, deposit }, notes: { active: dollars(1200), pending: '0x0' }, quote })} />);
     expect(html).toContain('Timing: 2 other deposits since yours, made 2 min ago.');
     expect(html).toContain('paying now leaves yours among the last 3');
+    expect(html).toContain('Wait for 3 more deposits');
+  });
+
+  it('does not offer to wait when the deposits could not be counted', () => {
+    const quote = {
+      id: 'q',
+      kind: 'address' as const,
+      amount: dollars(300),
+      fee: dollars(0),
+      received: dollars(300),
+      to: keys.address,
+      crowd: null,
+      gasTopUp: true,
+      at: 0,
+    };
+    const html = renderToStaticMarkup(<Steps wallet={wallet({ saved: { paid: true, deposit }, notes: { active: dollars(1200), pending: '0x0' }, quote })} />);
+    expect(html).not.toContain('more deposits');
+  });
+
+  it.each([
+    [1, 'waits for 2 more deposits in the pool', 'Review it now'],
+    [2, 'waits for 1 more deposit in the pool', 'Review it now'],
+    [3, '3 others have deposited since you began to wait', 'Review<'],
+  ])('shows a held payment after %i deposits', (since, says, button) => {
+    const hold = { to: keys.address, amount: dollars(300), gasTopUp: true, from: 0, since };
+    const html = renderToStaticMarkup(<Steps wallet={wallet({ saved: { paid: true, deposit }, notes: { active: dollars(1200), pending: '0x0' }, hold })} />);
+    expect(html).toContain(says);
+    expect(html).toContain(button);
+    expect(html).toContain('300 tUSDT to 0x1111…1111');
+    expect(html).toContain('Stop waiting');
+    expect(html).not.toContain('Take the deposit back');
   });
 });
 

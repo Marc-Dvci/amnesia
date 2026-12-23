@@ -5,9 +5,9 @@ import type { Address, Hex } from 'viem';
 
 import { EndClient } from './end';
 import { DEPLOYMENT, SERVICES } from './network';
-import { ROUTE_DROPPED, SAME_EXIT, isRouteFailure } from './route';
+import { NEW_PRICE, ROUTE_DROPPED, SAME_EXIT, isRouteFailure } from './route';
 import { seenSince } from './verdict';
-import type { Action } from './timing';
+import { HOLD_EVERY_MS, QUOTE_FRESH_MS, holdLeft, type Action, type Hold } from './timing';
 import { newVaultKey, parseSealed, seal, unseal, type VaultKey } from './vault';
 import type { Echo, End, Quote, ServiceEvent } from './protocol';
 
@@ -87,7 +87,8 @@ export function useWallet() {
   const [activity, setActivity] = useState<Activity>();
   const [error, setError] = useState<string>();
   const [notes, setNotes] = useState<{ active: Hex; pending: Hex }>();
-  const [quote, setQuote] = useState<Quote & { to: Address; crowd: number | null }>();
+  const [quote, setQuote] = useState<Quote & { to: Address; crowd: number | null; gasTopUp: boolean; at: number }>();
+  const [hold, setHold] = useState<Hold>();
   const [sent, setSent] = useState<LiveCounts>({ deposit: 0, pay: 0 });
   const [probes, setProbes] = useState<Probe[]>();
   const [probing, setProbing] = useState(false);
@@ -221,6 +222,7 @@ export function useWallet() {
       setSaved(next);
       setNotes(undefined);
       setQuote(undefined);
+      setHold(undefined);
       setProbes(undefined);
       setSent({ deposit: 0, pay: 0 });
       setLock('open');
@@ -317,27 +319,56 @@ export function useWallet() {
     [open, run],
   );
 
-  const review = useCallback(
-    (to: Address, amount: Hex, gasTopUp: boolean) =>
-      run(
-        'review',
-        async () => {
-          const end = await open('pay');
-          const quoted = await end.call('quote', { to, amount, gasTopUp });
-          // How many deposits came after this one: the timing a payment made now would show.
-          const depositTx = state.current.deposit?.txHash;
-          const crowd = depositTx
-            ? await end.call('crowd', { depositTx }).then(
-                (c) => c.since,
-                () => null,
-              )
-            : null;
-          setQuote({ ...quoted, to, crowd });
-        },
-        { end: 'pay', again: true },
-      ),
-    [open, run],
+  /** Deposits the pool took after the person's own; null when that could not be read. */
+  const countSince = useCallback(async (end: EndClient): Promise<number | null> => {
+    const depositTx = state.current.deposit?.txHash;
+    if (!depositTx) return null;
+    return end.call('crowd', { depositTx }).then(
+      (c) => c.since,
+      () => null,
+    );
+  }, []);
+
+  /** Asks the relayer for its price, and the pool for the timing a payment made now would show. */
+  const price = useCallback(
+    async (to: Address, amount: Hex, gasTopUp: boolean) => {
+      const end = await open('pay');
+      const quoted = await end.call('quote', { to, amount, gasTopUp });
+      const at = Date.now();
+      setQuote({ ...quoted, to, crowd: await countSince(end), gasTopUp, at });
+      setHold(undefined);
+    },
+    [countSince, open],
   );
+
+  const review = useCallback(
+    (to: Address, amount: Hex, gasTopUp: boolean) => run('review', () => price(to, amount, gasTopUp), { end: 'pay', again: true }),
+    [price, run],
+  );
+
+  /** Puts the reviewed payment off until other deposits have come in after the person's own. */
+  const waitForOthers = useCallback(() => {
+    if (!quote || quote.crowd === null) return;
+    setHold({ to: quote.to, amount: quote.amount, gasTopUp: quote.gasTopUp, from: quote.crowd, since: quote.crowd });
+    setQuote(undefined);
+  }, [quote]);
+
+  // While a payment is held, the paying end counts the pool's deposits once a minute, with the same request
+  // every visitor's wallet sends. A count that fails is taken again on a new tunnel a minute later.
+  useEffect(() => {
+    if (!hold || busy || holdLeft(hold) === 0) return;
+    const timer = setTimeout(() => {
+      void open('pay')
+        .then(countSince)
+        .catch(() => null)
+        .then((since) => {
+          if (since === null) close('pay');
+          setBusy(undefined);
+          setHold((held) => (held === hold ? { ...held, since: since ?? held.since } : held));
+        });
+    }, HOLD_EVERY_MS);
+    return () => clearTimeout(timer);
+  }, [busy, close, countSince, hold, open]);
 
   const pay = useCallback(
     () =>
@@ -345,6 +376,11 @@ export function useWallet() {
         'pay',
         async () => {
           if (!quote) return;
+          if (Date.now() - quote.at > QUOTE_FRESH_MS) {
+            setBusy('Asking the relayer for a new price');
+            await price(quote.to, quote.amount, quote.gasTopUp);
+            throw new Error(NEW_PRICE);
+          }
           const end = await open('pay');
           const { txHash } = await end.call('confirm', { id: quote.id });
           const payment: Payment = {
@@ -363,7 +399,7 @@ export function useWallet() {
         },
         { end: 'pay' },
       ),
-    [look, open, quote, run, update],
+    [look, open, price, quote, run, update],
   );
 
   /**
@@ -379,6 +415,7 @@ export function useWallet() {
           if (!state.current.deposit || state.current.payments.length > 0) return;
           close('pay');
           setQuote(undefined);
+          setHold(undefined);
           const end = await open('deposit');
           const { txHash, value } = await end.call('exit');
           update({ exit: { txHash, value, at: Date.now() } });
@@ -430,6 +467,7 @@ export function useWallet() {
     setSaved(state.current);
     setNotes(undefined);
     setQuote(undefined);
+    setHold(undefined);
     setSent({ deposit: 0, pay: 0 });
     setProbes(undefined);
   }, [closeAll]);
@@ -442,6 +480,7 @@ export function useWallet() {
     error,
     notes,
     quote,
+    hold,
     sent,
     probes,
     probing,
@@ -449,6 +488,8 @@ export function useWallet() {
     deposit,
     findNotes,
     review,
+    waitForOthers,
+    stopWaiting: () => setHold(undefined),
     pay,
     exit,
     probe,

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { RECORDED_SECONDS, clock, timingNote, timingVerdict } from '../src/lib/timing';
+import { HOLD_FOR, REAL_WAIT, RECORDED_SECONDS, clock, holdLeft, timingNote, timingVerdict } from '../src/lib/timing';
 
 const LIVE = fileURLToPath(new URL('../../../results/browser/live-payment.json', import.meta.url));
 
@@ -44,7 +44,8 @@ describe('timingNote', () => {
 
   it('says the deposit is still the last one, and how long ago it was made', () => {
     expect(timingNote(0, minutesAgo(2), now)).toBe(
-      'Timing: yours is still the last deposit in the pool, made 2 min ago. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out.',
+      'Timing: yours is still the last deposit in the pool, made 2 min ago. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out. ' +
+        REAL_WAIT,
     );
   });
 
@@ -69,5 +70,19 @@ describe('timingVerdict', () => {
 
   it('gives the time alone when the count is unknown', () => {
     expect(timingVerdict(null, 30_000)).toBe('your deposit and this payment are under a minute apart on the chain.');
+  });
+});
+
+describe('holdLeft', () => {
+  const held = (from: number, since: number) => ({ to: '0x0' as const, amount: '0x0' as const, gasTopUp: false, from, since });
+
+  it('counts only the deposits that came in after the wait began', () => {
+    expect(holdLeft(held(4, 4))).toBe(HOLD_FOR);
+    expect(holdLeft(held(4, 4 + HOLD_FOR - 1))).toBe(1);
+  });
+
+  it('is over at the last deposit it waited for, and stays over', () => {
+    expect(holdLeft(held(0, HOLD_FOR))).toBe(0);
+    expect(holdLeft(held(0, HOLD_FOR + 5))).toBe(0);
   });
 });
