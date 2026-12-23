@@ -72,45 +72,59 @@ async function relayerReady(url: string, timeoutMs = 90_000): Promise<void> {
 }
 
 /**
- * Starts the gateway, and the relayer next to it when `RELAYER_COMMAND` names one. The relayer gets its
- * own configuration file and none of the gateway's keys.
+ * Starts the 0xbow relayer next to the gateway, with its own configuration file and none of the gateway's keys.
+ * The gateway stops if the relayer does.
+ *
+ * @returns A promise that resolves once the relayer answers.
+ */
+function startRelayer(command: string, config: ReturnType<typeof loadConfig>): Promise<void> {
+  const relayerKey = process.env.RELAYER_KEY as `0x${string}` | undefined;
+  const relayer = spawn(command, {
+    shell: true,
+    stdio: 'inherit',
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      NODE_ENV: 'production',
+      CONFIG_PATH: relayerKey ? writeRelayerConfig(config, relayerKey) : process.env.CONFIG_PATH,
+      PORT: new URL(config.relayerUpstream).port || '3000',
+      RELAYER_ALERTS_DISABLED: 'true',
+      ALLOW_MOCK_RATE_PROVIDER: 'true',
+    },
+  });
+  relayer.on('exit', (code) => {
+    console.error(`relayer exited with ${code}`);
+    process.exit(1);
+  });
+  return relayerReady(config.relayerUpstream);
+}
+
+/** One line per start-up step, with the time since the process started. */
+const step = (msg: string, fields: Record<string, unknown> = {}): void =>
+  console.log(JSON.stringify({ msg, afterMs: Math.round(process.uptime() * 1000), ...fields }));
+
+/**
+ * Starts the gateway. It listens as soon as the pool's index and the Nym exit list are ready, and the relayer,
+ * which takes longest to boot, starts after that: a wallet needs it only once its deposit is approved.
  */
 async function main(): Promise<void> {
   const config = loadConfig();
-
-  const relayerCommand = process.env.RELAYER_COMMAND;
-  if (relayerCommand) {
-    const relayerKey = process.env.RELAYER_KEY as `0x${string}` | undefined;
-    const configPath = relayerKey ? writeRelayerConfig(config, relayerKey) : process.env.CONFIG_PATH;
-    const relayer = spawn(relayerCommand, {
-      shell: true,
-      stdio: 'inherit',
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        NODE_ENV: 'production',
-        CONFIG_PATH: configPath,
-        PORT: new URL(config.relayerUpstream).port || '3000',
-        RELAYER_ALERTS_DISABLED: 'true',
-        ALLOW_MOCK_RATE_PROVIDER: 'true',
-      },
-    });
-    relayer.on('exit', (code) => {
-      console.error(`relayer exited with ${code}`);
-      process.exit(1);
-    });
-  }
-
   const upstream = new UpstreamRpc(config.upstreamRpc);
   const indexer = new ChainIndexer(new UpstreamRpc(config.indexRpc), config.deployment, config.logsChunk);
+  const exits = new NymExits();
+  const exitsLoaded = exits.refresh();
   const checkpointer = config.indexCheckpoint ? new Checkpointer(indexer, checkpointStore(config.indexCheckpoint)) : undefined;
+  const save = (force = false): Promise<unknown> =>
+    (checkpointer?.save(force) ?? Promise.resolve()).catch((error: unknown) => console.error('checkpoint not saved', error));
   if (checkpointer) {
     const restored = await checkpointer.restore().catch((error: unknown) => {
       console.error('checkpoint not restored, indexing from the deployment block', error);
       return false;
     });
-    console.log(JSON.stringify({ msg: 'index checkpoint', restored, indexedThrough: indexer.indexedThrough.toString(), logs: indexer.logCount }));
+    step('index checkpoint', { restored, indexedThrough: indexer.indexedThrough.toString(), logs: indexer.logCount });
   }
+  // A long catch-up saves as it goes, so an instance stopped halfway leaves its progress to the next one.
+  const saving = setInterval(() => void save(), 5_000);
   const asp = new AspService({
     indexer,
     deployment: config.deployment,
@@ -119,8 +133,6 @@ async function main(): Promise<void> {
     postmanKey: config.postmanKey,
     approvalDelaySec: config.approvalDelaySec,
   });
-  const exits = new NymExits();
-  await exits.refresh();
   const log = new ProviderLog({
     secret: config.logSecret,
     retentionMs: config.publicRetentionMs,
@@ -138,28 +150,33 @@ async function main(): Promise<void> {
       })
     : undefined;
 
-  await Promise.all([asp.start(), relayerCommand ? relayerReady(config.relayerUpstream) : undefined]);
+  await Promise.all([asp.start(), exitsLoaded]);
+  clearInterval(saving);
+  step('index ready', { indexedThrough: indexer.indexedThrough.toString(), asp: asp.stats(), nymExits: exits.size });
+
+  let relayerUp!: () => void;
+  const relayerAnswers = new Promise<void>((resolve) => (relayerUp = resolve));
   const relayerAddress = process.env.RELAYER_KEY ? privateKeyToAccount(process.env.RELAYER_KEY as `0x${string}`).address : process.env.RELAYER_ADDRESS;
-  const app = createApp({ config, upstream, indexer, asp, log, exits, faucet, relayerAddress });
+  const app = createApp({ config, upstream, indexer, asp, log, exits, faucet, relayerAddress, relayerReady: relayerAnswers });
 
   const tick = async (): Promise<void> => {
     await asp.tick();
-    await checkpointer?.save();
+    await save();
   };
   setInterval(() => void tick().catch((error: unknown) => console.error('asp tick failed', error)), 15_000).unref();
-  await checkpointer?.save().catch((error: unknown) => console.error('checkpoint not saved', error));
   // Cloud Run sends SIGTERM ten seconds before it stops an idle instance.
-  process.once('SIGTERM', () => {
-    void (checkpointer?.save(true) ?? Promise.resolve(false))
-      .catch((error: unknown) => console.error('checkpoint not saved', error))
-      .finally(() => process.exit(0));
-  });
+  process.once('SIGTERM', () => void save(true).finally(() => process.exit(0)));
 
-  serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
-    console.log(
-      JSON.stringify({ msg: 'gateway listening', port: info.port, indexedThrough: indexer.indexedThrough.toString(), asp: asp.stats(), nymExits: exits.size }),
-    );
+  await new Promise<void>((resolve) => {
+    serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
+      step('gateway listening', { port: info.port });
+      resolve();
+    });
   });
+  if (process.env.RELAYER_COMMAND) await startRelayer(process.env.RELAYER_COMMAND, config);
+  relayerUp();
+  step('relayer ready');
+  await save();
 }
 
 main().catch((error: unknown) => {

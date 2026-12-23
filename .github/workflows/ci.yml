@@ -85,5 +85,7 @@ jobs:
           curl -fsS http://127.0.0.1:8080/health | tee health.json
           curl -fsS http://127.0.0.1:8080/deployment > /dev/null
           curl -fsS http://127.0.0.1:8080/provider/chain | node -e 'const c=JSON.parse(require("fs").readFileSync(0,"utf8")); if (!(c.deposits.length > 0)) process.exit(1); console.log(`${c.deposits.length} deposits, ${c.withdrawals.length} withdrawals`)'
+      - name: The relayer behind it answers
+        run: curl -fsS --max-time 90 http://127.0.0.1:8080/relayer/v1/details > /dev/null
       - if: failure()
         run: docker logs gateway | tail -80

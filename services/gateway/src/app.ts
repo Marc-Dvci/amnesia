@@ -21,6 +21,8 @@ export interface AppDeps {
   exits: NymExits;
   faucet?: Faucet;
   relayerAddress?: string;
+  /** Resolves once the relayer answers. The relayer routes wait for it; everything else is served before. */
+  relayerReady?: Promise<void>;
   fetchFn?: typeof fetch;
   now?: () => number;
 }
@@ -187,6 +189,7 @@ export function createApp(deps: AppDeps): Hono {
         recipient = undefined;
       }
     }
+    await deps.relayerReady?.catch(() => undefined);
     const response = await fetchFn(`${config.relayerUpstream}${path}${query}`, {
       method,
       headers: { 'content-type': c.req.header('content-type') ?? 'application/json' },

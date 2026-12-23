@@ -34,7 +34,7 @@ const config: GatewayConfig = {
 const EXIT_IP = '193.70.87.192';
 const HOME_IP = '203.0.113.7';
 
-function build(logs: RawLog[] = [], relayer?: typeof fetch) {
+function build(logs: RawLog[] = [], relayer?: typeof fetch, relayerReady?: Promise<void>) {
   const upstream = new FakeUpstream(120n, logs);
   const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
   const asp = {
@@ -54,7 +54,7 @@ function build(logs: RawLog[] = [], relayer?: typeof fetch) {
     relayed.push({ url, body: init?.body as string | undefined });
     return Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } }));
   }) as typeof fetch;
-  const app = createApp({ config, upstream: upstream.asUpstream(), indexer, asp, log, exits, fetchFn: relayer ?? answering });
+  const app = createApp({ config, upstream: upstream.asUpstream(), indexer, asp, log, exits, fetchFn: relayer ?? answering, relayerReady });
   return { app, log, upstream, relayed };
 }
 
@@ -103,6 +103,18 @@ describe('gateway routes', () => {
     });
     expect(relayed[0]?.url).toBe('http://relayer.test/v1/relay/evm/97/withdrawal');
     expect(log.raw()[0]).toMatchObject({ provider: 'relayer', action: 'relay-submit', recipient, source: EXIT_IP });
+  });
+
+  it('serves every other route before the relayer is up, and holds a relayer request until it is', async () => {
+    let up!: () => void;
+    const { app, relayed } = build([], undefined, new Promise<void>((resolve) => (up = resolve)));
+    const held = app.request('/relayer/v1/details');
+    expect((await app.request('/health')).status).toBe(200);
+    expect((await app.request('/echo')).status).toBe(200);
+    expect(relayed).toHaveLength(0);
+    up();
+    expect((await held).status).toBe(200);
+    expect(relayed).toHaveLength(1);
   });
 
   it('answers 502 when the relayer is unreachable', async () => {

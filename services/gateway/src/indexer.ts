@@ -66,6 +66,18 @@ const byPosition = (a: Position, b: Position): number => (a.blockNumber === b.bl
 
 const lowerHex = (value: string): string => value.toLowerCase();
 
+/** One block range as the upstream returned it, ready to be added to the index in a single step. */
+interface Chunk {
+  to: bigint;
+  logs: RawLog[];
+  times: ReadonlyMap<bigint, number>;
+}
+
+/** Block ranges read at the same time while catching up. */
+const PARALLEL_CHUNKS = 8;
+/** Attempts per block range before a sync gives up. */
+const CHUNK_ATTEMPTS = 3;
+
 /** An `eth_getLogs` filter as a client sends it. */
 export interface LogFilter {
   address?: string | string[];
@@ -113,6 +125,7 @@ export class ChainIndexer {
     private readonly rpc: UpstreamRpc,
     private readonly deployment: GatewayDeployment,
     private readonly chunk: bigint = 9_000n,
+    private readonly retryDelayMs = 400,
   ) {
     this.lastBlock = BigInt(deployment.deploymentBlock) - 1n;
   }
@@ -139,18 +152,45 @@ export class ChainIndexer {
     return this.syncing;
   }
 
+  /**
+   * Reads the missing block ranges several at a time and adds them in chain order. Each range is added in one
+   * step with no wait inside it, so a state exported at any moment holds whole ranges only.
+   */
   private async run(): Promise<bigint> {
     const head = await this.rpc.blockNumber();
-    const addresses = this.contracts();
     while (this.lastBlock < head) {
-      const from = this.lastBlock + 1n;
-      const to = from + this.chunk - 1n < head ? from + this.chunk - 1n : head;
-      const logs = await this.rpc.logs(addresses, from, to);
-      logs.sort((a, b) => byPosition(this.positionOf(a), this.positionOf(b)));
-      for (const log of logs) await this.ingest(log);
-      this.lastBlock = to;
+      const reads: Promise<Chunk>[] = [];
+      for (let from = this.lastBlock + 1n; from <= head && reads.length < PARALLEL_CHUNKS; from += this.chunk) {
+        const to = from + this.chunk - 1n;
+        reads.push(this.read(from, to < head ? to : head));
+      }
+      for (const { to, logs, times } of await Promise.all(reads)) {
+        for (const [block, time] of times) this.blockTimes.set(block, time);
+        for (const log of logs) this.ingest(log);
+        this.lastBlock = to;
+      }
     }
     return this.lastBlock;
+  }
+
+  /** Reads one block range and the times of its blocks. A range that fails is asked for again. */
+  private async read(from: bigint, to: bigint): Promise<Chunk> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const logs = await this.rpc.logs(this.contracts(), from, to);
+        logs.sort((a, b) => byPosition(this.positionOf(a), this.positionOf(b)));
+        return { to, logs, times: await this.missingTimes(logs) };
+      } catch (error) {
+        if (attempt >= CHUNK_ATTEMPTS) throw error;
+        await new Promise((resolve) => setTimeout(resolve, attempt * this.retryDelayMs));
+      }
+    }
+  }
+
+  /** The times of the blocks holding these logs that the index does not know yet. */
+  private async missingTimes(logs: readonly RawLog[]): Promise<Map<bigint, number>> {
+    const blocks = [...new Set(logs.map((log) => BigInt(log.blockNumber)))].filter((block) => !this.blockTimes.has(block));
+    return new Map(await Promise.all(blocks.map(async (block) => [block, await this.rpc.blockTime(block)] as const)));
   }
 
   /** True when every address a log filter names is one of the pool's contracts, so the index holds all its logs. */
@@ -231,7 +271,8 @@ export class ChainIndexer {
     }
     if (this.rawLogs.length > 0) throw new Error('the indexer already holds logs');
     for (const [block, time] of Object.entries(state.blockTimes)) this.blockTimes.set(BigInt(block), time);
-    for (const log of state.logs) await this.ingest(log);
+    for (const [block, time] of await this.missingTimes(state.logs)) this.blockTimes.set(block, time);
+    for (const log of state.logs) this.ingest(log);
     const through = BigInt(state.indexedThrough);
     if (through > this.lastBlock) this.lastBlock = through;
   }
@@ -240,10 +281,10 @@ export class ChainIndexer {
     return { blockNumber: BigInt(log.blockNumber), txHash: log.transactionHash, logIndex: Number(BigInt(log.logIndex)) };
   }
 
-  private async ingest(log: RawLog): Promise<void> {
+  /** Adds one log. Its block time is already known. */
+  private ingest(log: RawLog): void {
     this.rawLogs.push(log);
     const at = this.positionOf(log);
-    if (!this.blockTimes.has(at.blockNumber)) this.blockTimes.set(at.blockNumber, await this.rpc.blockTime(at.blockNumber));
     const address = lowerHex(log.address);
     const decode = (abi: Abi): { eventName: string; args: Record<string, unknown> } | undefined => {
       try {

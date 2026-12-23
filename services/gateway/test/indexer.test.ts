@@ -1,7 +1,8 @@
 import { HttpASPDataProvider, type IHTTPClient } from '@0xbow/privacy-pools-v2-sdk';
 import { describe, expect, it } from 'vitest';
 
-import { ChainIndexer } from '../src/indexer.js';
+import { ChainIndexer, type IndexerState } from '../src/indexer.js';
+import type { RawLog, UpstreamRpc } from '../src/upstream.js';
 import { ABIS, DEPLOYMENT, FakeUpstream, NATIVE, rawLog } from './fixtures.js';
 
 const ALICE = '0x00000000000000000000000000000000000a11ce';
@@ -167,6 +168,80 @@ describe('ChainIndexer', () => {
     const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
     await indexer.sync();
     expect(indexer.deposits).toEqual([]);
+  });
+
+  describe('catches up on a long gap', () => {
+    const deposit = (block: number): RawLog =>
+      rawLog(
+        ABIS.pool,
+        'Deposited',
+        { outputCommitment: BigInt(block), asset: NATIVE, depositedValue: 1n, caller: ALICE },
+        { address: DEPLOYMENT.poolAddress, block, tx: `0x${block.toString(16).padStart(64, '0')}`, index: 0 },
+      );
+    const blocks = [101, 109, 110, 133, 150, 151, 178, 199];
+
+    /** The fake chain, answering later ranges first, with every call counted. */
+    function slowChain(failures = new Map<bigint, number>()): { upstream: UpstreamRpc; busiest: () => number; asked: bigint[] } {
+      const inner = new FakeUpstream(199n, blocks.map(deposit)).asUpstream();
+      const asked: bigint[] = [];
+      let open = 0;
+      let busiest = 0;
+      const upstream = {
+        ...inner,
+        blockTime: async (block: bigint) => {
+          await new Promise((resolve) => setTimeout(resolve, 4));
+          return inner.blockTime(block);
+        },
+        logs: async (addresses: readonly `0x${string}`[], from: bigint, to: bigint) => {
+          asked.push(from);
+          busiest = Math.max(busiest, ++open);
+          await new Promise((resolve) => setTimeout(resolve, 12 - Number(from % 10n)));
+          open -= 1;
+          const left = failures.get(from) ?? 0;
+          if (left > 0) {
+            failures.set(from, left - 1);
+            throw new Error('eth_getLogs: too many requests');
+          }
+          return inner.logs(addresses, from, to);
+        },
+      } as unknown as UpstreamRpc;
+      return { upstream, busiest: () => busiest, asked };
+    }
+
+    it('reads eight ranges at a time and keeps chain order whatever answers first', async () => {
+      const chain = slowChain();
+      const indexer = new ChainIndexer(chain.upstream, DEPLOYMENT, 7n, 0);
+      await indexer.sync();
+      expect(chain.busiest()).toBe(8);
+      expect(indexer.deposits.map((d) => Number(d.blockNumber))).toEqual(blocks);
+      expect(indexer.indexedThrough).toBe(199n);
+      expect(new Set(chain.asked).size).toBe(chain.asked.length);
+    });
+
+    it('exports whole ranges only while it reads, so resuming never repeats or drops an event', async () => {
+      const indexer = new ChainIndexer(slowChain().upstream, DEPLOYMENT, 5n, 0);
+      const states: IndexerState[] = [];
+      const timer = setInterval(() => states.push(structuredClone(indexer.exportState())), 1);
+      await indexer.sync();
+      clearInterval(timer);
+      const partial = states.filter((state) => state.logs.length > 0 && state.logs.length < blocks.length);
+      expect(partial.length).toBeGreaterThan(0);
+      for (const state of partial) {
+        const resumed = new ChainIndexer(slowChain().upstream, DEPLOYMENT, 50n, 0);
+        await resumed.importState(state);
+        await resumed.sync();
+        expect(resumed.deposits.map((d) => Number(d.blockNumber))).toEqual(blocks);
+      }
+    });
+
+    it('asks again for a range the node refused, and gives up after three refusals', async () => {
+      const recovering = new ChainIndexer(slowChain(new Map([[120n, 2]])).upstream, DEPLOYMENT, 20n, 0);
+      await recovering.sync();
+      expect(recovering.deposits).toHaveLength(blocks.length);
+      const refused = new ChainIndexer(slowChain(new Map([[120n, 3]])).upstream, DEPLOYMENT, 20n, 0);
+      await expect(refused.sync()).rejects.toThrow('too many requests');
+      expect(refused.indexedThrough).toBe(99n);
+    });
   });
 
   describe('answers eth_getLogs from the index', () => {
