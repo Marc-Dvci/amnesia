@@ -1,6 +1,7 @@
 # Amnesia
 
 [![CI](https://github.com/Marc-Dvci/amnesia/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Dvci/amnesia/actions/workflows/ci.yml)
+[![Live check](https://github.com/Marc-Dvci/amnesia/actions/workflows/smoke.yml/badge.svg)](https://github.com/Marc-Dvci/amnesia/actions/workflows/smoke.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-0057b8)](LICENSE)
 [![Live on BSC testnet](https://img.shields.io/badge/live-amnesia--wallet.pages.dev-ffb81c)](https://amnesia-wallet.pages.dev)
 
@@ -22,22 +23,23 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 | Tracks      | Nym: Network Privacy for Wallets, Apps and Agents · Privacy Pools v2: Private Payments, Swaps, and Yield                                                                                             |
 | Built with  | Privacy Pools v2 SDK 1.1.0 · `@nymproject/mix-fetch` 3.1.2 · BSC testnet (chain 97) · viem · React · Cloud Run · Cloudflare Pages                                                                    |
 | Headline    | The services' logs tied 18 of 18 payments to their deposit without Amnesia, and 0 of 6 through it                                                                                                    |
+| Mainnet     | The same client reads 0xbow's production pool, ASP and relayer on BNB Chain through Nym, in three recorded runs ([§6](docs/ROUTING_REPORT.md#6-the-same-client-on-bnb-chain-mainnet))                |
 
 [For judges](#for-judges) · [See it work](#see-it-work) · [How it works](#how-it-works) · [Evidence](#evidence) · [Run it](#run-it) · [Routing report](docs/ROUTING_REPORT.md)
 
 ## For judges
 
-| Criterion                                       | Where it is answered                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Nym**: network-flow coverage (30 %)           | [Routing report §1](docs/ROUTING_REPORT.md#1-every-outbound-flow): every flow with its route, every clearnet exception explained. Checked from the gateway's side too: every request naming an Amnesia payment came from a listed Nym exit, 123 of 123 ([§1](docs/ROUTING_REPORT.md#checked-from-the-services-side)). Classifier: [`packages/mixnet/src/flows.ts`](packages/mixnet/src/flows.ts). One routed `fetch` for the SDK and viem: [`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts), [`sdk.ts`](packages/mixnet/src/sdk.ts)     |
-| **Nym**: routing report (25 %)                  | [`docs/ROUTING_REPORT.md`](docs/ROUTING_REPORT.md): echo address with and without Nym from three runners, six bypass layers and the live probe result, latency for ten wallet flows and the echo probe. Generated from [`results/`](results) by [`harness/src/routing-report.ts`](harness/src/routing-report.ts)                                                                                                                                                                                                                                |
-| **Nym**: end to end on BNB Chain (25 %)         | The [live wallet](https://amnesia-wallet.pages.dev). A recorded run on the public page: [`results/browser/live-payment.json`](results/browser/live-payment.json); a payment to another pool account: [`live-transfer.json`](results/browser/live-transfer.json) (recorded before EventSource and WebRTC joined the bypass check); a deposit taken back with a ragequit: [`live-exit.json`](results/browser/live-exit.json). 24 experiment payments with their BSC testnet transactions: [`results/linkage/sessions/`](results/linkage/sessions) |
-| **Nym**: use of the BNB stack (20 %)            | Privacy Pools v2 deployed on BSC testnet ([addresses](#deployed-on-bsc-testnet)), a BEP-20 test dollar ([`contracts/src/TestDollar.sol`](contracts/src/TestDollar.sol)), pool history read from BNB Chain's own full node ([`services/gateway/src/indexer.ts`](services/gateway/src/indexer.ts)), every transaction linked to BscScan                                                                                                                                                                                                           |
-| **Privacy Pools**: real-world usefulness (30 %) | [Who it is for](#who-it-is-for)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Privacy Pools**: use of v2 features (25 %)    | [How the SDK is used](#how-the-sponsors-are-used): Keystore registration, deposit, relayed withdrawal with change, private transfer inside the pool, ragequit (taking an untouched deposit back), note approval from the ASP's association set, the SDK's transport hooks                                                                                                                                                                                                                                                                       |
-| **Privacy Pools**: user experience (20 %)       | Three steps on one screen, with what each service saw beside them, a timer on each step, keys sealed under a passphrase with an encrypted backup file: [`apps/web/src/views/`](apps/web/src/views)                                                                                                                                                                                                                                                                                                                                              |
-| **Privacy Pools**: privacy design (15 %)        | [What stays private and what does not](#what-stays-private), the [linkage experiment](results/linkage/LINKAGE.md), and [what timing alone shows](#what-timing-alone-shows), measured and told to the user before each payment                                                                                                                                                                                                                                                                                                                   |
-| **Privacy Pools**: technical execution (10 %)   | 337 tests, decision core coverage 94.1 % of lines, 90.0 % of branches, six browser tests with axe-core, CI on every push: [Evidence](#evidence)                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Criterion                                       | Where it is answered                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Nym**: network-flow coverage (30 %)           | [Routing report §1](docs/ROUTING_REPORT.md#1-every-outbound-flow): every flow with its route, every clearnet exception explained. Checked from the gateway's side too: every request naming an Amnesia payment came from a listed Nym exit, 123 of 123 ([§1](docs/ROUTING_REPORT.md#checked-from-the-services-side)). Classifier: [`packages/mixnet/src/flows.ts`](packages/mixnet/src/flows.ts). One routed `fetch` for the SDK and viem: [`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts), [`sdk.ts`](packages/mixnet/src/sdk.ts)                                                                                                    |
+| **Nym**: routing report (25 %)                  | [`docs/ROUTING_REPORT.md`](docs/ROUTING_REPORT.md): echo address with and without Nym from three runners, six bypass layers and the live probe result, latency for ten wallet flows and the echo probe on testnet, and for eight on BNB Chain mainnet. Generated from [`results/`](results) by [`harness/src/routing-report.ts`](harness/src/routing-report.ts)                                                                                                                                                                                                                                                                                |
+| **Nym**: end to end on BNB Chain (25 %)         | The [live wallet](https://amnesia-wallet.pages.dev). A recorded run on the public page: [`results/browser/live-payment.json`](results/browser/live-payment.json); a payment to another pool account: [`live-transfer.json`](results/browser/live-transfer.json) (recorded before EventSource and WebRTC joined the bypass check); a deposit taken back with a ragequit: [`live-exit.json`](results/browser/live-exit.json). The same client against the production pool on mainnet: [`results/mainnet/`](results/mainnet). 24 experiment payments with their BSC testnet transactions: [`results/linkage/sessions/`](results/linkage/sessions) |
+| **Nym**: use of the BNB stack (20 %)            | Privacy Pools v2 deployed on BSC testnet ([addresses](#deployed-on-bsc-testnet)), a BEP-20 test dollar ([`contracts/src/TestDollar.sol`](contracts/src/TestDollar.sol)), pool history read from BNB Chain's own full node ([`services/gateway/src/indexer.ts`](services/gateway/src/indexer.ts)), the production pool on BNB Chain mainnet read through Nym ([`harness/src/mainnet.ts`](harness/src/mainnet.ts)), every transaction linked to BscScan                                                                                                                                                                                          |
+| **Privacy Pools**: real-world usefulness (30 %) | [Who it is for](#who-it-is-for)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Privacy Pools**: use of v2 features (25 %)    | [How the SDK is used](#how-the-sponsors-are-used): Keystore registration, deposit, relayed withdrawal with change, private transfer inside the pool, ragequit (taking an untouched deposit back), note approval from the ASP's association set, the SDK's transport hooks                                                                                                                                                                                                                                                                                                                                                                      |
+| **Privacy Pools**: user experience (20 %)       | Three steps on one screen, with what each service saw beside them, a timer on each step, keys sealed under a passphrase with an encrypted backup file: [`apps/web/src/views/`](apps/web/src/views)                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Privacy Pools**: privacy design (15 %)        | [What stays private and what does not](#what-stays-private), the [linkage experiment](results/linkage/LINKAGE.md), and [what timing alone shows](#what-timing-alone-shows): measured, told to the user before each payment, and answered by a payment that waits for other deposits                                                                                                                                                                                                                                                                                                                                                            |
+| **Privacy Pools**: technical execution (10 %)   | 337 tests, decision core coverage 94.1 % of lines, 90.0 % of branches, six browser tests with axe-core, CI on every push: [Evidence](#evidence)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ## See it work
 
@@ -55,7 +57,8 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 4. **Open the paying end.** A second tunnel opens with its own Nym identity. It finds the money from the keys alone,
    by scanning the pool from its first block.
 5. **Pay.** Use a new address and review: the quote gives the relayer's fee and the timing, how many deposits reached
-   the pool since yours. Pay. The right side then reads the services' own logs back through your tunnels and says
+   the pool since yours. Pay, or **wait for 3 more deposits**: the page holds the payment and counts them for you.
+   The right side then reads the services' own logs back through your tunnels and says
    whether they can join the two ends, and what timing alone still shows.
    Or, before paying, **take the deposit back**: a ragequit through the deposit's own tunnel returns it to the
    account that made it, the way out if the ASP never approves a deposit.
@@ -100,9 +103,14 @@ independently of what the proof hides." Amnesia is a working answer on BSC today
   person's passphrase: PBKDF2-SHA-256 with 600,000 rounds stretches it into an AES-256-GCM key, with the browser's
   own Web Crypto ([`apps/web/src/lib/vault.ts`](apps/web/src/lib/vault.ts)). Nothing is saved before a passphrase is
   chosen. The backup file is the same sealed record and opens with the passphrase alone.
-- **Timing is told, not hidden.** The chain shows when a deposit and a payment happen. Before a payment the quote
-  counts the deposits that reached the pool since yours, read with the same request every visitor sends; after it,
-  the verdict says where your deposit stands among the last ones before the payment.
+- **A payment can wait for company.** The chain shows when a deposit and a payment happen, and only other people's
+  deposits can hide yours in between. The quote counts them, with the same request every visitor sends, and can hold
+  the payment until three more have come in ([`timing.ts`](apps/web/src/lib/timing.ts)). After a payment, the verdict
+  says where your deposit stands among the last ones before it.
+- **A silent exit does not stop a payment.** Nym exits sometimes stop answering. In the experiment, over 2,276 answers,
+  a healthy tunnel was never quiet for more than 15 seconds, so after 18 the wallet drops the tunnel and opens another
+  by itself ([`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts)). A lost read goes again; a relay or a broadcast
+  never does, because the first copy may have arrived.
 - **The tunnel is the only way out.** A Content-Security-Policy and a guard on `fetch`, XHR, WebSocket, EventSource
   and beacons keep the page on its own origin, and no WebRTC peer connection can be opened. In each worker the guard
   is installed before any other module loads; the worker reaches Nym's hosts and its entry gateway only while its
@@ -147,17 +155,17 @@ independently of what the proof hides." Amnesia is a working answer on BSC today
 
 ## What stays private
 
-| Item                                                    | Who can see it                    | What Amnesia does                                                                                                                                   |
-| ------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deposit address, amount and time                        | Everyone, on chain                | Shown to the user after each payment, under "Still public on the chain"                                                                             |
-| Recipient, amount and time of a payment to an address   | Everyone, on chain                | Same. A payment to another pool account stays inside the pool, though the RPC (one key read) and the relayer see that account                       |
-| Which deposit paid                                      | Nobody, on chain                  | The pool's zero-knowledge proof                                                                                                                     |
-| Which deposit paid, from the source address             | The RPC, the ASP, the relayer     | Two Nym tunnels, two exits, checked                                                                                                                 |
-| Which deposit paid, from the request content            | The RPC                           | Key reads answered on the device; requests naming the depositor refused                                                                             |
-| Which deposit paid, from scan ranges or receipt polling | The RPC                           | Note scans start at the deployment block; confirmations from the pool's recent events, never by hash                                                |
-| Which deposit paid, from timing and amount              | Anyone reading the chain          | Not hidden. The quote counts the deposits since yours; the verdict after the payment says where yours stands ([measured](#what-timing-alone-shows)) |
-| Your keys and payments, saved in the browser            | Anyone who can read its storage   | Sealed under your passphrase                                                                                                                        |
-| Your own address, when you open the page                | The page host and Nym's directory | The same files for every visitor. On testnet I run both the page and the services: serve the page yourself ([Run it](#run-it)) to keep them apart   |
+| Item                                                    | Who can see it                    | What Amnesia does                                                                                                                                                      |
+| ------------------------------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deposit address, amount and time                        | Everyone, on chain                | Shown to the user after each payment, under "Still public on the chain"                                                                                                |
+| Recipient, amount and time of a payment to an address   | Everyone, on chain                | Same. A payment to another pool account stays inside the pool, though the RPC (one key read) and the relayer see that account                                          |
+| Which deposit paid                                      | Nobody, on chain                  | The pool's zero-knowledge proof                                                                                                                                        |
+| Which deposit paid, from the source address             | The RPC, the ASP, the relayer     | Two Nym tunnels, two exits, checked                                                                                                                                    |
+| Which deposit paid, from the request content            | The RPC                           | Key reads answered on the device; requests naming the depositor refused                                                                                                |
+| Which deposit paid, from scan ranges or receipt polling | The RPC                           | Note scans start at the deployment block; confirmations from the pool's recent events, never by hash                                                                   |
+| Which deposit paid, from timing and amount              | Anyone reading the chain          | The quote counts the deposits since yours and can hold the payment for three more; the verdict after it says where yours stands ([measured](#what-timing-alone-shows)) |
+| Your keys and payments, saved in the browser            | Anyone who can read its storage   | Sealed under your passphrase                                                                                                                                           |
+| Your own address, when you open the page                | The page host and Nym's directory | The same files for every visitor. On testnet I run both the page and the services: serve the page yourself ([Run it](#run-it)) to keep them apart                      |
 
 ## Evidence
 
@@ -197,8 +205,23 @@ deposit. With no logs at all, betting on the last deposits before a payment find
 Amnesia takes the network out of the join; it cannot make a payment one minute after a lone deposit look like
 anything else. Striking out the deposits the logs already tied to other payments leaves 13.7 open on average, not
 26.3 (an observer's bet: in v2 a deposit that paid once can pay again from its change). Other people's deposits in
-between are what hide a payment in time, so the quote counts them before you pay, and the verdict after says where
-yours stood. Computed by [`scoreTiming`](packages/linker/src/link.ts) from the same chain view.
+between are what hide a payment in time. Computed by [`scoreTiming`](packages/linker/src/link.ts) from the same chain
+view.
+
+How long should someone wait, then? 0xbow's production pool on BNB Chain has a public history, so I measured it there:
+244 deposits from September to December 2026.
+
+| Wait before paying | Later deposits in the same asset, median | Deposits nobody followed, in any asset |
+| ------------------ | ---------------------------------------: | -------------------------------------: |
+| An hour            |                                        0 |                                   55 % |
+| A day              |                                        1 |                                   10 % |
+| Two days           |                                        3 |                                    5 % |
+| A week             |                                        7 |                              under 1 % |
+
+An hour feels careful, and on the real pool it usually hides nothing. Three more deposits in the same asset take 43
+hours to come in, at the median. That is why the wallet offers to wait for deposits instead of minutes: press
+**Wait for 3 more deposits**, and the page counts them and tells you when to pay.
+([§5](docs/ROUTING_REPORT.md#5-what-the-services-can-still-link), from [`results/mainnet/`](results/mainnet))
 
 Full scores, the facts that tied each payment and latency per flow: [`results/linkage/LINKAGE.md`](results/linkage/LINKAGE.md).
 Reproduce the scoring from the committed logs: `pnpm --filter @amnesia/harness linkage results/linkage`.
@@ -220,6 +243,9 @@ Nym tunnel ([§2](docs/ROUTING_REPORT.md#2-source-address-plain-network-against-
 - **Latency.** Through Amnesia an RPC read takes 869 ms at the median against 198 ms on the plain network, a relayer
   submission 2.4 s against 1.7 s, and a whole payment 194 s against 112 s
   ([§4](docs/ROUTING_REPORT.md#4-latency-plain-network-against-the-mixnet)).
+- **Mainnet.** The same client also reads the production pool on BNB Chain through Nym: a scan of the whole pool, the
+  association set and a fee quote from 0xbow's relayer, over 57 requests in three runs. The accounts are new and
+  empty, so it only reads ([§6](docs/ROUTING_REPORT.md#6-the-same-client-on-bnb-chain-mainnet)).
 
 ### Tests
 
@@ -231,23 +257,28 @@ pnpm install && pnpm build && pnpm test:ci && node scripts/test-summary.mjs
 pnpm --filter @amnesia/web build && pnpm --filter @amnesia/web exec playwright install chromium && pnpm --filter @amnesia/web e2e
 ```
 
-| Claim                                                                                                               | Code                                                                                             | Test                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Every request to a service is classified into a flow                                                                | [`flows.ts`](packages/mixnet/src/flows.ts)                                                       | [`flows.test.ts`](packages/mixnet/test/flows.test.ts)                                            |
-| A read the mixnet dropped is sent again; a broadcast or a relay never is                                            | [`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts), [`sdk.ts`](packages/mixnet/src/sdk.ts) | [`transport.test.ts`](packages/mixnet/test/transport.test.ts)                                    |
-| The paying end answers the owner key reads on the device                                                            | [`sdk.ts`](packages/mixnet/src/sdk.ts)                                                           | [`depositor.test.ts`](packages/mixnet/test/depositor.test.ts)                                    |
-| A request that names the depositor is refused                                                                       | [`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts)                                         | [`depositor.test.ts`](packages/mixnet/test/depositor.test.ts)                                    |
-| Relayed payments are confirmed without naming their hash                                                            | [`sdk.ts`](packages/mixnet/src/sdk.ts)                                                           | [`receipt.test.ts`](packages/mixnet/test/receipt.test.ts)                                        |
-| The guard refuses fetch, XHR, WebSocket, EventSource and beacons to other origins, and every WebRTC peer connection | [`guard.ts`](packages/mixnet/src/guard.ts)                                                       | [`guard.test.ts`](packages/mixnet/test/guard.test.ts), [`page.e2e.ts`](apps/web/e2e/page.e2e.ts) |
-| The page loads from its own origin only, and axe-core finds no WCAG 2.1 A or AA violation                           | [`_headers`](apps/web/public/_headers)                                                           | [`page.e2e.ts`](apps/web/e2e/page.e2e.ts)                                                        |
-| The linker ties a payment to its deposit when the logs share a source                                               | [`link.ts`](packages/linker/src/link.ts)                                                         | [`packages/linker/test`](packages/linker/test)                                                   |
-| The page's verdict follows the services' logs                                                                       | [`verdict.ts`](apps/web/src/lib/verdict.ts)                                                      | [`verdict.test.ts`](apps/web/test/verdict.test.ts)                                               |
-| Wallet transactions carry a gas margin                                                                              | [`session.ts`](packages/wallet/src/session.ts)                                                   | [`wallet.test.ts`](packages/wallet/test/wallet.test.ts)                                          |
-| The routing report's tables come from the saved runs                                                                | [`routing-report.ts`](harness/src/routing-report.ts)                                             | [`routing-report.test.ts`](harness/test/routing-report.test.ts)                                  |
+| Claim                                                                                                               | Code                                                                                             | Test                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Every request to a service is classified into a flow                                                                | [`flows.ts`](packages/mixnet/src/flows.ts)                                                       | [`flows.test.ts`](packages/mixnet/test/flows.test.ts)                                               |
+| A read the mixnet dropped is sent again; a broadcast or a relay never is                                            | [`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts), [`sdk.ts`](packages/mixnet/src/sdk.ts) | [`transport.test.ts`](packages/mixnet/test/transport.test.ts)                                       |
+| The paying end answers the owner key reads on the device                                                            | [`sdk.ts`](packages/mixnet/src/sdk.ts)                                                           | [`depositor.test.ts`](packages/mixnet/test/depositor.test.ts)                                       |
+| A request that names the depositor is refused                                                                       | [`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts)                                         | [`depositor.test.ts`](packages/mixnet/test/depositor.test.ts)                                       |
+| Relayed payments are confirmed without naming their hash                                                            | [`sdk.ts`](packages/mixnet/src/sdk.ts)                                                           | [`receipt.test.ts`](packages/mixnet/test/receipt.test.ts)                                           |
+| The guard refuses fetch, XHR, WebSocket, EventSource and beacons to other origins, and every WebRTC peer connection | [`guard.ts`](packages/mixnet/src/guard.ts)                                                       | [`guard.test.ts`](packages/mixnet/test/guard.test.ts), [`page.e2e.ts`](apps/web/e2e/page.e2e.ts)    |
+| The page loads from its own origin only, and axe-core finds no WCAG 2.1 A or AA violation                           | [`_headers`](apps/web/public/_headers)                                                           | [`page.e2e.ts`](apps/web/e2e/page.e2e.ts)                                                           |
+| The linker ties a payment to its deposit when the logs share a source                                               | [`link.ts`](packages/linker/src/link.ts)                                                         | [`packages/linker/test`](packages/linker/test)                                                      |
+| The page's verdict follows the services' logs                                                                       | [`verdict.ts`](apps/web/src/lib/verdict.ts)                                                      | [`verdict.test.ts`](apps/web/test/verdict.test.ts)                                                  |
+| Wallet transactions carry a gas margin                                                                              | [`session.ts`](packages/wallet/src/session.ts)                                                   | [`wallet.test.ts`](packages/wallet/test/wallet.test.ts)                                             |
+| A route silent for 18 seconds fails every waiting read at once, and never cuts a relay or a broadcast short         | [`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts)                                         | [`transport.test.ts`](packages/mixnet/test/transport.test.ts)                                       |
+| A held payment is ready only once three other deposits have come in after the wait began                            | [`timing.ts`](apps/web/src/lib/timing.ts)                                                        | [`timing.test.ts`](apps/web/test/timing.test.ts), [`steps.test.tsx`](apps/web/test/steps.test.tsx)  |
+| "About two days" is what the production pool's history shows                                                        | [`results/mainnet/`](results/mainnet)                                                            | [`timing.test.ts`](apps/web/test/timing.test.ts), [`mainnet.test.ts`](harness/test/mainnet.test.ts) |
+| The page's host wakes the gateway with a request that carries nothing of the visit                                  | [`wake.js`](deploy/pages/wake.js)                                                                | [`wake.test.ts`](apps/web/test/wake.test.ts)                                                        |
+| A gateway that stops while it reads the chain resumes without repeating or losing an event                          | [`indexer.ts`](services/gateway/src/indexer.ts)                                                  | [`indexer.test.ts`](services/gateway/test/indexer.test.ts)                                          |
+| The routing report's tables come from the saved runs                                                                | [`routing-report.ts`](harness/src/routing-report.ts)                                             | [`routing-report.test.ts`](harness/test/routing-report.test.ts)                                     |
 
 > [!IMPORTANT]
-> Everything runs on BSC testnet with test dollars and test BNB: the pool, the payments, the relayer and the ASP.
-> The ASP approves every deposit after 30 seconds.
+> Payments run on BSC testnet with test dollars and test BNB: the pool, the relayer and the ASP are the ones listed
+> above, and the ASP approves every deposit after 30 seconds. The mainnet runs read the production pool.
 
 ## Run it
 
@@ -277,22 +308,28 @@ CIRCUITS_DIR=$PWD/.circuits pnpm --filter @amnesia/harness rehearse \
 
 **The echo comparison:** `pnpm --filter @amnesia/harness echo deploy/deployments/bsc-testnet.services.json`.
 
+**The production pool on BNB Chain, read over both routes** (about two minutes, no money involved):
+
+```bash
+pnpm --filter @amnesia/harness mainnet deploy/deployments/bsc-mainnet.json deploy/deployments/bsc-mainnet.services.json
+```
+
 **The gateway image** (RPC front, ASP, relayer, faucet, echo): `docker build -f deploy/Dockerfile -t amnesia-gateway .`,
 then see [`deploy/cloudrun.sh`](deploy/cloudrun.sh) for its settings.
 
 ## Layout
 
-| Folder                                 | What it holds                                                                      |
-| -------------------------------------- | ---------------------------------------------------------------------------------- |
-| [`apps/web`](apps/web)                 | The wallet page: React, one Web Worker per end of a payment                        |
-| [`packages/mixnet`](packages/mixnet)   | Mixnet transport, flow classifier, recorder, guard, SDK hooks                      |
-| [`packages/wallet`](packages/wallet)   | Keys, deployment record, the Privacy Pools session over a routed `fetch`           |
-| [`packages/linker`](packages/linker)   | Ties withdrawals to deposits from provider logs                                    |
-| [`services/gateway`](services/gateway) | RPC front with a pool index, ASP, relayer front, faucet, echo, provider log        |
-| [`harness`](harness)                   | Testnet deploy, payments from the command line, the experiment, the routing report |
-| [`contracts`](contracts)               | The BEP-20 test dollar                                                             |
-| [`results`](results)                   | The experiment's sessions and logs, echo readings, the live browser run            |
-| [`docs`](docs)                         | Routing report, figures                                                            |
+| Folder                                 | What it holds                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------------- |
+| [`apps/web`](apps/web)                 | The wallet page: React, one Web Worker per end of a payment                         |
+| [`packages/mixnet`](packages/mixnet)   | Mixnet transport, flow classifier, recorder, guard, SDK hooks                       |
+| [`packages/wallet`](packages/wallet)   | Keys, deployment record, the Privacy Pools session over a routed `fetch`            |
+| [`packages/linker`](packages/linker)   | Ties withdrawals to deposits from provider logs                                     |
+| [`services/gateway`](services/gateway) | RPC front with a pool index, ASP, relayer front, faucet, echo, provider log         |
+| [`harness`](harness)                   | Testnet deploy, payments from the command line, the experiment, the routing report  |
+| [`contracts`](contracts)               | The BEP-20 test dollar                                                              |
+| [`results`](results)                   | The experiment's sessions and logs, echo readings, live browser runs, mainnet reads |
+| [`docs`](docs)                         | Routing report, figures                                                             |
 
 ## Licence
 

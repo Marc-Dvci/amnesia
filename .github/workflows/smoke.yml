@@ -1,0 +1,31 @@
+name: Live check
+# Opens the live wallet's services twice a day while the entry is being judged, and stops by itself after
+# the results. It only reads. The gateway saves its index each time it runs, so the next start stays short.
+
+on:
+  schedule:
+    - cron: '17 5,17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Page, gateway, ASP and relayer answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Stop after the results
+        id: window
+        run: if [ "$(date -u +%Y%m%d)" -le 20270125 ]; then echo "open=yes" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.window.outputs.open == 'yes'
+        run: |
+          gateway=https://amnesia-gateway-jviijqrfdq-ew.a.run.app
+          get() { curl -fsS --retry 5 --retry-all-errors --retry-delay 5 --max-time 60 "$1"; }
+          get https://amnesia-wallet.pages.dev/ | grep -q '<title>Amnesia'
+          get "$gateway/health" | tee health.json
+          get "$gateway/asp/association-set/root" | grep -q '"root"'
+          get "$gateway/relayer/v1/details" | grep -q '"chains"'
+          node -e 'const h = JSON.parse(require("fs").readFileSync("health.json", "utf8")); if (!h.ok || h.nymExits < 100 || !h.faucet) process.exit(1)'
+          { echo "| Check | Result |"; echo "|---|---|"; echo "| Page, gateway, ASP root, relayer | answered |"; echo "| $(date -u +%FT%TZ) | $(node -p 'const h=JSON.parse(require("fs").readFileSync("health.json","utf8")); h.asp.labels+" deposits, "+h.nymExits+" Nym exits known"') |"; } >> "$GITHUB_STEP_SUMMARY"
