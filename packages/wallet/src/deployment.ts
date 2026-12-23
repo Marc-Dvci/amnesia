@@ -32,6 +32,12 @@ export interface ServiceEndpoints {
   echoUrl?: string;
   /** Base URL serving circuit artifacts by content id (browser sessions). */
   artifactsUrl?: string;
+  /**
+   * Blocks per `eth_getLogs` query. The SDK reads the pool's history one query after another from its first block,
+   * so with an RPC that answers pool logs from an index this should be larger than the chain: every scan is then one
+   * query, however old the pool is. Omitted, the SDK's usual 5,000, which public nodes accept.
+   */
+  logsChunkBlocks?: number;
 }
 
 /** The pool's native-asset placeholder. */

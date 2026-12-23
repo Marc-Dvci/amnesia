@@ -156,6 +156,15 @@ describe('ChainIndexer', () => {
     expect(indexer.deposits.map((d) => d.outputCommitment)).toEqual([777n, 888n]);
   });
 
+  it('waits for a block it has not reached, and says when it never gets there', async () => {
+    const upstream = chain();
+    const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
+    setTimeout(() => (upstream.head = 133n), 5);
+    expect(await indexer.reach(132n, 20, 2)).toBe(true);
+    expect(indexer.indexedThrough).toBe(133n);
+    expect(await indexer.reach(500n, 3, 1)).toBe(false);
+  });
+
   it('ignores logs from addresses it does not follow', async () => {
     const upstream = new FakeUpstream(110n, [
       rawLog(

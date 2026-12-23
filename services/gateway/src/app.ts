@@ -88,7 +88,8 @@ export function createApp(deps: AppDeps): Hono {
     if (Array.isArray(call) || call.method !== 'eth_getLogs') return undefined;
     const filter = call.params?.[0] as LogFilter | undefined;
     if (!filter?.address || !indexer.covers(Array.isArray(filter.address) ? filter.address : [filter.address])) return undefined;
-    await indexer.sync();
+    const upTo = /^0x[0-9a-fA-F]+$/.test(filter.toBlock ?? '') ? BigInt(filter.toBlock!) : 0n;
+    await indexer.reach(upTo);
     const logs = indexer.logsFor(filter);
     if (!logs) return undefined;
     return { status: 200, text: JSON.stringify({ jsonrpc: '2.0', id: call.id ?? null, result: logs }) };

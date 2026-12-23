@@ -153,6 +153,20 @@ export class ChainIndexer {
   }
 
   /**
+   * Indexes until `block` is covered. A client can learn the chain's head from a node a few blocks ahead of the one
+   * the index reads, so this asks again for a moment before giving up.
+   *
+   * @returns True once the index covers `block`.
+   */
+  async reach(block: bigint, attempts = 6, everyMs = 500): Promise<boolean> {
+    for (let attempt = 1; ; attempt++) {
+      if ((await this.sync()) >= block) return true;
+      if (attempt >= attempts) return false;
+      await new Promise((resolve) => setTimeout(resolve, everyMs));
+    }
+  }
+
+  /**
    * Reads the missing block ranges several at a time and adds them in chain order. Each range is added in one
    * step with no wait inside it, so a state exported at any moment holds whole ranges only.
    */

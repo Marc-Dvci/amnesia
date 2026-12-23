@@ -192,8 +192,10 @@ button:disabled {
   opacity: 0.4;
   cursor: default;
 }
+.quote button {
+  margin-right: 16px;
+}
 .quote button:not(.primary) {
-  margin-left: 16px;
   text-decoration: underline;
 }
 button.link {

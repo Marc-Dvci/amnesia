@@ -105,6 +105,15 @@ describe('gateway routes', () => {
     expect(log.raw()[0]).toMatchObject({ provider: 'relayer', action: 'relay-submit', recipient, source: EXIT_IP });
   });
 
+  it('answers a scan of the whole history in one query, waiting for its index to reach a head it has not seen yet', async () => {
+    const { app, upstream } = build();
+    const filter = { address: DEPLOYMENT.poolAddress, fromBlock: `0x${DEPLOYMENT.deploymentBlock.toString(16)}`, toBlock: '0x7d' };
+    setTimeout(() => (upstream.head = 126n), 50);
+    const response = await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 7, method: 'eth_getLogs', params: [filter] }));
+    expect(await response.json()).toEqual({ jsonrpc: '2.0', id: 7, result: [] });
+    expect(upstream.calls).toHaveLength(0);
+  });
+
   it('serves every other route before the relayer is up, and holds a relayer request until it is', async () => {
     let up!: () => void;
     const { app, relayed } = build([], undefined, new Promise<void>((resolve) => (up = resolve)));

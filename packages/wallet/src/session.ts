@@ -116,7 +116,8 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
   const { deployment, services, keys } = options;
   const chain = chainFor(deployment, services.rpcUrl);
   const deploymentBlock = BigInt(deployment.deploymentBlock);
-  const rpcOptions = { rpcUrl: services.rpcUrl, chain, fetch: options.fetch, deploymentBlock };
+  const logsChunkBlocks = BigInt(services.logsChunkBlocks ?? 5_000);
+  const rpcOptions = { rpcUrl: services.rpcUrl, chain, fetch: options.fetch, deploymentBlock, logsChunkBlocks };
 
   const walletClient = options.withWallet
     ? createWalletClient({
@@ -128,7 +129,7 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
 
   const rpcInteractor =
     options.rpcClient === 'stock'
-      ? new ViemRPCInteractor({ publicClient: createRoutedPublicClient(rpcOptions), minFromBlock: deploymentBlock, chunkSize: 5_000n })
+      ? new ViemRPCInteractor({ publicClient: createRoutedPublicClient(rpcOptions), minFromBlock: deploymentBlock, chunkSize: logsChunkBlocks })
       : createRoutedRpcInteractor(rpcOptions, {
           watchAddresses: [
             deployment.poolAddress,

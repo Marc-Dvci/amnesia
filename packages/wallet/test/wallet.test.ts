@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { DEFAULT_CIRCUIT_MANIFEST, PoseidonHashService } from '@0xbow/privacy-pools-v2-sdk';
 import { x25519 } from '@noble/curves/ed25519.js';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +14,7 @@ import {
   pinnedCircuits,
   viewingPublicKeyOf,
   withGasHeadroom,
+  type ServiceEndpoints,
 } from '../src/index.js';
 
 const seeded = (): ((n: number) => Uint8Array) => {
@@ -84,6 +88,15 @@ describe('deployment', () => {
     expect(chain.id).toBe(56);
     expect(chain.rpcUrls.default.http).toEqual(['https://rpc.example']);
     expect(chain.fees).toBeUndefined();
+  });
+});
+
+describe('the published testnet services', () => {
+  it('scan the pool in one query for as long as the chain lives, not in more of them every day', () => {
+    const path = fileURLToPath(new URL('../../../deploy/deployments/bsc-testnet.services.json', import.meta.url));
+    const services = JSON.parse(readFileSync(path, 'utf8')) as ServiceEndpoints;
+    const blocksInTenYears = (10 * 365 * 86_400) / 0.45;
+    expect(services.logsChunkBlocks).toBeGreaterThan(blocksInTenYears);
   });
 });
 
