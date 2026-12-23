@@ -8,12 +8,12 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | packages/mixnet  |     78 of 78 |  91.8 % |   88.4 % |
 | packages/wallet  |     17 of 17 |  60.5 % |   82.6 % |
 | services/gateway |     70 of 70 |  67.6 % |   81.7 % |
-| apps/web         |   138 of 138 |  43.0 % |   94.2 % |
-| harness          |     42 of 42 |  39.7 % |   91.6 % |
+| apps/web         |   140 of 140 |  43.1 % |   94.4 % |
+| harness          |     42 of 42 |  39.5 % |   91.6 % |
 
-378 tests, 0 failed, 0 skipped.
+380 tests, 0 failed, 0 skipped.
 
-**Decision core, 18 modules: 94.2 % of lines, 90.5 % of branches** (floor 85 % of lines).
+**Decision core, 18 modules: 94.2 % of lines, 90.6 % of branches** (floor 85 % of lines).
 
 | Module                               |   Lines | Branches |
 | ------------------------------------ | ------: | -------: |
