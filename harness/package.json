@@ -18,7 +18,8 @@
     "linkage": "tsx src/linkage.ts",
     "echo": "tsx src/echo.ts",
     "routing-report": "tsx src/routing-report.ts",
-    "recorded": "tsx src/recorded.ts"
+    "recorded": "tsx src/recorded.ts",
+    "mainnet": "tsx src/mainnet.ts"
   },
   "dependencies": {
     "@amnesia/linker": "workspace:*",

@@ -1,0 +1,41 @@
+name: Mainnet reads
+# The wallet's own client against Privacy Pools v2 in production on BNB Chain: 0xbow's pool, its ASP and its
+# relayer, over the plain network and then through a new Nym tunnel. It only reads: no key holds anything and
+# nothing is sent to the chain. Each job is a fresh machine and a fresh tunnel.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    name: Mainnet ${{ matrix.run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "@amnesia/harness..."
+      - run: pnpm --filter "@amnesia/harness^..." run build
+      - name: One pass per route, with a new tunnel when an exit stays silent
+        run: |
+          for attempt in 1 2 3 4; do
+            timeout 240 pnpm --filter @amnesia/harness mainnet \
+              deploy/deployments/bsc-mainnet.json deploy/deployments/bsc-mainnet.services.json mainnet.json && exit 0
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mainnet-${{ matrix.run }}
+          path: mainnet.json
+          retention-days: 30

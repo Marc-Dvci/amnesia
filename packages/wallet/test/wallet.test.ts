@@ -78,6 +78,13 @@ describe('deployment', () => {
     expect(chain.id).toBe(97);
     expect(chain.rpcUrls.default.http).toEqual(['https://gw.example/rpc']);
   });
+
+  it("uses BNB Chain's own metadata for the production pool, without the testnet's fixed tip", () => {
+    const chain = chainFor(parseDeployment({ ...deployment, network: 'bsc-mainnet', chainId: 56 }), 'https://rpc.example');
+    expect(chain.id).toBe(56);
+    expect(chain.rpcUrls.default.http).toEqual(['https://rpc.example']);
+    expect(chain.fees).toBeUndefined();
+  });
 });
 
 describe('pinnedCircuits', () => {

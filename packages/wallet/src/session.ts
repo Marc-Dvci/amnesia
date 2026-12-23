@@ -168,7 +168,7 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
     aspUrl: services.aspUrl,
     relayers: [
       {
-        name: 'Amnesia testnet relayer',
+        name: deployment.network === 'bsc-mainnet' ? '0xbow relayer' : 'Amnesia testnet relayer',
         url: services.relayerUrl,
         address: services.relayerAddress,
         processorAddress: deployment.privacyPoolRelayAddress,

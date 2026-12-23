@@ -6,6 +6,7 @@ describe('isRouteFailure', () => {
   it.each([
     'operation timed out',
     'request timed out after 120000 ms',
+    'the new tunnel timed out after 15000 ms',
     'tunnel error: tunnel not ready: Failed { reason: ExitSilent }',
     'hyper error: connection closed before message completed',
     'Failed to fetch',

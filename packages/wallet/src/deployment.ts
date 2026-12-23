@@ -1,10 +1,13 @@
 import { defineChain, parseGwei, type Address, type Chain } from 'viem';
-import { bscTestnet } from 'viem/chains';
+import { bsc, bscTestnet } from 'viem/chains';
 
 /** A Privacy Pools v2 deployment Amnesia can talk to. */
 export interface PoolDeployment {
-  /** `bsc-testnet` for the public deployment, `local` for a local chain with the same chain id. */
-  network: 'bsc-testnet' | 'local';
+  /**
+   * `bsc-testnet` for the public deployment, `bsc-mainnet` for 0xbow's production pool on BNB Chain, `local` for a
+   * local chain with the testnet's chain id.
+   */
+  network: 'bsc-testnet' | 'bsc-mainnet' | 'local';
   chainId: number;
   accessRouterAddress: Address;
   keystoreAddress: Address;
@@ -50,6 +53,7 @@ export function chainFor(deployment: PoolDeployment, rpcUrl: string): Chain {
   if (deployment.network === 'bsc-testnet') {
     return { ...bscTestnet, rpcUrls: { default: { http: [rpcUrl] } }, fees: { maxPriorityFeePerGas: BSC_TESTNET_TIP } };
   }
+  if (deployment.network === 'bsc-mainnet') return { ...bsc, rpcUrls: { default: { http: [rpcUrl] } } };
   return defineChain({
     id: deployment.chainId,
     name: 'BNB Smart Chain Testnet (local)',
@@ -72,7 +76,9 @@ export function parseDeployment(raw: unknown): PoolDeployment {
     return v as Address;
   };
   const network = r.network;
-  if (network !== 'bsc-testnet' && network !== 'local') throw new Error('deployment.network must be bsc-testnet or local');
+  if (network !== 'bsc-testnet' && network !== 'bsc-mainnet' && network !== 'local') {
+    throw new Error('deployment.network must be bsc-testnet, bsc-mainnet or local');
+  }
   const chainId = Number(r.chainId);
   const deploymentBlock = Number(r.deploymentBlock);
   if (!Number.isInteger(chainId) || chainId <= 0) throw new Error('deployment.chainId must be a positive integer');

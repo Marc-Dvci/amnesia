@@ -9,7 +9,17 @@
  * Content-Security-Policy is the second layer.
  */
 import { DEFAULT_CIRCUIT_MANIFEST, NoteStatus, type ILogger } from '@0xbow/privacy-pools-v2-sdk';
-import { FlowRecorder, clearnetTransport, createRoutedFetch, openMixnetTunnel, type Endpoints, type FetchFn, type Transport } from '@amnesia/mixnet';
+import {
+  FIRST_ANSWER_MS,
+  FlowRecorder,
+  clearnetTransport,
+  createRoutedFetch,
+  openMixnetTunnel,
+  within,
+  type Endpoints,
+  type FetchFn,
+  type Transport,
+} from '@amnesia/mixnet';
 import { runBypassProbes } from '@amnesia/mixnet/guard';
 import { createAmnesiaSession, type AmnesiaSession } from '@amnesia/wallet';
 import { parseAbi, parseAbiItem, toHex, zeroHash, type Address, type Hex } from 'viem';
@@ -126,7 +136,9 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
       const url = input instanceof Request ? input.url : input.toString();
       return url.startsWith(`${CIRCUIT_BASE}/`) ? readCircuit(url, hostFetch) : routed(input, init);
     };
-    const echo = await readJson<Echo>(routed, params.services.echoUrl);
+    // Some exits accept a tunnel and then answer nothing: the page opens another one instead of waiting.
+    step('Checking the address the services see');
+    const echo = await within(readJson<Echo>(routed, params.services.echoUrl), FIRST_ANSWER_MS, 'the new tunnel');
     const session = await createAmnesiaSession({
       deployment: params.deployment,
       services: params.services,

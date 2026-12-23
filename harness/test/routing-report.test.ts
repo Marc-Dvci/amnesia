@@ -6,14 +6,17 @@ import {
   fillMarkers,
   namesSession,
   renderBypass,
+  renderCrowd,
   renderEcho,
   renderFlowTable,
   renderGateway,
   renderLatency,
+  renderMainnet,
   routeCounts,
   type GatewayEvent,
   type RoutingInputs,
 } from '../src/routing-report.js';
+import type { MainnetRun } from '../src/mainnet.js';
 import type { SessionResult } from '../src/session.js';
 
 const record = (kind: FlowRecord['kind'], route: FlowRecord['route']): FlowRecord => ({
@@ -218,5 +221,58 @@ describe('fillMarkers', () => {
 
   it('refuses a document that lost a marker', () => {
     expect(() => fillMarkers('no markers', { flows: 'x' })).toThrow('marker flows missing');
+  });
+});
+
+describe('the production pool on BNB Chain', () => {
+  const read = (kind: FlowRecord['kind'], route: FlowRecord['route'], durationMs: number, status = 200): FlowRecord => ({
+    ...record(kind, route),
+    origin: 'https://asp.test',
+    durationMs,
+    status,
+    ok: status === 200,
+  });
+  const hour = 3_600_000;
+  const run = (at: string, plainMs: number): MainnetRun => ({
+    at,
+    chainId: 56,
+    snapshotBlock: '141000000',
+    passes: [
+      {
+        route: 'clearnet',
+        viaMixnet: false,
+        tunnelSetupMs: null,
+        relayerFeeWei: '1',
+        records: [read('asp.notes', 'clearnet', plainMs), read('rpc.logs', 'clearnet', 5, 403)],
+      },
+      {
+        route: 'mixnet',
+        viaMixnet: true,
+        tunnelSetupMs: 4000,
+        relayerFeeWei: '1',
+        records: [read('asp.notes', 'mixnet', 9000), read('rpc.logs', 'mixnet', 700, 403)],
+      },
+    ],
+    deposits: [0, 1, 30].map((h) => ({ at: Date.parse('2026-12-01T00:00:00Z') + h * hour, asset: 'bnb' })),
+  });
+  const mainnet = [run('2026-12-20T00:00:00Z', 800), run('2026-12-21T00:00:00Z', 1000), run('2026-12-22T00:00:00Z', 1200)];
+
+  it('puts both routes side by side per flow, and counts refusals apart from the times', () => {
+    const table = renderMainnet({ ...inputs, mainnet });
+    expect(table).toContain('3 runs, each on a fresh GitHub runner, chain 56: 6 requests through Nym, 3 of 3 tunnels leaving by a listed Nym exit.');
+    expect(table).toContain('| ASP note events | asp.test | 1000 | 3 | 9000 | 3 |');
+    expect(table).toContain('| RPC event sync (pool logs) | asp.test |  | 0 (3 refused) |  | 0 (3 refused) |');
+  });
+
+  it('measures the waits on the latest history only', () => {
+    const table = renderCrowd({ ...inputs, mainnet: [...mainnet].reverse() });
+    expect(table).toContain('3 from 2026-12-01 to 2026-12-22');
+    expect(table).toContain('| An hour | 0 | 0 | 67 % | 3 |');
+    expect(table).toContain('| A week | 1 | 1 | 33 % | 3 |');
+  });
+
+  it('says so when no run is saved', () => {
+    expect(renderMainnet(inputs)).toBe('No mainnet run saved yet.');
+    expect(renderCrowd(inputs)).toBe('No mainnet run saved yet.');
   });
 });

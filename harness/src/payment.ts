@@ -47,7 +47,7 @@ export interface PayOutcome {
 const ERC20 = parseAbi(['function balanceOf(address) view returns (uint256)']);
 
 /** Drops the SDK's own log lines. */
-const silent: ILogger = {
+export const silent: ILogger = {
   level: 'silent',
   child: () => silent,
   debug: () => undefined,

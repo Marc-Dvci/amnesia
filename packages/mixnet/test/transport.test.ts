@@ -1,7 +1,7 @@
 import { HTTPRequestFailed, HTTPResponseError } from '@0xbow/privacy-pools-v2-sdk';
 import { describe, expect, it } from 'vitest';
 
-import { FlowRecorder, MixnetHttpClient, createRoutedFetch, isRepeatable, type Endpoints, type FetchFn, type FlowRecord } from '../src/index.js';
+import { FlowRecorder, MixnetHttpClient, createRoutedFetch, isRepeatable, within, type Endpoints, type FetchFn, type FlowRecord } from '../src/index.js';
 
 const endpoints: Endpoints = {
   rpc: ['https://gw.example/rpc'],
@@ -245,5 +245,16 @@ describe('MixnetHttpClient', () => {
     });
     await expect(client.get('https://x/y', { timeout: 20 })).rejects.toThrow('timed out');
     expect(signal?.aborted).toBe(true);
+  });
+});
+
+describe('within', () => {
+  it('passes an answer or an error on as it came', async () => {
+    await expect(within(Promise.resolve('seen'), 1_000, 'the new tunnel')).resolves.toBe('seen');
+    await expect(within(Promise.reject(new Error('ExitSilent')), 1_000, 'the new tunnel')).rejects.toThrow('ExitSilent');
+  });
+
+  it('gives up on a tunnel that never answers, in words the page reads as a dropped route', async () => {
+    await expect(within(new Promise(() => undefined), 5, 'the new tunnel')).rejects.toThrow('the new tunnel timed out after 5 ms');
   });
 });

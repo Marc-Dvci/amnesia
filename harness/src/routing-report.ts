@@ -3,7 +3,7 @@
  *
  * Usage: pnpm --filter @amnesia/harness routing-report <results-dir> <out.md>
  *   Reads <results>/linkage/linkage.json, <results>/linkage/sessions/*.json, <results>/linkage/events.jsonl (the
- *   gateway's own log), <results>/echo/*.json and <results>/browser/live-payment.json.
+ *   gateway's own log), <results>/echo/*.json, <results>/browser/live-payment.json and <results>/mainnet/*.json.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -12,6 +12,7 @@ import { FLOW_EXPOSURE, FLOW_KINDS, type FlowKind } from '@amnesia/mixnet';
 
 import type { EchoRun } from './echo.js';
 import type { LinkageReport } from './linkage.js';
+import { crowdAfter, type MainnetRun } from './mainnet.js';
 import type { SessionResult } from './session.js';
 
 /** One echo comparison, as `echo` saves it. */
@@ -53,6 +54,8 @@ export interface RoutingInputs {
   browser?: BrowserRun;
   /** The gateway's own log over the experiment, independent of the client's recorder. */
   events?: GatewayEvent[];
+  /** Read-only runs against 0xbow's production pool on BNB Chain. */
+  mainnet?: MainnetRun[];
 }
 
 /** Requests per flow kind and route, over the sessions of one setup. */
@@ -266,6 +269,64 @@ export function renderLatency(inputs: RoutingInputs): string {
   ].join('\n');
 }
 
+/** Section 6: the same client reading 0xbow's production pool on BNB Chain, over both routes. */
+export function renderMainnet(inputs: RoutingInputs): string {
+  const runs = inputs.mainnet ?? [];
+  if (runs.length === 0) return 'No mainnet run saved yet.';
+  const over = (route: 'clearnet' | 'mixnet'): MainnetRun['passes'][number]['records'] =>
+    runs.flatMap((run) => run.passes.filter((p) => p.route === route).flatMap((p) => p.records));
+  const plain = over('clearnet');
+  const nym = over('mixnet');
+  const tunnelled = runs.flatMap((run) => run.passes.filter((p) => p.route === 'mixnet'));
+  const cell = (records: typeof plain): string => {
+    const ok = records.filter((r) => r.ok).map((r) => r.durationMs);
+    const refused = records.filter((r) => r.status >= 400).length;
+    return `${ok.length === 0 ? '' : median(ok)} | ${ok.length}${refused ? ` (${refused} refused)` : ''}`;
+  };
+  const rows = FLOW_KINDS.flatMap((kind) => {
+    const a = plain.filter((r) => r.kind === kind);
+    const b = nym.filter((r) => r.kind === kind);
+    if (a.length === 0 || b.length === 0) return [];
+    return [`| ${FLOW_NAMES[kind]} | ${new URL(b[0]!.origin).host} | ${cell(a)} | ${cell(b)} |`];
+  });
+  return [
+    `${runs.length} runs, each on a fresh GitHub runner, chain ${runs[0]!.chainId}: ${nym.length} requests through Nym, ${tunnelled.filter((p) => p.viaMixnet).length} of ${runs.length} tunnels leaving by a listed Nym exit.`,
+    '',
+    '| Flow | Service | Plain median ms | n | Through Nym median ms | n |',
+    '|---|---|---:|---:|---:|---:|',
+    ...rows,
+  ].join('\n');
+}
+
+/** The waits the report measures, in hours, with the words it uses for them. */
+const WAITS: readonly [number, string][] = [
+  [1, 'An hour'],
+  [6, 'Six hours'],
+  [24, 'A day'],
+  [72, 'Three days'],
+  [168, 'A week'],
+];
+
+/** How many deposits hide one on the production pool, by how long its owner waits before paying. */
+export function renderCrowd(inputs: RoutingInputs): string {
+  const last = [...(inputs.mainnet ?? [])].sort((a, b) => a.at.localeCompare(b.at)).at(-1);
+  if (!last) return 'No mainnet run saved yet.';
+  const now = Date.parse(last.at);
+  const first = last.deposits[0]?.at ?? now;
+  const day = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+  const rows = WAITS.map(([hours, name]) => {
+    const c = crowdAfter(last.deposits, hours, now);
+    return `| ${name} | ${c.median} | ${c.medianSameAsset} | ${Math.round(100 * c.alone)} % | ${c.measured} |`;
+  });
+  return [
+    `Every deposit in 0xbow's production pool on BNB Chain, ${last.deposits.length} from ${day(first)} to ${day(now)}, read from its public history (block ${last.snapshotBlock}). For each one, how many others came in after it before its owner could have paid:`,
+    '',
+    '| Wait before paying | Other deposits since, median | In the same asset, median | Deposits nobody followed | Deposits measured |',
+    '|---|---:|---:|---:|---:|',
+    ...rows,
+  ].join('\n');
+}
+
 function readJsonDir<T>(dir: string): T[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
@@ -290,17 +351,20 @@ export function readInputs(results: string): RoutingInputs {
     echoes: readJsonDir<EchoComparison>(join(results, 'echo')),
     browser: existsSync(browserPath) ? (JSON.parse(readFileSync(browserPath, 'utf8')) as BrowserRun) : undefined,
     events,
+    mainnet: readJsonDir<MainnetRun>(join(results, 'mainnet')),
   };
 }
 
-/** The four sections the Nym track asks for, and the gateway's side of section 1, keyed by marker name. */
-export function renderSections(inputs: RoutingInputs): Record<'flows' | 'gateway' | 'echo' | 'bypass' | 'latency', string> {
+/** The four sections the Nym track asks for, the gateway's side of section 1 and the mainnet runs, keyed by marker name. */
+export function renderSections(inputs: RoutingInputs): Record<'flows' | 'gateway' | 'echo' | 'bypass' | 'latency' | 'mainnet' | 'crowd', string> {
   return {
     flows: renderFlowTable(inputs),
     gateway: renderGateway(inputs),
     echo: renderEcho(inputs),
     bypass: renderBypass(inputs),
     latency: renderLatency(inputs),
+    mainnet: renderMainnet(inputs),
+    crowd: renderCrowd(inputs),
   };
 }
 

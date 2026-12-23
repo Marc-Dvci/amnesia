@@ -1,0 +1,7 @@
+{
+  "rpcUrl": "https://bsc-rpc.publicnode.com",
+  "aspUrl": "https://api-v2.0xbow.io",
+  "relayerUrl": "https://relayer-v2-prod-149184580131.us-east1.run.app",
+  "relayerAddress": "0x9e2f1B234953F46c6091636290E9035618EA3C07",
+  "echoUrl": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/echo"
+}

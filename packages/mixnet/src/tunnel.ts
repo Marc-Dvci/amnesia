@@ -33,7 +33,18 @@ interface MixFetchModule {
 
 let opened: Promise<MixnetTunnel> | undefined;
 
-function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+/**
+ * How long a new tunnel gets to bring back its first answer, in milliseconds. In the linkage experiment every
+ * first answer that came at all came within 15 seconds; a silent exit otherwise holds the request for 24.
+ */
+export const FIRST_ANSWER_MS = 15_000;
+
+/**
+ * Waits for `promise`, but no longer than `ms`.
+ *
+ * @throws {Error} `<what> timed out after <ms> ms`.
+ */
+export function within<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${what} timed out after ${ms} ms`)), ms);
     promise.then(
@@ -74,7 +85,7 @@ export function openMixnetTunnel(options: TunnelOptions = {}): Promise<MixnetTun
     for (let attempt = 1; attempt <= attempts; attempt++) {
       const started = Date.now();
       try {
-        await withTimeout(mod.setupMixTunnel(setupOpts), timeoutMs, 'mixnet tunnel setup');
+        await within(mod.setupMixTunnel(setupOpts), timeoutMs, 'mixnet tunnel setup');
         return {
           transport: { route: 'mixnet', fetch: mod.mixFetch },
           setupMs: Date.now() - started,
