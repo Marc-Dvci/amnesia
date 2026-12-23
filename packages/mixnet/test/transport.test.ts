@@ -1,7 +1,17 @@
 import { HTTPRequestFailed, HTTPResponseError } from '@0xbow/privacy-pools-v2-sdk';
 import { describe, expect, it } from 'vitest';
 
-import { FlowRecorder, MixnetHttpClient, createRoutedFetch, isRepeatable, within, type Endpoints, type FetchFn, type FlowRecord } from '../src/index.js';
+import {
+  FlowRecorder,
+  MixnetHttpClient,
+  createRoutedFetch,
+  isRepeatable,
+  within,
+  SilentRouteError,
+  type Endpoints,
+  type FetchFn,
+  type FlowRecord,
+} from '../src/index.js';
 
 const endpoints: Endpoints = {
   rpc: ['https://gw.example/rpc'],
@@ -256,5 +266,52 @@ describe('within', () => {
 
   it('gives up on a tunnel that never answers, in words the page reads as a dropped route', async () => {
     await expect(within(new Promise(() => undefined), 5, 'the new tunnel')).rejects.toThrow('the new tunnel timed out after 5 ms');
+  });
+});
+
+describe('a route that goes silent', () => {
+  const rpc = (method: string): RequestInit => ({ method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: [] }) });
+  const RPC = 'https://gw.example/rpc';
+  const never = (): Promise<Response> => new Promise(() => undefined);
+  const after = (ms: number): Promise<Response> => new Promise((resolve) => setTimeout(() => resolve(new Response('{}')), ms));
+  /** A routed fetch over answers given one by one, on the real clock with short limits. */
+  function over(...answers: (() => Promise<Response>)[]) {
+    let calls = 0;
+    const fetch: FetchFn = () => answers[calls++]!();
+    const recorder = new FlowRecorder();
+    const routed = createRoutedFetch({ transport: { route: 'mixnet', fetch }, recorder, endpoints, side: 'withdraw', retries: 2, silentAfterMs: 40 });
+    return { routed, recorder, calls: () => calls };
+  }
+
+  it('fails the waiting read, then every later request at once, without sending it', async () => {
+    const { routed, recorder, calls } = over(never);
+    await expect(routed(RPC, rpc('eth_call'))).rejects.toThrow(SilentRouteError);
+    const started = Date.now();
+    await expect(routed(RPC, rpc('eth_getLogs'))).rejects.toThrow('The route timed out');
+    await expect(routed(RPC, rpc('eth_sendRawTransaction'))).rejects.toThrow(SilentRouteError);
+    expect(Date.now() - started).toBeLessThan(30);
+    expect(calls()).toBe(1);
+    expect(recorder.all()).toMatchObject([{ kind: 'rpc.read', ok: false, status: 0 }]);
+  });
+
+  it('keeps waiting for a slow read while other answers come back', async () => {
+    const { routed } = over(
+      () => after(100),
+      () => after(25),
+      () => after(25),
+      () => after(25),
+    );
+    const slow = routed(RPC, rpc('eth_getLogs'));
+    for (let i = 0; i < 3; i++) await routed(RPC, rpc('eth_call'));
+    expect((await slow).ok).toBe(true);
+  });
+
+  it('never cuts a relay or a broadcast short: the first copy may have arrived', async () => {
+    const { routed } = over(
+      () => after(90),
+      () => after(90),
+    );
+    expect((await routed(RPC, rpc('eth_sendRawTransaction'))).ok).toBe(true);
+    expect((await routed('https://gw.example/relayer/v1/relay/evm/97/withdrawal', { method: 'POST', body: '{}' })).ok).toBe(true);
   });
 });

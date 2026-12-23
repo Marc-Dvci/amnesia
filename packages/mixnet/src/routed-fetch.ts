@@ -27,6 +27,26 @@ export interface RoutedFetchOptions {
    * A mixnet route drops a request now and then; a read can simply go again. Defaults to 0.
    */
   retries?: number;
+  /**
+   * Gives the route up as silent when a request has waited this long, in milliseconds, and nothing else came back
+   * on it either. Every later request then fails at once with {@link SilentRouteError}, so the caller can open a
+   * new tunnel instead of waiting out one timeout after another. Off when omitted.
+   */
+  silentAfterMs?: number;
+}
+
+/**
+ * How long a tunnel may stay quiet before it counts as dead, in milliseconds. Over the 2,276 answers the linkage
+ * experiment got through Nym, the longest silence before one was 15 seconds.
+ */
+export const SILENT_AFTER_MS = 18_000;
+
+/** Thrown for every request on a route that stopped answering. */
+export class SilentRouteError extends Error {
+  constructor(afterMs: number) {
+    super(`The route timed out: nothing came back for ${Math.round(afterMs / 1000)} s`);
+    this.name = 'SilentRouteError';
+  }
 }
 
 /** Flows that change nothing on the service, so a lost request can go again. */
@@ -102,6 +122,23 @@ function byteLength(body: unknown): number {
 export function createRoutedFetch(options: RoutedFetchOptions): FetchFn {
   const { transport, recorder, endpoints, side } = options;
   const neverName = (options.neverName ?? []).map((account) => account.toLowerCase().replace(/^0x/, ''));
+  const { silentAfterMs } = options;
+  /** When the route last brought an answer back, whatever the request. */
+  let answeredAt = Number.NEGATIVE_INFINITY;
+  let silent: SilentRouteError | undefined;
+
+  /** Waits for a read, but gives the route up once it has been silent for too long since `sentAt`. */
+  const unlessSilent = <T>(work: Promise<T>, sentAt: number, afterMs: number): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      const check = (): void => {
+        const quiet = recorder.time() - Math.max(sentAt, answeredAt);
+        if (quiet >= afterMs) reject((silent ??= new SilentRouteError(afterMs)));
+        else timer = setTimeout(check, afterMs - quiet);
+      };
+      let timer = setTimeout(check, afterMs);
+      work.then(resolve, reject).finally(() => clearTimeout(timer));
+    });
+
   return async (input, given) => {
     // A Request carries its own method, headers and body: read them, so classification and the refusal below
     // see the same body the service would.
@@ -142,10 +179,16 @@ export function createRoutedFetch(options: RoutedFetchOptions): FetchFn {
     }
     const attempts = 1 + (isRepeatable(kind) ? Math.max(0, options.retries ?? 0) : 0);
     for (let attempt = 1; ; attempt++) {
+      if (silent) throw silent;
       const attemptStartedAt = attempt === 1 ? startedAt : recorder.time();
       try {
-        const response = await transport.fetch(url, init);
-        const bytesIn = (await response.clone().arrayBuffer()).byteLength;
+        const work = transport.fetch(url, init).then(async (answer) => {
+          const size = (await answer.clone().arrayBuffer()).byteLength;
+          answeredAt = recorder.time();
+          return { response: answer, bytesIn: size };
+        });
+        // Only a read is cut short. A relay or a broadcast may have arrived, so its own outcome is waited for.
+        const { response, bytesIn } = await (silentAfterMs !== undefined && isRepeatable(kind) ? unlessSilent(work, attemptStartedAt, silentAfterMs) : work);
         recorder.add({
           kind,
           route: transport.route,

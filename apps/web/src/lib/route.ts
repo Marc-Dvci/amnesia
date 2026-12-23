@@ -4,6 +4,13 @@ export const SAME_EXIT = 'This tunnel came out of the same Nym exit as your othe
 /** What the page says when a mixnet route stops answering. */
 export const ROUTE_DROPPED = 'The mixnet route stopped answering. Press the button again: Amnesia opens a new tunnel for this step.';
 
+/** What the page says when the route stops answering while a payment is on its way: it may have left already. */
+export const PAY_DROPPED =
+  'The mixnet route stopped answering while your payment was on its way. Open the paying end again: what is left in the pool shows whether it was sent.';
+
+/** What the page says when the payment went through and the route stopped answering right after. */
+export const PAID_UNREAD = "Your payment went through. The mixnet route stopped answering before the services' own log came back.";
+
 /** What the page says when a quote was left standing too long and has just been asked for again. */
 export const NEW_PRICE = 'The relayer holds a price for two minutes, so this is a new one. Press Pay to send it.';
 

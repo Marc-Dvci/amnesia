@@ -11,6 +11,7 @@
 import { DEFAULT_CIRCUIT_MANIFEST, NoteStatus, type ILogger } from '@0xbow/privacy-pools-v2-sdk';
 import {
   FIRST_ANSWER_MS,
+  SILENT_AFTER_MS,
   FlowRecorder,
   clearnetTransport,
   createRoutedFetch,
@@ -131,6 +132,8 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
       endpoints: endpointsOf(params),
       side: params.end === 'deposit' ? 'deposit' : 'withdraw',
       neverName: params.end === 'pay' ? [params.keys.address] : [],
+      // A Nym exit can go silent halfway: the page then opens a new tunnel for the step instead of waiting.
+      silentAfterMs: SILENT_AFTER_MS,
     });
     const withCircuits: FetchFn = (input, init) => {
       const url = input instanceof Request ? input.url : input.toString();
@@ -247,15 +250,17 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
   },
 
   async crowd({ depositTx }) {
-    const { params, session } = current();
+    const { params, dollar, session } = current();
     // Every deposit the pool ever took, from the deployment block: the same request for everyone. The
     // deposit is found in the answer, here, and never named in the request.
-    const logs = await session.publicClient.getLogs({
+    const all = await session.publicClient.getLogs({
       address: params.deployment.poolAddress,
       event: DEPOSITED,
       fromBlock: BigInt(params.deployment.deploymentBlock),
       toBlock: 'latest',
     });
+    // A payment shows its asset on chain, so only deposits in the same one can hide it.
+    const logs = all.filter((log) => log.args.asset?.toLowerCase() === dollar.toLowerCase());
     const at = logs.findIndex((log) => log.transactionHash?.toLowerCase() === depositTx.toLowerCase());
     return { since: at < 0 ? null : logs.length - 1 - at, total: logs.length };
   },
