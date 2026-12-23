@@ -32,7 +32,7 @@ export interface Payment {
 export interface Saved {
   keys: AccountKeys;
   paid: boolean;
-  deposit?: { txHash: Hex; amount: Hex; at: number };
+  deposit?: { txHash: Hex; amount: Hex; at: number; label?: Hex };
   /** The deposit taken back to the account that made it. */
   exit?: { txHash: Hex; value: Hex; at: number };
   payments: Payment[];
@@ -294,8 +294,8 @@ export function useWallet() {
         'deposit',
         async () => {
           const end = await open('deposit');
-          const { txHash } = await end.call('deposit', { amount });
-          update({ deposit: { txHash, amount, at: Date.now() } });
+          const { txHash, label } = await end.call('deposit', { amount });
+          update({ deposit: { txHash, amount, at: Date.now(), label } });
           await look('deposit');
           close('deposit');
         },

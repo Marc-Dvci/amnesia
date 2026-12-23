@@ -105,7 +105,9 @@ sending left on. The entry gateway sees the client's address and Sphinx packets,
 three mix layers see neither end. The exit, an IP Packet Router, sees the destination address, the server name
 in the TLS handshake (the gateway's Cloud Run host), and the size and timing of encrypted traffic, never its
 content or the client's address. Each end of a payment has its own Nym identity, so the two ends never share
-a gateway session, and the page refuses to pay through the exit the deposit used.
+a gateway session, and the page refuses to pay through the exit the deposit used. Both clients do start on one
+device, so the Nym directory, and the operators of the two entry gateways together, can tell that an address
+started two of them. None of them learns which services were reached or what was asked.
 
 On testnet I run both the page and the services, so one operator could see a visitor's own address at
 page load and the Nym exits at payment time. Anyone can serve the page from their own machine
@@ -122,7 +124,8 @@ gateway in turn reaches BNB Chain and the relayer's chain calls on the clearnet,
 address: the RPC front forwards reads and broadcasts to `bsc-testnet-rpc.publicnode.com` (pool history comes
 from its own index, built from `bsc-prebsc-dataseed.bnbchain.org`), and the 0xbow relayer, in the same
 container, submits the proved withdrawals. Those requests carry what the client sent through the mixnet, never the client's
-address: the gateway only ever saw a Nym exit.
+address: the gateway only ever saw a Nym exit. On testnet its log is open on purpose, with addresses replaced by keyed
+tags: `/provider/events`, `/provider/chain` and `/provider/links` show what the services saw and what they can join.
 
 The gateway stops when nobody uses it, so the page's host wakes it when somebody opens the page
 ([`deploy/pages/wake.js`](../deploy/pages/wake.js)). That call goes from Cloudflare to the gateway, is the same for
@@ -247,7 +250,7 @@ payments, Amnesia's 6 included, because each paid a minute or two after depositi
 The mixnet cannot hide that. Only other people's deposits can.
 
 How long does that take where real money moves? The production pool on BNB Chain answers it, because its history is
-public:
+public (the script downloads it once over the plain network, apart from the client's own runs in section 6):
 
 <!-- generated:crowd -->
 

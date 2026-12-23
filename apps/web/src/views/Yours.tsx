@@ -6,8 +6,8 @@ import { Trace } from './Trace';
 
 /** The visitor's own payment, from the services' logs. */
 export function Yours({ wallet }: { wallet: Wallet }) {
-  const { sources, seen, keys } = wallet.saved;
-  const { deposit, payment, verdict } = judge(sources, seen, keys.address);
+  const { sources, seen, keys, deposit: own } = wallet.saved;
+  const { deposit, payment, verdict } = judge(sources, seen, { address: keys.address, txHash: own?.txHash, label: own?.label });
   const facts = publicFacts(wallet.saved);
   const last = wallet.saved.payments.at(-1);
   const depositedAt = wallet.saved.deposit?.at;
@@ -29,7 +29,7 @@ export function Yours({ wallet }: { wallet: Wallet }) {
           </>
         ) : (
           <>
-            <strong>Linked.</strong> The two ends share {verdict === 'same-address' ? 'an address' : 'an account name'}.
+            <strong>Linked.</strong> {verdict === 'same-address' ? 'The two ends share an address.' : 'The paying end named your deposit in a request.'}
           </>
         )}
       </p>

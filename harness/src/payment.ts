@@ -1,5 +1,5 @@
 import { NoteStatus, type ILogger } from '@0xbow/privacy-pools-v2-sdk';
-import { createRoutedFetch, type Endpoints, type FetchFn, type FlowRecorder, type Transport } from '@amnesia/mixnet';
+import { SILENT_AFTER_MS, createRoutedFetch, type Endpoints, type FetchFn, type FlowRecorder, type Transport } from '@amnesia/mixnet';
 import { createAmnesiaSession, type AccountKeys, type CircuitSource, type PoolDeployment, type ServiceEndpoints } from '@amnesia/wallet';
 import { formatEther, parseAbi, parseEther, toHex, type Address, type Hex } from 'viem';
 
@@ -99,7 +99,13 @@ export async function runDepositEnd(ctx: PaymentContext, keys: AccountKeys, conn
   const log = ctx.log ?? (() => undefined);
   const dollar = deployment.testDollarAddress;
   if (!dollar) throw new Error('the deployment has no test dollar');
-  const fetchFn = createRoutedFetch({ ...connection, endpoints: endpointsOf(services), side: 'deposit', retries: READ_RETRIES });
+  const fetchFn = createRoutedFetch({
+    ...connection,
+    endpoints: endpointsOf(services),
+    side: 'deposit',
+    retries: READ_RETRIES,
+    silentAfterMs: SILENT_AFTER_MS,
+  });
   const echo = await readEcho(fetchFn, services);
   const { session, publicClient } = await createAmnesiaSession({
     deployment,
@@ -168,6 +174,7 @@ export async function runPayEnd(ctx: PaymentContext, keys: AccountKeys, connecti
     side: 'withdraw',
     neverName: ctx.rpcClient === 'private' ? [keys.address] : [],
     retries: READ_RETRIES,
+    silentAfterMs: SILENT_AFTER_MS,
   });
   const echo = await readEcho(fetchFn, services);
   const { session } = await createAmnesiaSession({

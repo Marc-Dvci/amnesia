@@ -1,7 +1,7 @@
 name: Linkage experiment
 # Private payments on BSC testnet from GitHub runners. Each job is one user: its own machine, its own
-# network address, one deposit and one payment. The gateway's logs are copied out while the jobs run, then
-# `pnpm --filter @amnesia/harness linkage <dir>` scores them.
+# network address, one deposit and one payment. `pnpm --filter @amnesia/harness collect <services.json> <dir>` runs
+# beside it and copies the gateway's logs out as they grow; `linkage <dir>` then scores them (README, "Run it").
 
 on:
   workflow_dispatch:

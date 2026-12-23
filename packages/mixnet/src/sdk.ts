@@ -10,8 +10,9 @@ export interface MixnetHttpClientOptions {
   /** Default timeout per request. Mixnet round trips take about a second, so the default is generous. */
   timeoutMs?: number;
   /**
-   * Retries of a GET after a transport failure. A POST (a relayer quote or a relay) is never sent twice: the
-   * first copy may have arrived. HTTP error statuses are not retried.
+   * Retries of a GET after a transport failure. A POST is not sent again here, because the first copy may have
+   * arrived: a relay never goes twice, and a lost quote, which changes nothing, is asked for again by the routed
+   * `fetch` when it has retries. HTTP error statuses are not retried.
    */
   retryAttempts?: number;
   retryDelayMs?: number;
