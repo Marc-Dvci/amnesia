@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
+    <meta name="robots" content="noindex" />
     <title>Amnesia: private payments on BNB Chain</title>
     <meta
       name="description"
@@ -23,7 +23,51 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- What a reader without JavaScript gets. The wallet replaces it when it starts. -->
+      <header>
+        <a class="name" href="/">Amnesia</a>
+        <span class="where">BSC testnet, test money</span>
+      </header>
+      <main>
+        <div class="intro">
+          <h1>The chain forgets who paid. <span>The network remembers.</span></h1>
+          <p>
+            Amnesia is a Privacy Pools wallet for BNB Chain. Each end of a payment leaves through its own Nym mixnet tunnel, and the paying end never names the
+            account that deposited.
+          </p>
+        </div>
+        <div class="about">
+          <h2>What it does</h2>
+          <p>
+            Privacy Pools hides on chain which deposit paid. But the wallet also asks an RPC for balances, an association set provider (ASP) for approvals and a
+            relayer for a price, and each of them logs the address those requests come from. Amnesia sends the deposit and the payment through two Nym tunnels
+            with two different exits. It also answers on the device the two key reads that would name the depositor to the RPC.
+          </p>
+          <h2>What the services could still join</h2>
+          <p>
+            I sent 24 payments on BSC testnet, each from its own network address, then gave the services' logs to a linker. It tied 18 of 18 payments to their
+            deposit without Amnesia, and 0 of 6 through it. The chain still shows when each deposit and payment happened, so the wallet counts the deposits made
+            since yours and can hold a payment until three more have come in.
+          </p>
+          <h2>Try a payment</h2>
+          <ol>
+            <li>Choose a passphrase and receive 1,250 test dollars from the built-in faucet.</li>
+            <li>Deposit them into the pool. The approval takes about 30 seconds.</li>
+            <li>Open the paying end, use a new address, review the price and pay.</li>
+          </ol>
+          <p>
+            The page then reads the services' own logs back and draws one square per request, in the colour of the address the service saw. The wallet runs in
+            the browser and needs JavaScript.
+          </p>
+          <p>
+            <a href="https://github.com/Marc-Dvci/amnesia">Code</a> ·
+            <a href="https://github.com/Marc-Dvci/amnesia/blob/main/docs/ROUTING_REPORT.md">Routing report</a> ·
+            <a href="https://testnet.bscscan.com/address/0x2829ad1C830Ab490B18eED9AaB7F46d8519B0ABe">The pool on BSC testnet</a>
+          </p>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

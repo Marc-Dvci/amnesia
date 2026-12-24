@@ -116,3 +116,15 @@ test('every response carries the security headers', async ({ page }) => {
   expect(headers['referrer-policy']).toBe('no-referrer');
   expect(headers['x-robots-tag']).toContain('noindex');
 });
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the page still says what the wallet does and what was measured', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('The chain forgets who paid');
+    await expect(page.getByRole('heading', { name: 'What it does' })).toBeVisible();
+    await expect(page.locator('.about')).toContainText('0 of 6 through it');
+    await expect(page.getByRole('link', { name: 'Routing report' })).toBeVisible();
+  });
+});

@@ -483,3 +483,26 @@ input:not([type='checkbox']) {
     animation: none;
   }
 }
+
+/* The page's story for readers without JavaScript. It waits two seconds, so it never flashes before the wallet starts. */
+.about {
+  grid-column: 1 / -1;
+  max-width: 74ch;
+  visibility: hidden;
+  animation: about 0s 2s forwards;
+}
+.about h2 {
+  margin-top: 28px;
+}
+.about p,
+.about ol {
+  margin-top: 10px;
+}
+.about ol {
+  padding-left: 22px;
+}
+@keyframes about {
+  to {
+    visibility: visible;
+  }
+}
