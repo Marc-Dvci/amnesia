@@ -54,7 +54,17 @@ function build(logs: RawLog[] = [], relayer?: typeof fetch, relayerReady?: Promi
     relayed.push({ url, body: init?.body as string | undefined });
     return Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } }));
   }) as typeof fetch;
-  const app = createApp({ config, upstream: upstream.asUpstream(), indexer, asp, log, exits, fetchFn: relayer ?? answering, relayerReady });
+  const app = createApp({
+    config,
+    upstream: upstream.asUpstream(),
+    indexer,
+    asp,
+    log,
+    exits,
+    fetchFn: relayer ?? answering,
+    relayerReady,
+    waitingTransactions: () => 3,
+  });
   return { app, log, upstream, relayed };
 }
 
@@ -65,6 +75,11 @@ const rpc = (body: unknown, ip = HOME_IP): RequestInit => ({
 });
 
 describe('gateway routes', () => {
+  it('says in its health check how many of its own transactions are waiting', async () => {
+    const response = await build().app.request('/health');
+    expect(await response.json()).toMatchObject({ ok: true, waitingTransactions: 3 });
+  });
+
   it('forwards an allowed JSON-RPC call and logs who sent it', async () => {
     const { app, log, upstream } = build();
     const response = await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }));

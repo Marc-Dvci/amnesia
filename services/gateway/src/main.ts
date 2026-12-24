@@ -13,6 +13,7 @@ import { loadConfig } from './config.js';
 import { Faucet } from './faucet.js';
 import { ChainIndexer } from './indexer.js';
 import { NymExits } from './nym-exits.js';
+import { OPERATOR_TIP, OperatorQueue, operatorClients, queueChain } from './operator.js';
 import { ProviderLog } from './provider-log.js';
 import { UpstreamRpc } from './upstream.js';
 
@@ -90,6 +91,8 @@ function startRelayer(command: string, config: ReturnType<typeof loadConfig>): P
       PORT: new URL(config.relayerUpstream).port || '3000',
       RELAYER_ALERTS_DISABLED: 'true',
       ALLOW_MOCK_RATE_PROVIDER: 'true',
+      // The relayer takes a node's suggested tip only when it is above this one.
+      MIN_PRIORITY_FEE_WEI: OPERATOR_TIP.toString(),
     },
   });
   relayer.on('exit', (code) => {
@@ -157,13 +160,32 @@ async function main(): Promise<void> {
   let relayerUp!: () => void;
   const relayerAnswers = new Promise<void>((resolve) => (relayerUp = resolve));
   const relayerAddress = process.env.RELAYER_KEY ? privateKeyToAccount(process.env.RELAYER_KEY as `0x${string}`).address : process.env.RELAYER_ADDRESS;
-  const app = createApp({ config, upstream, indexer, asp, log, exits, faucet, relayerAddress, relayerReady: relayerAnswers });
+  // The faucet and the ASP send from one account, so one queue covers both.
+  const queue = new OperatorQueue(queueChain(operatorClients(config.postmanKey, config.upstreamRpc, config.deployment.chainId)));
+  const watchQueue = async (): Promise<void> => {
+    const replaced = await queue.look();
+    if (replaced !== undefined) step('replaced a transaction nobody mined', { nonce: replaced, waiting: queue.waiting });
+  };
+  const app = createApp({
+    config,
+    upstream,
+    indexer,
+    asp,
+    log,
+    exits,
+    faucet,
+    relayerAddress,
+    relayerReady: relayerAnswers,
+    waitingTransactions: () => queue.waiting,
+  });
 
   const tick = async (): Promise<void> => {
     await asp.tick();
     await save();
   };
   setInterval(() => void tick().catch((error: unknown) => console.error('asp tick failed', error)), 15_000).unref();
+  void watchQueue().catch((error: unknown) => console.error('operator queue not read', error));
+  setInterval(() => void watchQueue().catch((error: unknown) => console.error('operator queue not read', error)), 5_000).unref();
   // Cloud Run sends SIGTERM ten seconds before it stops an idle instance.
   process.once('SIGTERM', () => void save(true).finally(() => process.exit(0)));
 

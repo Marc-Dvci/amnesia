@@ -276,8 +276,13 @@ export function useWallet() {
           const end = await open('deposit');
           setBusy('Your client is paying the invoice');
           await end.call('receive');
-          for (let i = 0; i < 40; i++) {
-            if (BigInt((await end.call('balance')).dollars) > 0n) break;
+          // Both have to be there: the dollars to deposit, and the BNB that pays for sending them.
+          const arrived = async (): Promise<boolean> => {
+            const { dollars, gas } = await end.call('balance');
+            return BigInt(dollars) > 0n && BigInt(gas) > 0n;
+          };
+          for (let i = 0; !(await arrived()); i++) {
+            if (i === 45) throw new Error('The payment is taking longer than usual to reach the chain. Press Receive the payment again in a minute.');
             await new Promise((resolve) => setTimeout(resolve, 2_000));
           }
           update({ paid: true });

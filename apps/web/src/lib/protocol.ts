@@ -51,7 +51,7 @@ export interface Quote {
 /** Calls the page can make on an end. */
 export interface EndApi {
   open(params: OpenParams): { setupMs: number; echo: Echo };
-  receive(): { gasTx: Hex; dollarTx?: Hex };
+  receive(): { gasTx?: Hex; dollarTx?: Hex };
   balance(): { dollars: Hex; gas: Hex };
   deposit(params: { amount: Hex }): { txHash: Hex; label: Hex };
   notes(): { active: Hex; pending: Hex; count: number };

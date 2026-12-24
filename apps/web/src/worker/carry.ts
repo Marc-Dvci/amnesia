@@ -164,7 +164,8 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
       body: JSON.stringify({ address: params.keys.address }),
     });
     const body = (await response.json()) as { gasTx?: Hex; dollarTx?: Hex; refused?: string };
-    if (!body.gasTx) throw new Error(body.refused ?? `the faucet answered HTTP ${response.status}`);
+    // Paid before, and perhaps still on its way: the page waits for it rather than for a second payment.
+    if (!body.gasTx && body.refused !== 'already-funded') throw new Error(body.refused ?? `the faucet answered HTTP ${response.status}`);
     return { gasTx: body.gasTx, dollarTx: body.dollarTx };
   },
 

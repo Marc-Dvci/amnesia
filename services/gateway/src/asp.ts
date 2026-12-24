@@ -1,11 +1,11 @@
 import { CryptoService, MerkleService, PoseidonHashService } from '@0xbow/privacy-pools-v2-sdk';
 import { x25519 } from '@noble/curves/ed25519.js';
-import { createPublicClient, createWalletClient, defineChain, http, type Hex, type PublicClient, type WalletClient } from 'viem';
-import { nonceManager, privateKeyToAccount } from 'viem/accounts';
+import type { Hex, PublicClient, WalletClient } from 'viem';
 
 import type { GatewayDeployment } from './config.js';
 import { ASP_REGISTRY_ABI } from './events.js';
 import type { ChainIndexer, LabelRegistration } from './indexer.js';
+import { operatorClients } from './operator.js';
 
 /** The payload a depositor encrypts to the ASP. */
 interface DepositPayload {
@@ -66,14 +66,7 @@ export class AspService {
 
   constructor(private readonly options: AspOptions) {
     this.publicKey = bytesToHex(x25519.getPublicKey(hexToBytes(options.aspPrivateKey)));
-    const chain = defineChain({
-      id: options.deployment.chainId,
-      name: `bnb-${options.deployment.chainId}`,
-      nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
-      rpcUrls: { default: { http: [options.rpcUrl] } },
-    });
-    this.wallet = createWalletClient({ account: privateKeyToAccount(options.postmanKey, { nonceManager }), chain, transport: http(options.rpcUrl) });
-    this.reader = createPublicClient({ chain, transport: http(options.rpcUrl) }) as PublicClient;
+    ({ wallet: this.wallet, reader: this.reader } = operatorClients(options.postmanKey, options.rpcUrl, options.deployment.chainId));
     this.now = options.now ?? (() => Date.now());
   }
 
@@ -166,7 +159,7 @@ export class AspService {
       chain: this.wallet.chain,
       account: this.wallet.account!,
     });
-    const receipt = await this.reader.waitForTransactionReceipt({ hash });
+    const receipt = await this.reader.waitForTransactionReceipt({ hash, timeout: 60_000 });
     if (receipt.status !== 'success') throw new Error(`updateASPRoot reverted in ${hash}`);
   }
 

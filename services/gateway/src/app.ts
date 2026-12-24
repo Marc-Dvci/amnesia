@@ -20,6 +20,8 @@ export interface AppDeps {
   log: ProviderLog;
   exits: NymExits;
   faucet?: Faucet;
+  /** The operator's transactions still waiting to be mined. */
+  waitingTransactions?: () => number;
   relayerAddress?: string;
   /** Resolves once the relayer answers. The relayer routes wait for it; everything else is served before. */
   relayerReady?: Promise<void>;
@@ -69,6 +71,7 @@ export function createApp(deps: AppDeps): Hono {
       asp: asp.stats(),
       nymExits: exits.size,
       faucet: deps.faucet ? deps.faucet.address : null,
+      waitingTransactions: deps.waitingTransactions?.() ?? 0,
     }),
   );
 

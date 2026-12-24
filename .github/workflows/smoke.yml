@@ -27,5 +27,5 @@ jobs:
           get "$gateway/health" | tee health.json
           get "$gateway/asp/association-set/root" | grep -q '"root"'
           get "$gateway/relayer/v1/details" | grep -q '"chains"'
-          node -e 'const h = JSON.parse(require("fs").readFileSync("health.json", "utf8")); if (!h.ok || h.nymExits < 100 || !h.faucet) process.exit(1)'
+          node -e 'const h = JSON.parse(require("fs").readFileSync("health.json", "utf8")); if (!h.ok || h.nymExits < 100 || !h.faucet || h.waitingTransactions > 5) process.exit(1)'
           { echo "| Check | Result |"; echo "|---|---|"; echo "| Page, gateway, ASP root, relayer | answered |"; echo "| $(date -u +%FT%TZ) | $(node -p 'const h=JSON.parse(require("fs").readFileSync("health.json","utf8")); h.asp.labels+" deposits, "+h.nymExits+" Nym exits known"') |"; } >> "$GITHUB_STEP_SUMMARY"

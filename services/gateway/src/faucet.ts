@@ -1,7 +1,7 @@
-import { createWalletClient, defineChain, http, isAddress, type Address, type Hex, type WalletClient } from 'viem';
-import { nonceManager, privateKeyToAccount } from 'viem/accounts';
+import { isAddress, type Address, type Hex, type WalletClient } from 'viem';
 
 import { TEST_DOLLAR_ABI } from './events.js';
+import { operatorClients } from './operator.js';
 
 /** Options for {@link Faucet}. */
 export interface FaucetOptions {
@@ -37,13 +37,7 @@ export class Faucet {
   private readonly now: () => number;
 
   constructor(private readonly options: FaucetOptions) {
-    const chain = defineChain({
-      id: options.chainId,
-      name: `bnb-${options.chainId}`,
-      nativeCurrency: { name: 'BNB', symbol: 'tBNB', decimals: 18 },
-      rpcUrls: { default: { http: [options.rpcUrl] } },
-    });
-    this.wallet = createWalletClient({ account: privateKeyToAccount(options.key, { nonceManager }), chain, transport: http(options.rpcUrl) });
+    this.wallet = operatorClients(options.key, options.rpcUrl, options.chainId).wallet;
     this.now = options.now ?? (() => Date.now());
   }
 
