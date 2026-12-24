@@ -1,43 +1,43 @@
 {
   "url": "https://amnesia-wallet.pages.dev",
-  "at": "2026-12-16T22:11:32.607Z",
-  "seconds": 184,
+  "at": "2026-12-24T07:03:57.043Z",
+  "seconds": 171,
   "paid": "address",
   "gasTopUp": true,
-  "quote": "300 tUSDT reaches 0x772a…77F1. The relayer charges 0.13 tUSDT on top. The chain shows the amount, the time and this address. It does not show which deposit paid. Timing: yours is still the last deposit in the pool, made under a minute ago. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out. Pay Change",
+  "quote": "300 tUSDT reaches 0xc31f…d2e1. The relayer charges 0.13 tUSDT on top. The chain shows the amount, the time and this address. It does not show which deposit paid. Timing: yours is still the last deposit in the pool, made under a minute ago. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out. On BNB Chain's production pool, three more in the same asset typically take about two days. Pay ChangeWait for 3 more deposits",
   "steps": [
     {
       "step": "page loaded",
-      "seconds": 1
+      "seconds": 4
     },
     {
       "step": "bypass check done",
-      "seconds": 16
+      "seconds": 15
     },
     {
       "step": "paid by the client",
-      "seconds": 32
+      "seconds": 34
     },
     {
       "step": "deposited and approved",
-      "seconds": 100
+      "seconds": 87
     },
     {
       "step": "paying end open, note found",
-      "seconds": 145
+      "seconds": 130
     },
     {
       "step": "quote received",
-      "seconds": 158
+      "seconds": 145
     },
     {
       "step": "recipient paid",
-      "seconds": 179
+      "seconds": 166
     }
   ],
   "verdict": "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 1 min apart.",
   "payments": [
-    "300 tUSDT to 0x772a…77F1. See the payment"
+    "300 tUSDT to 0xc31f…d2e1. See the payment"
   ],
   "probes": {
     "verdict": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
@@ -97,12 +97,12 @@
     },
     {
       "how": "websocket",
-      "host": "exits-nl-10.aurorasky.org:9001",
+      "host": "nym-exit-fi01.hermes-stakepool.de:9001",
       "count": 2
     },
     {
       "how": "websocket",
-      "host": "gw-at-02.nym.aethergate.org:9001",
+      "host": "nym-exit.ua14.bhsysmx.st:9001",
       "count": 2
     }
   ],

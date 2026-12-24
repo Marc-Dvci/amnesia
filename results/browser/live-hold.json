@@ -1,0 +1,8 @@
+{
+  "url": "https://amnesia-wallet.pages.dev",
+  "at": "2026-12-24T07:14:34.596Z",
+  "waitedSeconds": 125,
+  "quote": "300 tUSDT reaches 0x4EE7…a813. The relayer charges 0.13 tUSDT on top. The chain shows the amount, the time and this address. It does not show which deposit paid. Timing: 3 other deposits since yours, made 5 min ago. Anyone can bet a payment comes from one of the last deposits before it, so paying now leaves yours among the last 4. Waiting for more makes it harder to pick out. Pay ChangeWait for 3 more deposits",
+  "verdict": "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was among the last 4 deposits before this payment, 5 min apart.",
+  "payment": "https://testnet.bscscan.com/tx/0x6a34f9995d94cef0a4e6fdff988607754037c8a8d788ae25e157f5e423e5b31d"
+}

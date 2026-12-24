@@ -7,11 +7,11 @@ import { gap } from './exposure';
  * around that action in `results/browser/live-payment.json` (a test checks them against that file).
  */
 export const RECORDED_SECONDS = {
-  probe: 15,
-  receive: 16,
-  deposit: 68,
-  findNotes: 45,
-  review: 13,
+  probe: 11,
+  receive: 19,
+  deposit: 53,
+  findNotes: 43,
+  review: 15,
   pay: 21,
 } as const;
 

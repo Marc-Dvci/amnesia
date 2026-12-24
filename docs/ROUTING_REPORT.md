@@ -177,7 +177,7 @@ refusal. `XMLHttpRequest` is refused at `open()`, so no request can be sent from
 
 <!-- generated:bypass -->
 
-Live page, 2026-12-16: "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy."
+Live page, 2026-12-24: "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy."
 
 | API                    | From the page                  | From the tunnel worker |
 | ---------------------- | ------------------------------ | ---------------------- |
@@ -189,15 +189,15 @@ Live page, 2026-12-16: "31 of 31 refused before leaving the browser: 28 by the w
 | image load             | refused by the security policy | not available here     |
 | WebRTC peer connection | refused by the guard           | not available here     |
 
-Every host the browser contacted during that visit, which also made one full payment (184 s, "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 1 min apart."):
+Every host the browser contacted during that visit, which also made one full payment (171 s, "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 1 min apart."):
 
 | Kind      | Host                                    | Requests | Role                                   |
 | --------- | --------------------------------------- | -------: | -------------------------------------- |
 | http      | amnesia-gateway-jviijqrfdq-ew.a.run.app |        3 | refused by the page policy, never sent |
 | http      | amnesia-wallet.pages.dev                |       22 | the page and its circuit files         |
 | http      | validator.nymtech.net                   |       14 | Nym directory                          |
-| websocket | exits-nl-10.aurorasky.org:9001          |        2 | Nym entry gateway                      |
-| websocket | gw-at-02.nym.aethergate.org:9001        |        2 | Nym entry gateway                      |
+| websocket | nym-exit-fi01.hermes-stakepool.de:9001  |        2 | Nym entry gateway                      |
+| websocket | nym-exit.ua14.bhsysmx.st:9001           |        2 | Nym entry gateway                      |
 
 <!-- /generated:bypass -->
 
