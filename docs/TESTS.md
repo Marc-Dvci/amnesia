@@ -7,11 +7,11 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | packages/linker  |     33 of 33 | 100.0 % |   95.8 % |
 | packages/mixnet  |     78 of 78 |  91.8 % |   88.4 % |
 | packages/wallet  |     17 of 17 |  60.5 % |   82.6 % |
-| services/gateway |     70 of 70 |  67.6 % |   81.7 % |
-| apps/web         |   140 of 140 |  43.1 % |   94.4 % |
+| services/gateway |     76 of 76 |  71.7 % |   81.2 % |
+| apps/web         |   142 of 142 |  43.0 % |   94.4 % |
 | harness          |     42 of 42 |  39.5 % |   91.6 % |
 
-380 tests, 0 failed, 0 skipped.
+388 tests, 0 failed, 0 skipped.
 
 **Decision core, 18 modules: 94.2 % of lines, 90.6 % of branches** (floor 85 % of lines).
 
@@ -24,7 +24,7 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | packages/mixnet/src/recorder.ts      |  93.5 % |   87.0 % |
 | packages/mixnet/src/sdk.ts           |  87.5 % |   85.5 % |
 | packages/wallet/src/keys.ts          |  96.0 % |   84.6 % |
-| services/gateway/src/asp.ts          |  92.1 % |   91.5 % |
+| services/gateway/src/asp.ts          |  91.6 % |   91.5 % |
 | services/gateway/src/facts.ts        | 100.0 % |   74.0 % |
 | services/gateway/src/provider-log.ts | 100.0 % |   87.5 % |
 | services/gateway/src/events.ts       | 100.0 % |  100.0 % |
