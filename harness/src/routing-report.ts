@@ -3,7 +3,8 @@
  *
  * Usage: pnpm --filter @amnesia/harness routing-report <results-dir> <out.md>
  *   Reads <results>/linkage/linkage.json, <results>/linkage/sessions/*.json, <results>/linkage/events.jsonl (the
- *   gateway's own log), <results>/echo/*.json, <results>/browser/live-payment.json and <results>/mainnet/*.json.
+ *   gateway's own log), <results>/echo/*.json, <results>/browser/live-payment.json, <results>/wire/wire.json and
+ *   <results>/mainnet/*.json.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -14,6 +15,7 @@ import type { EchoRun } from './echo.js';
 import type { LinkageReport } from './linkage.js';
 import { crowdAfter, hoursUntilFollowed, type MainnetRun } from './mainnet.js';
 import type { SessionResult } from './session.js';
+import type { WireRun } from './wire.js';
 
 /** One echo comparison, as `echo` saves it. */
 export interface EchoComparison {
@@ -56,6 +58,8 @@ export interface RoutingInputs {
   events?: GatewayEvent[];
   /** Read-only runs against 0xbow's production pool on BNB Chain. */
   mainnet?: MainnetRun[];
+  /** A packet capture of the browser during a payment, taken outside it. */
+  wire?: WireRun;
 }
 
 /** Requests per flow kind and route, over the sessions of one setup. */
@@ -233,6 +237,30 @@ export function renderBypass(inputs: RoutingInputs): string {
   ].join('\n');
 }
 
+/** Section 3: every packet of the browser's machine during a payment, recorded outside the browser. */
+export function renderWire(inputs: RoutingInputs): string {
+  const { wire } = inputs;
+  if (!wire) return 'No packet capture saved yet.';
+  const count = (n: number): string => n.toLocaleString('en-US');
+  const size = (bytes: number): string => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`);
+  return [
+    `Live page, ${wire.at.slice(0, 10)}, one payment in ${wire.seconds} s with the bypass check before it: ${count(wire.packets)} packets, and where they went.`,
+    '',
+    '| Host | Port | Packets out | Packets in | Data | Role |',
+    '|---|---:|---:|---:|---:|---|',
+    ...wire.remotes.map((r) => `| ${r.host} | ${r.port} | ${count(r.packetsOut)} | ${count(r.packetsIn)} | ${size(r.bytesOut + r.bytesIn)} | ${r.role} |`),
+    '',
+    'The same capture, searched for the host that serves the RPC, the ASP and the relayer, next to a control in which the same machine asks that host directly:',
+    '',
+    '| Host of the services | Capture | Name lookups | TLS handshakes naming it | Packets to its addresses |',
+    '|---|---|---:|---:|---:|',
+    ...wire.services.flatMap(({ host, payment, control }) => [
+      `| ${host} | the payment | ${payment.lookups} | ${payment.handshakes} | ${payment.packets} |`,
+      `| ${host} | the control | ${control.lookups} | ${control.handshakes} | ${control.packets} |`,
+    ]),
+  ].join('\n');
+}
+
 const SETUP_NAMES: Record<SessionResult['setup'], string> = {
   direct: 'Plain network',
   'one-tunnel': 'One Nym tunnel for both ends',
@@ -342,6 +370,7 @@ function readJsonDir<T>(dir: string): T[] {
 export function readInputs(results: string): RoutingInputs {
   const browserPath = join(results, 'browser', 'live-payment.json');
   const eventsPath = join(results, 'linkage', 'events.jsonl');
+  const wirePath = join(results, 'wire', 'wire.json');
   const events = existsSync(eventsPath)
     ? readFileSync(eventsPath, 'utf8')
         .split('\n')
@@ -355,17 +384,19 @@ export function readInputs(results: string): RoutingInputs {
     browser: existsSync(browserPath) ? (JSON.parse(readFileSync(browserPath, 'utf8')) as BrowserRun) : undefined,
     events,
     mainnet: readJsonDir<MainnetRun>(join(results, 'mainnet')),
+    wire: existsSync(wirePath) ? (JSON.parse(readFileSync(wirePath, 'utf8')) as WireRun) : undefined,
   };
 }
 
 /** The four sections the Nym track asks for, the gateway's side of section 1 and the mainnet runs, keyed by marker name. */
-export function renderSections(inputs: RoutingInputs): Record<'flows' | 'gateway' | 'echo' | 'bypass' | 'latency' | 'mainnet' | 'crowd', string> {
+export function renderSections(inputs: RoutingInputs): Record<'flows' | 'gateway' | 'echo' | 'bypass' | 'wire' | 'latency' | 'mainnet' | 'crowd', string> {
   return {
     flows: renderFlowTable(inputs),
     gateway: renderGateway(inputs),
     echo: renderEcho(inputs),
     bypass: renderBypass(inputs),
     latency: renderLatency(inputs),
+    wire: renderWire(inputs),
     mainnet: renderMainnet(inputs),
     crowd: renderCrowd(inputs),
   };

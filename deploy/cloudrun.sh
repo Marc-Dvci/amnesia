@@ -12,6 +12,8 @@ REGION="${REGION:-europe-west1}"
 SERVICE=amnesia-gateway
 IMAGE="$REGION-docker.pkg.dev/$PROJECT/gateway/$SERVICE:$(git rev-parse --short HEAD)"
 UPSTREAM_RPC="${UPSTREAM_RPC:-https://bsc-testnet-rpc.publicnode.com}"
+# A signed transaction goes to all of these at once: a public node whose pool is full refuses it or drops it.
+BROADCAST_RPCS="${BROADCAST_RPCS:-https://bsc-testnet-dataseed.bnbchain.org,https://data-seed-prebsc-1-s1.bnbchain.org:8545,https://data-seed-prebsc-2-s1.bnbchain.org:8545}"
 # Serves pool logs back to the deployment block, 5,000 blocks per query.
 INDEX_RPC="${INDEX_RPC:-https://bsc-prebsc-dataseed.bnbchain.org}"
 BUCKET="${BUCKET:-$PROJECT-index}"
@@ -55,10 +57,10 @@ ENV_FILE="$(mktemp)"
 trap 'rm -f "$ENV_FILE"' EXIT
 node -e '
 const d = require("./deploy/deployments/bsc-testnet.json");
-const [upstream, index, bucket] = process.argv.slice(1);
-const env = { UPSTREAM_RPC: upstream, INDEX_RPC: index, LOGS_CHUNK: "5000", INDEX_CHECKPOINT: `gs://${bucket}/gateway/index.json`, DEPLOYMENT_JSON: JSON.stringify(d), FAUCET_DRIP_WEI: "100000000000000", FAUCET_DAILY_LIMIT: "40", APPROVAL_DELAY_SEC: "30" };
+const [upstream, index, bucket, broadcast] = process.argv.slice(1);
+const env = { UPSTREAM_RPC: upstream, BROADCAST_RPCS: broadcast, INDEX_RPC: index, LOGS_CHUNK: "5000", INDEX_CHECKPOINT: `gs://${bucket}/gateway/index.json`, DEPLOYMENT_JSON: JSON.stringify(d), FAUCET_DRIP_WEI: "100000000000000", FAUCET_DAILY_LIMIT: "40", APPROVAL_DELAY_SEC: "30" };
 process.stdout.write(Object.entries(env).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n") + "\n");
-' "$UPSTREAM_RPC" "$INDEX_RPC" "$BUCKET" > "$ENV_FILE"
+' "$UPSTREAM_RPC" "$INDEX_RPC" "$BUCKET" "$BROADCAST_RPCS" > "$ENV_FILE"
 
 gcloud run deploy "$SERVICE" --project="$PROJECT" --region="$REGION" --image="$IMAGE" \
   --service-account="$SA" --allow-unauthenticated \

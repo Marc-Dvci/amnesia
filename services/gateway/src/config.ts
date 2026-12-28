@@ -19,6 +19,10 @@ export interface GatewayConfig {
   port: number;
   /** Upstream JSON-RPC the gateway forwards wallet requests and its own transactions to. */
   upstreamRpc: string;
+  /** Every node a signed transaction is sent to, the upstream first. */
+  broadcastRpcs: string[];
+  /** Port, on this machine only, where the relayer finds the chain: its transactions go to every node too. */
+  nodePort: number;
   /** JSON-RPC the indexer reads pool history from. Needs logs back to the deployment block. */
   indexRpc: string;
   /** Where the indexer saves its state between instances: `gs://bucket/object` or a file path. */
@@ -74,6 +78,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
   return {
     port: Number(env.PORT ?? 8080),
     upstreamRpc: required(env, 'UPSTREAM_RPC'),
+    broadcastRpcs: [...new Set([required(env, 'UPSTREAM_RPC'), ...(env.BROADCAST_RPCS ?? '').split(',').map((url) => url.trim())])].filter(Boolean),
+    nodePort: Number(env.NODE_PORT ?? 3100),
     indexRpc: env.INDEX_RPC || required(env, 'UPSTREAM_RPC'),
     indexCheckpoint: env.INDEX_CHECKPOINT || undefined,
     deployment: { ...raw, deploymentBlock: Number(raw.deploymentBlock) },

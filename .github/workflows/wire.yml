@@ -1,0 +1,71 @@
+name: Packet capture
+# One private payment on the public page, in a browser that has a container and a network of its own, while tcpdump
+# records every packet of that container from outside the browser. A control follows: the same container asks the
+# wallet's services directly, which shows that the capture would have seen it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wire:
+    name: Where every packet of a payment goes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LIVE_URL: https://amnesia-wallet.pages.dev
+      SERVICES: deploy/deployments/bsc-testnet.services.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "@amnesia/harness^..." run build
+      - name: Install tcpdump's reader
+        run: sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq tcpdump tshark
+      - name: A browser alone in its container
+        run: |
+          version=$(node -p 'require("./apps/web/node_modules/@playwright/test/package.json").version')
+          docker run -d --name browser --dns 1.1.1.1 --ipc=host -e LIVE_URL -v "$PWD:/repo" -w /repo/apps/web \
+            "mcr.microsoft.com/playwright:v$version-noble" sleep infinity
+          echo "OWN=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' browser)" >> "$GITHUB_ENV"
+          mkdir -p wire
+      - name: One payment, every packet recorded
+        run: |
+          sudo tcpdump -i docker0 -U -w wire/payment.pcap "host $OWN" 2> wire/payment.log &
+          sleep 2
+          docker exec browser npx playwright test -c playwright.live.config.ts payment.live.ts
+          sleep 3
+          sudo pkill -INT tcpdump && sleep 2
+      - name: The control, the same container asking the services directly
+        run: |
+          sudo tcpdump -i docker0 -U -w wire/control.pcap "host $OWN" 2> wire/control.log &
+          sleep 2
+          docker exec browser node -e 'const s = require("/repo/'"$SERVICES"'"); fetch(s.echoUrl).then((r) => console.log(r.status))'
+          sleep 2
+          sudo pkill -INT tcpdump && sleep 2
+      - name: Where the packets went
+        run: |
+          sudo chown -R "$USER" wire results
+          for name in payment control; do
+            tshark -r "wire/$name.pcap" -T fields -E separator=/t -E occurrence=a -E aggregator=, \
+              -e ip.src -e ip.dst -e ipv6.src -e ipv6.dst -e tcp.srcport -e tcp.dstport -e udp.srcport -e udp.dstport \
+              -e frame.len -e tls.handshake.extensions_server_name -e dns.qry.name -e dns.a > "wire/$name.tsv" 2>/dev/null
+          done
+          tail -n 3 wire/*.log
+          pnpm --filter @amnesia/harness wire wire/payment.tsv wire/control.tsv "$OWN" results/browser/live-payment.json "$SERVICES" wire/wire.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wire
+          path: |
+            wire/*.json
+            wire/*.log
+            wire/*.tsv
+            results/browser/live-payment.json
+          retention-days: 90

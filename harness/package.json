@@ -20,7 +20,8 @@
     "routing-report": "tsx src/routing-report.ts",
     "recorded": "tsx src/recorded.ts",
     "mainnet": "tsx src/mainnet.ts",
-    "deposits": "tsx src/deposits.ts"
+    "deposits": "tsx src/deposits.ts",
+    "wire": "tsx src/wire.ts"
   },
   "dependencies": {
     "@amnesia/linker": "workspace:*",

@@ -3,6 +3,7 @@ import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 
 import type { AspService } from './asp.js';
+import { answerRpc, type Broadcaster } from './broadcast.js';
 import type { GatewayConfig } from './config.js';
 import { RPC_ALLOWED, relayRecipient, rpcBodyFacts } from './facts.js';
 import type { Faucet } from './faucet.js';
@@ -15,6 +16,8 @@ import type { UpstreamRpc } from './upstream.js';
 export interface AppDeps {
   config: GatewayConfig;
   upstream: UpstreamRpc;
+  /** Takes the signed transactions; without one they go to the upstream alone. */
+  broadcaster?: Pick<Broadcaster, 'send'>;
   indexer: ChainIndexer;
   asp: AspService;
   log: ProviderLog;
@@ -22,6 +25,8 @@ export interface AppDeps {
   faucet?: Faucet;
   /** The operator's transactions still waiting to be mined. */
   waitingTransactions?: () => number;
+  /** How many more visitors the faucet's balance can pay. */
+  faucetPaymentsLeft?: () => number | undefined;
   relayerAddress?: string;
   /** Resolves once the relayer answers. The relayer routes wait for it; everything else is served before. */
   relayerReady?: Promise<void>;
@@ -72,6 +77,7 @@ export function createApp(deps: AppDeps): Hono {
       nymExits: exits.size,
       faucet: deps.faucet ? deps.faucet.address : null,
       waitingTransactions: deps.waitingTransactions?.() ?? 0,
+      faucetPaymentsLeft: deps.faucetPaymentsLeft?.() ?? null,
     }),
   );
 
@@ -113,7 +119,7 @@ export function createApp(deps: AppDeps): Hono {
       }
       return c.json({ jsonrpc: '2.0', id, error: { code: -32601, message: `method not served: ${refused?.method ?? 'invalid request'}` } });
     }
-    const result = (await logsFromIndex(body)) ?? (await upstream.forward(body));
+    const result = (await logsFromIndex(body)) ?? (await answerRpc(body, upstream, deps.broadcaster));
     for (const f of facts) {
       record(c, started, result.status, {
         provider: 'rpc',

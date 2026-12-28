@@ -4,16 +4,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
+import { createPublicClient, encodeFunctionData, fallback, http, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
 import { createApp } from './app.js';
 import { AspService } from './asp.js';
+import { Broadcaster, answerRpc } from './broadcast.js';
 import { Checkpointer, checkpointStore } from './checkpoint.js';
 import { loadConfig } from './config.js';
+import { ASP_REGISTRY_ABI } from './events.js';
 import { Faucet } from './faucet.js';
 import { ChainIndexer } from './indexer.js';
 import { NymExits } from './nym-exits.js';
-import { OPERATOR_TIP, OperatorQueue, operatorClients, queueChain } from './operator.js';
+import { OPERATOR_TIP, Operator, OperatorQueue } from './operator.js';
 import { ProviderLog } from './provider-log.js';
 import { UpstreamRpc } from './upstream.js';
 
@@ -32,7 +36,7 @@ function writeRelayerConfig(config: ReturnType<typeof loadConfig>, relayerKey: `
         {
           id: d.chainId,
           name: 'bsc-testnet',
-          rpc_url: config.upstreamRpc,
+          rpc_url: `http://127.0.0.1:${config.nodePort}`,
           entrypoint_contract: d.entrypointAddress,
           relay_contract: d.privacyPoolRelayAddress,
           pool_vault_contract: d.poolAddress,
@@ -102,6 +106,16 @@ function startRelayer(command: string, config: ReturnType<typeof loadConfig>): P
   return relayerReady(config.relayerUpstream);
 }
 
+/** The chain as the relayer sees it: the upstream, with every signed transaction sent to all the nodes. */
+function serveNode(port: number, upstream: UpstreamRpc, broadcaster: Broadcaster): void {
+  const node = new Hono();
+  node.post('/', async (c) => {
+    const { status, text } = await answerRpc(await c.req.text(), upstream, broadcaster);
+    return c.body(text, status as 200, { 'content-type': 'application/json' });
+  });
+  serve({ fetch: node.fetch, port, hostname: '127.0.0.1' });
+}
+
 /** One line per start-up step, with the time since the process started. */
 const step = (msg: string, fields: Record<string, unknown> = {}): void =>
   console.log(JSON.stringify({ msg, afterMs: Math.round(process.uptime() * 1000), ...fields }));
@@ -113,6 +127,20 @@ const step = (msg: string, fields: Record<string, unknown> = {}): void =>
 async function main(): Promise<void> {
   const config = loadConfig();
   const upstream = new UpstreamRpc(config.upstreamRpc);
+  const broadcaster = new Broadcaster(config.broadcastRpcs.map((url) => new UpstreamRpc(url)));
+  const { chainId, aspRegistryAddress } = config.deployment;
+  const postman = new Operator(config.postmanKey, chainId, upstream, broadcaster);
+  // One account does both jobs on testnet, and its transactions have to be numbered in one place.
+  const payer = !config.faucetKey || config.faucetKey === config.postmanKey ? postman : new Operator(config.faucetKey, chainId, upstream, broadcaster);
+  const reader = createPublicClient({ transport: fallback(config.broadcastRpcs.map((url) => http(url))) });
+  const publishRoot = async (root: bigint): Promise<void> => {
+    const hash: Hex = await postman.send({
+      to: aspRegistryAddress,
+      data: encodeFunctionData({ abi: ASP_REGISTRY_ABI, functionName: 'updateASPRoot', args: [root, '0x01'] }),
+    });
+    const receipt = await reader.waitForTransactionReceipt({ hash, timeout: 60_000 });
+    if (receipt.status !== 'success') throw new Error(`updateASPRoot reverted in ${hash}`);
+  };
   const indexer = new ChainIndexer(new UpstreamRpc(config.indexRpc), config.deployment, config.logsChunk);
   const exits = new NymExits();
   const exitsLoaded = exits.refresh();
@@ -130,11 +158,9 @@ async function main(): Promise<void> {
   const saving = setInterval(() => void save(), 5_000);
   const asp = new AspService({
     indexer,
-    deployment: config.deployment,
-    rpcUrl: config.upstreamRpc,
     aspPrivateKey: config.aspPrivateKey,
-    postmanKey: config.postmanKey,
     approvalDelaySec: config.approvalDelaySec,
+    publishRoot,
   });
   const log = new ProviderLog({
     secret: config.logSecret,
@@ -144,9 +170,7 @@ async function main(): Promise<void> {
   });
   const faucet = config.faucetKey
     ? new Faucet({
-        key: config.faucetKey,
-        rpcUrl: config.upstreamRpc,
-        chainId: config.deployment.chainId,
+        operator: payer,
         dripWei: config.faucetDripWei,
         dollar: config.deployment.testDollarAddress ? { address: config.deployment.testDollarAddress, amount: config.faucetDollars } : undefined,
         dailyLimit: config.faucetDailyLimit,
@@ -160,15 +184,23 @@ async function main(): Promise<void> {
   let relayerUp!: () => void;
   const relayerAnswers = new Promise<void>((resolve) => (relayerUp = resolve));
   const relayerAddress = process.env.RELAYER_KEY ? privateKeyToAccount(process.env.RELAYER_KEY as `0x${string}`).address : process.env.RELAYER_ADDRESS;
-  // The faucet and the ASP send from one account, so one queue covers both.
-  const queue = new OperatorQueue(queueChain(operatorClients(config.postmanKey, config.upstreamRpc, config.deployment.chainId)));
+  const queues = [...new Set([postman, payer])].map((operator) => new OperatorQueue(operator));
+  let paymentsLeft: number | undefined;
   const watchQueue = async (): Promise<void> => {
-    const replaced = await queue.look();
-    if (replaced !== undefined) step('replaced a transaction nobody mined', { nonce: replaced, waiting: queue.waiting });
+    await broadcaster.repeat();
+    for (const queue of queues) {
+      const replaced = await queue.look();
+      if (replaced !== undefined) step('replaced a transaction nobody mined', { nonce: replaced, waiting: queue.waiting });
+    }
+  };
+  // A payment costs the faucet its drip and about a fifth more in gas.
+  const readBalance = async (): Promise<void> => {
+    paymentsLeft = Number((await payer.balance()) / ((config.faucetDripWei * 6n) / 5n));
   };
   const app = createApp({
     config,
     upstream,
+    broadcaster,
     indexer,
     asp,
     log,
@@ -176,7 +208,8 @@ async function main(): Promise<void> {
     faucet,
     relayerAddress,
     relayerReady: relayerAnswers,
-    waitingTransactions: () => queue.waiting,
+    waitingTransactions: () => queues.reduce((n, queue) => n + queue.waiting, 0),
+    faucetPaymentsLeft: () => (faucet ? paymentsLeft : undefined),
   });
 
   const tick = async (): Promise<void> => {
@@ -184,8 +217,18 @@ async function main(): Promise<void> {
     await save();
   };
   setInterval(() => void tick().catch((error: unknown) => console.error('asp tick failed', error)), 15_000).unref();
-  void watchQueue().catch((error: unknown) => console.error('operator queue not read', error));
-  setInterval(() => void watchQueue().catch((error: unknown) => console.error('operator queue not read', error)), 5_000).unref();
+  let watching = false;
+  const watch = (): void => {
+    if (watching) return;
+    watching = true;
+    void watchQueue()
+      .catch((error: unknown) => console.error('operator queue not read', error))
+      .finally(() => (watching = false));
+  };
+  watch();
+  setInterval(watch, 5_000).unref();
+  void readBalance().catch(() => undefined);
+  setInterval(() => void readBalance().catch(() => undefined), 60_000).unref();
   // Cloud Run sends SIGTERM ten seconds before it stops an idle instance.
   process.once('SIGTERM', () => void save(true).finally(() => process.exit(0)));
 
@@ -195,6 +238,7 @@ async function main(): Promise<void> {
       resolve();
     });
   });
+  serveNode(config.nodePort, upstream, broadcaster);
   if (process.env.RELAYER_COMMAND) await startRelayer(process.env.RELAYER_COMMAND, config);
   relayerUp();
   step('relayer ready');

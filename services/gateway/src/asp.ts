@@ -1,11 +1,8 @@
 import { CryptoService, MerkleService, PoseidonHashService } from '@0xbow/privacy-pools-v2-sdk';
 import { x25519 } from '@noble/curves/ed25519.js';
-import type { Hex, PublicClient, WalletClient } from 'viem';
+import type { Hex } from 'viem';
 
-import type { GatewayDeployment } from './config.js';
-import { ASP_REGISTRY_ABI } from './events.js';
 import type { ChainIndexer, LabelRegistration } from './indexer.js';
-import { operatorClients } from './operator.js';
 
 /** The payload a depositor encrypts to the ASP. */
 interface DepositPayload {
@@ -29,14 +26,11 @@ export interface KnownLabel {
 /** Options for {@link AspService}. */
 export interface AspOptions {
   indexer: ChainIndexer;
-  deployment: GatewayDeployment;
-  rpcUrl: string;
   aspPrivateKey: Hex;
-  postmanKey: Hex;
   approvalDelaySec: number;
   now?: () => number;
-  /** Publishes a root on chain and resolves once it is mined. Defaults to `updateASPRoot` from the postman key. */
-  publishRoot?: (root: bigint) => Promise<void>;
+  /** Publishes a root on chain and resolves once it is mined. */
+  publishRoot: (root: bigint) => Promise<void>;
 }
 
 const hexToBytes = (hex: Hex): Uint8Array => Uint8Array.from(Buffer.from(hex.slice(2), 'hex'));
@@ -58,15 +52,12 @@ export class AspService {
   private readonly decoded = new Set<string>();
   private approvedCount = 0;
   private publishedRoot = 0n;
-  private readonly wallet: WalletClient;
-  private readonly reader: PublicClient;
   private readonly now: () => number;
   private ticking: Promise<void> | undefined;
   private failedCiphertexts = 0;
 
   constructor(private readonly options: AspOptions) {
     this.publicKey = bytesToHex(x25519.getPublicKey(hexToBytes(options.aspPrivateKey)));
-    ({ wallet: this.wallet, reader: this.reader } = operatorClients(options.postmanKey, options.rpcUrl, options.deployment.chainId));
     this.now = options.now ?? (() => Date.now());
   }
 
@@ -145,22 +136,9 @@ export class AspService {
     if (due.length === 0) return;
     const count = this.approvedCount + due.length;
     const root = await this.rootOf(this.labels.slice(0, count).map((l) => l.leaf));
-    await (this.options.publishRoot ?? ((r: bigint) => this.publishOnChain(r)))(root);
+    await this.options.publishRoot(root);
     this.approvedCount = count;
     this.publishedRoot = root;
-  }
-
-  private async publishOnChain(root: bigint): Promise<void> {
-    const hash = await this.wallet.writeContract({
-      address: this.options.deployment.aspRegistryAddress,
-      abi: ASP_REGISTRY_ABI,
-      functionName: 'updateASPRoot',
-      args: [root, '0x01'],
-      chain: this.wallet.chain,
-      account: this.wallet.account!,
-    });
-    const receipt = await this.reader.waitForTransactionReceipt({ hash, timeout: 60_000 });
-    if (receipt.status !== 'success') throw new Error(`updateASPRoot reverted in ${hash}`);
   }
 
   /** `/association-set/root` */

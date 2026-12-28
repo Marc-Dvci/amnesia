@@ -1,13 +1,12 @@
-import { isAddress, type Address, type Hex, type WalletClient } from 'viem';
+import { encodeFunctionData, isAddress, type Address, type Hex } from 'viem';
 
 import { TEST_DOLLAR_ABI } from './events.js';
-import { operatorClients } from './operator.js';
+import type { Operator } from './operator.js';
 
 /** Options for {@link Faucet}. */
 export interface FaucetOptions {
-  key: Hex;
-  rpcUrl: string;
-  chainId: number;
+  /** The account that pays. */
+  operator: Pick<Operator, 'address' | 'send'>;
   /** tBNB per drip: gas for one registration, one approval and one deposit. */
   dripWei: bigint;
   /** Test dollar to mint with each drip, and how much. Omitted, the drip is gas only. */
@@ -30,20 +29,18 @@ export type FaucetRefusal = 'bad-address' | 'already-funded' | 'daily-limit';
  * an invoice, so a visitor needs no faucet of their own. One drip per address.
  */
 export class Faucet {
-  private readonly wallet: WalletClient;
   private readonly funded = new Set<string>();
   private day = '';
   private dripsToday = 0;
   private readonly now: () => number;
 
   constructor(private readonly options: FaucetOptions) {
-    this.wallet = operatorClients(options.key, options.rpcUrl, options.chainId).wallet;
     this.now = options.now ?? (() => Date.now());
   }
 
   /** The faucet's own address. */
   get address(): Address {
-    return this.wallet.account!.address;
+    return this.options.operator.address;
   }
 
   /**
@@ -73,18 +70,12 @@ export class Faucet {
     if (refusal) return { refused: refusal };
     this.funded.add(address.toLowerCase());
     this.dripsToday += 1;
-    const base = { chain: this.wallet.chain, account: this.wallet.account! };
+    const { operator, dollar, dripWei } = this.options;
     try {
-      const gasTx = await this.wallet.sendTransaction({ ...base, to: address as Address, value: this.options.dripWei });
-      const { dollar } = this.options;
+      const gasTx = await operator.send({ to: address as Address, value: dripWei });
       if (!dollar) return { gasTx };
-      const dollarTx = await this.wallet.writeContract({
-        ...base,
-        address: dollar.address,
-        abi: TEST_DOLLAR_ABI,
-        functionName: 'mint',
-        args: [address as Address, dollar.amount],
-      });
+      const mint = encodeFunctionData({ abi: TEST_DOLLAR_ABI, functionName: 'mint', args: [address as Address, dollar.amount] });
+      const dollarTx = await operator.send({ to: dollar.address, data: mint });
       return { gasTx, dollarTx };
     } catch (error) {
       this.funded.delete(address.toLowerCase());

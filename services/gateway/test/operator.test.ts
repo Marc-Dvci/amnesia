@@ -1,11 +1,8 @@
-import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-
-import { parseTransaction, toHex, type Hex } from 'viem';
-import { afterEach, describe, expect, it } from 'vitest';
+import { keccak256, parseTransaction, toHex, type Hex } from 'viem';
+import { describe, expect, it } from 'vitest';
 
 import { Faucet } from '../src/faucet.js';
-import { OPERATOR_TIP, OperatorQueue, REPLACEMENT_TIP, operatorClients, queueChain, type QueueChain } from '../src/operator.js';
+import { OPERATOR_TIP, Operator, OperatorQueue, REPLACEMENT_TIP, type QueueChain } from '../src/operator.js';
 
 const KEY = `0x${'07'.repeat(32)}` as Hex;
 const VISITOR = '0x00000000000000000000000000000000000a11ce';
@@ -69,48 +66,78 @@ describe('OperatorQueue', () => {
   });
 });
 
-describe('the price of a transaction', () => {
-  let server: Server | undefined;
-  afterEach(() => server?.close());
+describe('Operator', () => {
+  const START = 194;
 
-  /** A node that suggests a tip of zero, the way a public one did, and keeps what it is sent. */
-  async function node(): Promise<{ url: string; sent: ReturnType<typeof parseTransaction>[] }> {
-    const sent: ReturnType<typeof parseTransaction>[] = [];
-    const answers: Record<string, unknown> = {
-      eth_chainId: toHex(97),
-      eth_maxPriorityFeePerGas: '0x0',
-      eth_gasPrice: '0x0',
-      eth_estimateGas: toHex(60_000),
-      eth_getBlockByNumber: { number: '0x1', baseFeePerGas: '0x0', timestamp: '0x1', transactions: [] },
+  /**
+   * A chain with one public node in front of it. The node takes, refuses or drops each transaction as `node` says, and
+   * mines the account's transactions in order.
+   */
+  class Chain {
+    readonly txs = new Map<number, ReturnType<typeof parseTransaction>>();
+    next = START;
+    private n = 0;
+    constructor(private readonly node: (nth: number) => 'takes' | 'refuses' | 'drops' = () => 'takes') {}
+    call = <T>(method: string): Promise<T> =>
+      Promise.resolve((method === 'eth_getTransactionCount' ? toHex(this.next) : method === 'eth_estimateGas' ? toHex(60_000) : '0x0') as T);
+    send = (raw: Hex): Promise<Hex> => {
+      const does = this.node(++this.n);
+      if (does === 'refuses') return Promise.reject(new Error('txpool is full'));
+      const tx = parseTransaction(raw);
+      if (does === 'takes') this.txs.set(tx.nonce ?? 0, tx);
+      while (this.txs.has(this.next)) this.next += 1;
+      return Promise.resolve(keccak256(raw));
     };
-    server = createServer((request, response) => {
-      let body = '';
-      request.on('data', (chunk: Buffer) => (body += chunk.toString()));
-      request.on('end', () => {
-        const { id, method, params } = JSON.parse(body) as { id: number; method: string; params: Hex[] };
-        if (method === 'eth_sendRawTransaction') sent.push(parseTransaction(params[0]!));
-        const result =
-          method === 'eth_getTransactionCount' ? toHex(sent.length) : method === 'eth_sendRawTransaction' ? `0x${'ab'.repeat(32)}` : answers[method];
-        response.setHeader('content-type', 'application/json').end(JSON.stringify({ jsonrpc: '2.0', id, result }));
-      });
-    });
-    await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
-    return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, sent };
   }
+  const operator = (chain: Chain): Operator => new Operator(KEY, 97, chain, chain);
 
-  it('is the fixed tip even when the node suggests zero', async () => {
-    const { url, sent } = await node();
-    const faucet = new Faucet({ key: KEY, rpcUrl: url, chainId: 97, dripWei: 5n, dollar: { address: VISITOR, amount: 7n }, dailyLimit: 1 });
-    await faucet.drip(VISITOR);
-    expect(sent.map((tx) => tx.maxPriorityFeePerGas)).toEqual([OPERATOR_TIP, OPERATOR_TIP]);
-    expect(sent.every((tx) => tx.maxFeePerGas! >= OPERATOR_TIP)).toBe(true);
+  it('leaves no gap after a refused transaction: the next one takes its nonce', async () => {
+    const chain = new Chain((nth) => (nth === 1 ? 'refuses' : 'takes'));
+    const sender = operator(chain);
+    await expect(sender.send({ to: VISITOR, value: 1n })).rejects.toThrow('txpool is full');
+    await sender.send({ to: VISITOR, value: 2n });
+    expect([...chain.txs.keys()]).toEqual([START]);
+    expect(chain.txs.get(START)!.value).toBe(2n);
   });
 
-  it('is higher for a replacement, which takes the nonce it is given and moves nothing', async () => {
-    const { url, sent } = await node();
-    await queueChain(operatorClients(KEY, url, 97)).replace(4);
-    expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ nonce: 4, maxPriorityFeePerGas: REPLACEMENT_TIP, gas: 21_000n });
-    expect(sent[0]!.value ?? 0n).toBe(0n);
+  it('numbers transactions asked for at the same time one after another', async () => {
+    const chain = new Chain();
+    const sender = operator(chain);
+    await Promise.all([1n, 2n, 3n].map((value) => sender.send({ to: VISITOR, value })));
+    expect([...chain.txs].map(([nonce, tx]) => [nonce, tx.value])).toEqual([
+      [START, 1n],
+      [START + 1, 2n],
+      [START + 2, 3n],
+    ]);
+  });
+
+  it('reports the transactions behind a dropped one as waiting, and the queue frees them', async () => {
+    const chain = new Chain((nth) => (nth === 1 ? 'drops' : 'takes'));
+    const sender = operator(chain);
+    for (const value of [1n, 2n, 3n]) await sender.send({ to: VISITOR, value });
+    const clock = { now: 0 };
+    const queue = new OperatorQueue(sender, 30_000, () => clock.now);
+    await queue.look();
+    expect(queue.waiting).toBe(3);
+    await watch(queue, clock, 35);
+    expect(queue.waiting).toBe(0);
+    expect(chain.txs.get(START)).toMatchObject({ maxPriorityFeePerGas: REPLACEMENT_TIP, gas: 21_000n });
+    expect(chain.txs.get(START)!.value ?? 0n).toBe(0n);
+  });
+
+  it('pays the fixed tip, for the faucet too, whatever a node suggests', async () => {
+    const chain = new Chain();
+    const faucet = new Faucet({ operator: operator(chain), dripWei: 5n, dollar: { address: VISITOR, amount: 7n }, dailyLimit: 1 });
+    await faucet.drip(VISITOR);
+    const sent = [...chain.txs.values()];
+    expect(sent.map((tx) => tx.maxPriorityFeePerGas)).toEqual([OPERATOR_TIP, OPERATOR_TIP]);
+    expect(sent.map((tx) => tx.value ?? 0n)).toEqual([5n, 0n]);
+  });
+
+  it('lets a visitor ask again after a refused payment', async () => {
+    const chain = new Chain((nth) => (nth === 1 ? 'refuses' : 'takes'));
+    const faucet = new Faucet({ operator: operator(chain), dripWei: 5n, dailyLimit: 1 });
+    await expect(faucet.drip(VISITOR)).rejects.toThrow('txpool is full');
+    await expect(faucet.drip(VISITOR)).resolves.toMatchObject({ gasTx: expect.stringMatching(/^0x/) as string });
   });
 });

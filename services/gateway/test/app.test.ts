@@ -17,6 +17,8 @@ const TX_WITHDRAW = `0x${'e2'.repeat(32)}` as const;
 const config: GatewayConfig = {
   port: 0,
   upstreamRpc: 'fake://upstream',
+  broadcastRpcs: ['fake://upstream'],
+  nodePort: 0,
   indexRpc: 'fake://upstream',
   deployment: DEPLOYMENT,
   postmanKey: `0x${'01'.repeat(32)}`,

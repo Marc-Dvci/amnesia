@@ -7,7 +7,6 @@ import { ChainIndexer } from '../src/indexer.js';
 import { ABIS, DEPLOYMENT, FakeUpstream, NATIVE, rawLog } from './fixtures.js';
 
 const ASP_KEY = `0x${'42'.repeat(32)}` as Hex;
-const POSTMAN = `0x${'07'.repeat(32)}` as Hex;
 const crypto = new CryptoService();
 let hash: PoseidonHashService;
 
@@ -48,11 +47,9 @@ function sdkLabel(p: Deposit): Hex {
 function setup(count: number, opts: { publishedRoot?: bigint; now?: number; foreign?: boolean } = {}) {
   const probe = new AspService({
     indexer: {} as ChainIndexer,
-    deployment: DEPLOYMENT,
-    rpcUrl: 'http://unused',
     aspPrivateKey: ASP_KEY,
-    postmanKey: POSTMAN,
     approvalDelaySec: 30,
+    publishRoot: () => Promise.resolve(),
   });
   const logs = Array.from({ length: count }, (_, i) =>
     rawLog(
@@ -77,10 +74,7 @@ function setup(count: number, opts: { publishedRoot?: bigint; now?: number; fore
   const published: bigint[] = [];
   const asp = new AspService({
     indexer,
-    deployment: DEPLOYMENT,
-    rpcUrl: 'http://unused',
     aspPrivateKey: ASP_KEY,
-    postmanKey: POSTMAN,
     approvalDelaySec: 30,
     now: () => opts.now ?? 10_000_000,
     publishRoot: (root) => {

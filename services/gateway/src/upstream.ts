@@ -10,6 +10,18 @@ export interface RawLog {
   logIndex: Hex;
 }
 
+/** An error a node answered with, in its own words. */
+export class RpcRefusal extends Error {
+  /** @param code - The JSON-RPC error code. */
+  constructor(
+    message: string,
+    readonly code: number,
+  ) {
+    super(message);
+    this.name = 'RpcRefusal';
+  }
+}
+
 /** JSON-RPC client for the upstream node the gateway forwards to and indexes from. */
 export class UpstreamRpc {
   private id = 1;
@@ -23,7 +35,8 @@ export class UpstreamRpc {
   /**
    * Sends one call.
    *
-   * @throws {Error} When the upstream answers with an error or a non-JSON body.
+   * @throws {RpcRefusal} When the upstream answers with an error.
+   * @throws {Error} When it answers with something other than JSON.
    */
   async call<T>(method: string, params: unknown[]): Promise<T> {
     const response = await this.fetchFn(this.url, {
@@ -32,7 +45,7 @@ export class UpstreamRpc {
       body: JSON.stringify({ jsonrpc: '2.0', id: this.id++, method, params }),
     });
     const body = (await response.json()) as { result?: T; error?: { message: string; code?: number } };
-    if (body.error) throw new Error(`${method}: ${body.error.message}`);
+    if (body.error) throw new RpcRefusal(body.error.message, body.error.code ?? -32000);
     return body.result as T;
   }
 
