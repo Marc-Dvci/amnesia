@@ -40,7 +40,8 @@ jobs:
         run: |
           sudo tcpdump -i docker0 -B 262144 -s 4096 -w wire/payment.pcap "host $OWN" 2> wire/payment.log &
           sleep 2
-          docker exec browser npx playwright test -c playwright.live.config.ts payment.live.ts
+          # Not through npx, which calls the npm registry from the same container.
+          docker exec browser ./node_modules/.bin/playwright test -c playwright.live.config.ts payment.live.ts
           sleep 3
           sudo pkill -INT tcpdump && sleep 2
       - name: The control, the same container asking the services directly

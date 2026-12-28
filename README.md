@@ -109,8 +109,9 @@ independently of what the proof hides." Amnesia is a working answer on BSC today
   says where your deposit stands among the last ones before it.
 - **A silent exit does not freeze the wallet.** Nym exits sometimes stop answering. Over the experiment's 2,276 answers,
   a healthy tunnel was never quiet for more than 15 seconds, so after 18 the wallet drops the tunnel, and a step that
-  only reads starts again on a new one by itself ([`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts#L122-L229)). A relay or a
-  broadcast is never sent twice, because the first copy may have arrived.
+  only reads starts again on a new one by itself ([`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts#L122-L229)). The wallet
+  never sends a relay or a broadcast twice, because the first copy may have arrived. The gateway does repeat a signed transaction to the
+  chain's nodes until a block has it ([`broadcast.ts`](services/gateway/src/broadcast.ts)): the chain takes the same one only once.
 - **The tunnel is the only way out.** A Content-Security-Policy and a guard on `fetch`, XHR, WebSocket, EventSource
   and beacons keep the page on its own origin, and no WebRTC peer connection can be opened. In each worker the guard
   is installed before any other module loads; the worker reaches Nym's hosts and its entry gateway only while its
