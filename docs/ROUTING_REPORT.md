@@ -65,6 +65,8 @@ Over 6 Amnesia payments, 668 of 668 service requests left by the mixnet (100 %).
 
 ### Checked from the services' side
 
+Most of the requests counted above name no payment: pool logs, block numbers, gas prices, the association set. This table follows the ones that do.
+
 <!-- generated:gateway -->
 
 The table above counts what the client's own recorder saw. This one comes from the other end: the gateway's log, which checks every source address against the exit nodes in the Nym directory. For each experiment payment it takes every request that names something only that payment has (its wallet account, its two transactions, its recipient), whatever route it took. A request carrying any of these that went around the tunnel would show up here from a source that is not a Nym exit, as every plain-network request does.
@@ -124,8 +126,7 @@ scores them as one adversary that sees every service at once: the worst case, co
 gateway in turn reaches BNB Chain and the relayer's chain calls on the clearnet, from Cloud Run's own
 address: the RPC front forwards reads to `bsc-testnet-rpc.publicnode.com` (pool history comes from its own
 index, built from `bsc-prebsc-dataseed.bnbchain.org`), and the 0xbow relayer, in the same container, submits the
-proved withdrawals. Every signed transaction goes to that node and to three of BNB Chain's own at once, and again every
-five seconds until a block has it ([`broadcast.ts`](../services/gateway/src/broadcast.ts)). Those requests carry what the client sent through the mixnet, never the client's
+proved withdrawals. Every signed transaction goes to that node and to three of BNB Chain's own at once (`bsc-testnet-dataseed`, `data-seed-prebsc-1-s1` and `data-seed-prebsc-2-s1`, all under `bnbchain.org`), and again every five seconds, for up to two minutes, until a block has it ([`broadcast.ts`](../services/gateway/src/broadcast.ts)). Those requests carry what the client sent through the mixnet, never the client's
 address: the gateway only ever saw a Nym exit. On testnet its log is open on purpose, with addresses replaced by keyed
 tags: `/provider/events`, `/provider/chain` and `/provider/links` show what the services saw and what they can join.
 

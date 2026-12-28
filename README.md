@@ -10,7 +10,7 @@
 </p>
 
 **Amnesia is a Privacy Pools v2 wallet for BNB Chain that sends every request to the RPC, the ASP and the
-relayer through the Nym mixnet and never names the depositor, so these services' logs no longer tie a payment to
+relayer through the Nym mixnet, and whose paying end never names the depositor, so these services' logs no longer tie a payment to
 the deposit that funded it.**
 
 In the payment-system audits I worked on, the metadata around a payment said more than the amount. A Privacy
@@ -65,7 +65,7 @@ address at the deposit and at the payment. Amnesia closes that gap and measures 
 6. **Can anything go around the tunnel?** One button tries seven browser APIs against the RPC, the ASP and the
    relayer, from the page and from the worker that holds the tunnel. A refusal counts only when it is proven.
 
-A whole payment takes about three minutes on the public page: 171 seconds in the [recorded run](results/browser/live-payment.json), which also adds a little BNB for the recipient. Each step shows its time against that run. In the experiment the same payment took 112 s on the plain network (the ASP's 30-second approval, the proofs and the blocks) and 194 s through Amnesia: the mixnet adds about 80 s. The demo pays a minute after the deposit to keep the run short, and then timing alone points at the deposit: the quote says so before you pay, and the verdict after ([what timing shows](#what-timing-alone-shows)).
+A whole payment takes three to five minutes on the public page, depending on the Nym exits: 171 seconds in the [recorded run](results/browser/live-payment.json), which also adds a little BNB for the recipient. Each step shows its time against that run. In the experiment the same payment took 112 s on the plain network (the ASP's 30-second approval, the proofs and the blocks) and 194 s through Amnesia: the mixnet adds about 80 s. The demo pays a minute after the deposit to keep the run short, and then timing alone points at the deposit: the quote says so before you pay, and the verdict after ([what timing shows](#what-timing-alone-shows)).
 
 ## Who it is for
 
@@ -89,8 +89,7 @@ independently of what the proof hides." Amnesia is a working answer on BSC today
 - **Every request through one routed `fetch`.** The SDK's `withHttpClient` and `withRpcInteractor` hooks and viem's
   `fetchFn` all lead to [`createRoutedFetch`](packages/mixnet/src/routed-fetch.ts#L122-L229), which classifies each request
   into one of 18 kinds of flow (16 kinds of service request, the circuit files, and "other" for anything unknown),
-  records it and sends it through the tunnel. Only the circuit files,
-  from the page's own origin, take another path ([exception 2](docs/ROUTING_REPORT.md#clearnet-exceptions)).
+  records it and sends it through the tunnel. Besides the page itself and Nym's own hosts, only the circuit files, from the page's own origin, take another path ([exception 2](docs/ROUTING_REPORT.md#clearnet-exceptions)).
 - **The paying end never names the depositor.** Before each proof the SDK reads `nullifyingKeys(owner)` and
   `viewingKeys(owner)` from the Keystore, so the paying end tells the RPC which account deposited. Amnesia answers
   those two reads on the device ([`PrivateRpcInteractor`](packages/mixnet/src/sdk.ts#L181-L243)) and refuses any request
@@ -111,7 +110,7 @@ independently of what the proof hides." Amnesia is a working answer on BSC today
   a healthy tunnel was never quiet for more than 15 seconds, so after 18 the wallet drops the tunnel, and a step that
   only reads starts again on a new one by itself ([`routed-fetch.ts`](packages/mixnet/src/routed-fetch.ts#L122-L229)). The wallet
   never sends a relay or a broadcast twice, because the first copy may have arrived. The gateway does repeat a signed transaction to the
-  chain's nodes until a block has it ([`broadcast.ts`](services/gateway/src/broadcast.ts)): the chain takes the same one only once.
+  chain's nodes, for up to two minutes, until a block has it ([`broadcast.ts`](services/gateway/src/broadcast.ts)): the chain takes the same one only once.
 - **The tunnel is the only way out.** A Content-Security-Policy and a guard on `fetch`, XHR, WebSocket, EventSource
   and beacons keep the page on its own origin, and no WebRTC peer connection can be opened. In each worker the guard
   is installed before any other module loads; the worker reaches Nym's hosts and its entry gateway only while its
