@@ -1,0 +1,96 @@
+{
+  "at": "2026-12-28T23:11:49.011Z",
+  "url": "https://amnesia-wallet.pages.dev",
+  "seconds": 294,
+  "probes": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
+  "packets": 168409,
+  "remotes": [
+    {
+      "host": "amnesia-wallet.pages.dev",
+      "port": 443,
+      "addresses": [
+        "172.66.44.74"
+      ],
+      "packetsOut": 5707,
+      "packetsIn": 55338,
+      "bytesOut": 524628,
+      "bytesIn": 68526047,
+      "role": "the page and its circuit files"
+    },
+    {
+      "host": "exit-node.finland-8.nym.cat",
+      "port": 9001,
+      "addresses": [
+        "185.100.86.113"
+      ],
+      "packetsOut": 20328,
+      "packetsIn": 31298,
+      "bytesOut": 28548152,
+      "bytesIn": 22172415,
+      "role": "Nym entry gateway"
+    },
+    {
+      "host": "nym-exit.node4.vinlexnodes.xyz",
+      "port": 9001,
+      "addresses": [
+        "77.111.101.106"
+      ],
+      "packetsOut": 13692,
+      "packetsIn": 20538,
+      "bytesOut": 19291679,
+      "bytesIn": 14827315,
+      "role": "Nym entry gateway"
+    },
+    {
+      "host": "us1.oceanus-nym-vpn-exit.ch",
+      "port": 9001,
+      "addresses": [
+        "15.204.253.244"
+      ],
+      "packetsOut": 7899,
+      "packetsIn": 11653,
+      "bytesOut": 11580193,
+      "bytesIn": 9103851,
+      "role": "Nym entry gateway"
+    },
+    {
+      "host": "validator.nymtech.net",
+      "port": 443,
+      "addresses": [
+        "92.39.63.14"
+      ],
+      "packetsOut": 727,
+      "packetsIn": 1217,
+      "bytesOut": 83484,
+      "bytesIn": 3566619,
+      "role": "Nym directory"
+    },
+    {
+      "host": "1.1.1.1",
+      "port": 53,
+      "addresses": [
+        "1.1.1.1"
+      ],
+      "packetsOut": 6,
+      "packetsIn": 6,
+      "bytesOut": 510,
+      "bytesIn": 622,
+      "role": "name lookups"
+    }
+  ],
+  "services": [
+    {
+      "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "payment": {
+        "lookups": 0,
+        "handshakes": 0,
+        "packets": 0
+      },
+      "control": {
+        "lookups": 1,
+        "handshakes": 1,
+        "packets": 13
+      }
+    }
+  ]
+}

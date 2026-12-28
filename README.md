@@ -246,6 +246,7 @@ Nym tunnel ([§2](docs/ROUTING_REPORT.md#2-source-address-plain-network-against-
 - **Bypass.** On the public page, 31 of 31 attempts to reach the RPC, the ASP or the relayer around the tunnel were
   refused before leaving the browser, each refusal proven by the guard's own error or a policy-violation report
   ([§3](docs/ROUTING_REPORT.md#3-bypass-detection-and-prevention)). CI repeats the page half on every push.
+- **Packets.** `tcpdump`, outside the browser, recorded all 168,409 packets of a whole payment on the public page. None of them went to the services, and the browser never looked up their name. The same machine asking them directly shows up at once in the control ([§3](docs/ROUTING_REPORT.md#every-packet-recorded-outside-the-browser)).
 - **Latency.** Through Amnesia an RPC read takes 869 ms at the median against 198 ms on the plain network, a relayer
   submission 2.4 s against 1.7 s, and a whole payment 194 s against 112 s
   ([§4](docs/ROUTING_REPORT.md#4-latency-plain-network-against-the-mixnet)).

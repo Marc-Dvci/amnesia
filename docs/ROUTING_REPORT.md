@@ -214,6 +214,25 @@ payment on the public page ([workflow](../.github/workflows/wire.yml), [reader](
 went around the tunnel would leave a name lookup, a TLS handshake or a packet to the services' addresses.
 
 <!-- generated:wire -->
+
+Live page, 2026-12-28, one payment in 294 s with the bypass check before it: 168,409 packets, and where they went.
+
+| Host                           | Port | Packets out | Packets in |    Data | Role                           |
+| ------------------------------ | ---: | ----------: | ---------: | ------: | ------------------------------ |
+| amnesia-wallet.pages.dev       |  443 |       5,707 |     55,338 | 69.1 MB | the page and its circuit files |
+| exit-node.finland-8.nym.cat    | 9001 |      20,328 |     31,298 | 50.7 MB | Nym entry gateway              |
+| nym-exit.node4.vinlexnodes.xyz | 9001 |      13,692 |     20,538 | 34.1 MB | Nym entry gateway              |
+| us1.oceanus-nym-vpn-exit.ch    | 9001 |       7,899 |     11,653 | 20.7 MB | Nym entry gateway              |
+| validator.nymtech.net          |  443 |         727 |      1,217 |  3.7 MB | Nym directory                  |
+| 1.1.1.1                        |   53 |           6 |          6 |    1 kB | name lookups                   |
+
+The same capture, searched for the host that serves the RPC, the ASP and the relayer, next to a control in which the same machine asks that host directly:
+
+| Host of the services                    | Capture     | Name lookups | TLS handshakes naming it | Packets to its addresses |
+| --------------------------------------- | ----------- | -----------: | -----------------------: | -----------------------: |
+| amnesia-gateway-jviijqrfdq-ew.a.run.app | the payment |            0 |                        0 |                        0 |
+| amnesia-gateway-jviijqrfdq-ew.a.run.app | the control |            1 |                        1 |                       13 |
+
 <!-- /generated:wire -->
 
 ## 4. Latency, plain network against the mixnet
