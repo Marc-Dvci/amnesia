@@ -16,6 +16,7 @@ The tables between the `generated` markers are written by
 | [`results/echo/`](../results/echo)                                          | Echo readings, plain network and Nym, from three runners                   | [Echo comparison](../.github/workflows/echo.yml)                                                 |
 | [`results/mainnet/`](../results/mainnet)                                    | Reads of the production pool on BNB Chain, both routes, from three runners | [Mainnet reads](../.github/workflows/mainnet.yml)                                                |
 | [`results/browser/live-payment.json`](../results/browser/live-payment.json) | Bypass probes and every host the browser contacted, on the live page       | `LIVE_URL=https://amnesia-wallet.pages.dev pnpm --filter @amnesia/web e2e:live`                  |
+| [`results/wire/wire.json`](../results/wire/wire.json)                       | Every packet of a browser during one payment, by host, with a control      | [Packet capture](../.github/workflows/wire.yml) on a GitHub runner                               |
 
 ## How Amnesia routes a payment
 
@@ -121,9 +122,10 @@ client.
 All five services run in one gateway on Cloud Run and write one provider log, so the linkage experiment
 scores them as one adversary that sees every service at once: the worst case, colluding services. The
 gateway in turn reaches BNB Chain and the relayer's chain calls on the clearnet, from Cloud Run's own
-address: the RPC front forwards reads and broadcasts to `bsc-testnet-rpc.publicnode.com` (pool history comes
-from its own index, built from `bsc-prebsc-dataseed.bnbchain.org`), and the 0xbow relayer, in the same
-container, submits the proved withdrawals. Those requests carry what the client sent through the mixnet, never the client's
+address: the RPC front forwards reads to `bsc-testnet-rpc.publicnode.com` (pool history comes from its own
+index, built from `bsc-prebsc-dataseed.bnbchain.org`), and the 0xbow relayer, in the same container, submits the
+proved withdrawals. Every signed transaction goes to that node and to three of BNB Chain's own at once, and again every
+five seconds until a block has it ([`broadcast.ts`](../services/gateway/src/broadcast.ts)). Those requests carry what the client sent through the mixnet, never the client's
 address: the gateway only ever saw a Nym exit. On testnet its log is open on purpose, with addresses replaced by keyed
 tags: `/provider/events`, `/provider/chain` and `/provider/links` show what the services saw and what they can join.
 
@@ -203,6 +205,16 @@ Every host the browser contacted during that visit, which also made one full pay
 
 The three gateway requests in that list are the image probes. Chromium reports them as requests, then
 fails each one with `csp` before anything is sent.
+
+### Every packet, recorded outside the browser
+
+The checks above run inside the page. This one runs outside it: the browser gets a container and a network of its own on
+a GitHub runner, `tcpdump` records every packet of that container, and the browser runs the bypass check and makes one
+payment on the public page ([workflow](../.github/workflows/wire.yml), [reader](../harness/src/wire.ts)). A request that
+went around the tunnel would leave a name lookup, a TLS handshake or a packet to the services' addresses.
+
+<!-- generated:wire -->
+<!-- /generated:wire -->
 
 ## 4. Latency, plain network against the mixnet
 
