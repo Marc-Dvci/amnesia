@@ -219,7 +219,14 @@ export function createApp(deps: AppDeps): Hono {
     const started = now();
     if (!deps.faucet) return c.json({ error: 'faucet_off' }, 503);
     const { address } = (await c.req.json().catch(() => ({}))) as { address?: string };
-    const result = await deps.faucet.drip(address ?? '');
+    const result = await deps.faucet.drip(address ?? '').catch((error: unknown) => {
+      console.error('faucet payment not sent', error);
+      return undefined;
+    });
+    if (!result) {
+      record(c, started, 503, { provider: 'faucet', action: 'faucet-drip', address: address?.toLowerCase() });
+      return c.json({ refused: 'BSC testnet did not take the test money just now. Try again in a moment.' }, 503);
+    }
     const status = 'refused' in result ? 429 : 200;
     record(c, started, status, { provider: 'faucet', action: 'faucet-drip', address: address?.toLowerCase() });
     return c.json(result, status);

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { createApp } from '../src/app.js';
+import { createApp, type AppDeps } from '../src/app.js';
 import type { AspService } from '../src/asp.js';
 import type { GatewayConfig } from '../src/config.js';
 import { ChainIndexer } from '../src/indexer.js';
+import type { Faucet } from '../src/faucet.js';
 import type { NymExits } from '../src/nym-exits.js';
 import { ProviderLog } from '../src/provider-log.js';
 import type { RawLog } from '../src/upstream.js';
@@ -36,7 +37,7 @@ const config: GatewayConfig = {
 const EXIT_IP = '193.70.87.192';
 const HOME_IP = '203.0.113.7';
 
-function build(logs: RawLog[] = [], relayer?: typeof fetch, relayerReady?: Promise<void>) {
+function build(logs: RawLog[] = [], relayer?: typeof fetch, relayerReady?: Promise<void>, more: Partial<AppDeps> = {}) {
   const upstream = new FakeUpstream(120n, logs);
   const indexer = new ChainIndexer(upstream.asUpstream(), DEPLOYMENT);
   const asp = {
@@ -66,6 +67,7 @@ function build(logs: RawLog[] = [], relayer?: typeof fetch, relayerReady?: Promi
     fetchFn: relayer ?? answering,
     relayerReady,
     waitingTransactions: () => 3,
+    ...more,
   });
   return { app, log, upstream, relayed };
 }
@@ -80,6 +82,27 @@ describe('gateway routes', () => {
   it('says in its health check how many of its own transactions are waiting', async () => {
     const response = await build().app.request('/health');
     expect(await response.json()).toMatchObject({ ok: true, waitingTransactions: 3 });
+  });
+
+  it('answers in words when no node takes the faucet payment, so the page can show them', async () => {
+    const faucet = { address: '0x00', drip: () => Promise.reject(new Error('txpool is full')) } as unknown as Faucet;
+    const { app } = build([], undefined, undefined, { faucet });
+    const response = await app.request('/faucet', { method: 'POST', body: '{"address":"0x01"}' });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ refused: expect.stringContaining('Try again') as string });
+  });
+
+  it('gives a signed transaction to the broadcaster, not to the upstream alone', async () => {
+    const taken: string[] = [];
+    const send = (raw: string) => {
+      taken.push(raw);
+      return Promise.resolve(TX_DEPOSIT);
+    };
+    const { app, upstream } = build([], undefined, undefined, { broadcaster: { send } });
+    const response = await app.request('/rpc', rpc({ jsonrpc: '2.0', id: 9, method: 'eth_sendRawTransaction', params: ['0x02f86161'] }));
+    expect(await response.json()).toEqual({ jsonrpc: '2.0', id: 9, result: TX_DEPOSIT });
+    expect(taken).toEqual(['0x02f86161']);
+    expect(upstream.calls).toHaveLength(0);
   });
 
   it('forwards an allowed JSON-RPC call and logs who sent it', async () => {
