@@ -33,7 +33,8 @@ jobs:
           version=$(node -p 'require("./apps/web/node_modules/@playwright/test/package.json").version')
           docker run -d --name browser --dns 1.1.1.1 --ipc=host -e LIVE_URL -v "$PWD:/repo" -w /repo/apps/web \
             "mcr.microsoft.com/playwright:v$version-noble" sleep infinity
-          echo "OWN=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' browser)" >> "$GITHUB_ENV"
+          own=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' browser)
+          test -n "$own" && echo "OWN=$own" >> "$GITHUB_ENV"
           mkdir -p wire
       - name: One payment, every packet recorded
         run: |
