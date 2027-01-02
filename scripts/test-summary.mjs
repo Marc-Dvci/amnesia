@@ -12,7 +12,7 @@ const PACKAGES = ['packages/linker', 'packages/mixnet', 'packages/wallet', 'serv
 const CORE = {
   'packages/linker': ['link.ts'],
   'packages/mixnet': ['flows.ts', 'guard.ts', 'routed-fetch.ts', 'recorder.ts', 'sdk.ts'],
-  'packages/wallet': ['keys.ts'],
+  'packages/wallet': ['keys.ts', 'payee.ts', 'agents.ts', 'register.ts'],
   'services/gateway': ['asp.ts', 'facts.ts', 'provider-log.ts', 'events.ts'],
   'apps/web': ['lib/verdict.ts', 'lib/probes.ts', 'lib/exposure.ts', 'lib/timing.ts', 'lib/vault.ts'],
   harness: ['linkage.ts', 'routing-report.ts'],
