@@ -14,6 +14,7 @@ import {
   renderGateway,
   renderLatency,
   renderMainnet,
+  renderNamed,
   renderWire,
   routeCounts,
   type GatewayEvent,
@@ -333,8 +334,43 @@ describe('the controls', () => {
   it('says what the bypass attempts do without the guard and the policy', () => {
     const control = { at: '2027-01-02T10:00:00.000Z', total: 31, refused: 0, left: 31, requests: { 'gw.test': 30 } };
     const text = renderBypass({ linkage, sessions: [], echoes: [], browser, control });
-    expect(text).toContain('31 of 31 left the browser and 0 were refused');
-    expect(text).toContain('counts 30 requests to the services');
+    expect(text).toContain('31 of 31 went through and 0 were refused');
+    expect(text).toContain('counts 30 requests to the services.');
+    const rows = [
+      { api: 'fetch', by: 'none' },
+      { api: 'webrtc', by: 'none' },
+    ];
+    expect(renderBypass({ linkage, sessions: [], echoes: [], browser, control: { ...control, rows } })).toContain(
+      'the WebRTC peer connection, which needs no request, opened',
+    );
+  });
+
+  const sent = [
+    { end: 'agent', kind: 'rpc.agent', route: 'mixnet', requests: 3, calls: 3, failed: 0 },
+    { end: 'agent', kind: 'paymaster.ask', route: 'mixnet', requests: 1, calls: 1, failed: 0 },
+    { end: 'payment', kind: 'rpc.read', route: 'mixnet', requests: 4, calls: 6, failed: 1 },
+    { end: 'payment', kind: 'echo', route: 'mixnet', requests: 1, calls: 1, failed: 0 },
+  ] as const;
+
+  it("lists what the browser sent beside the experiment's payments, and what its machine looked up", () => {
+    const remotes = [{ host: '1.1.1.1', port: 53, packetsOut: 7, packetsIn: 7, bytesOut: 1, bytesIn: 1, role: 'name lookups' }];
+    const wire = { at: browser.at, url: browser.url, seconds: 200, probes: '', packets: 9, remotes, services: [] } as never;
+    const text = renderFlowTable({ linkage, sessions: [], echoes: [], wire, browser: { ...browser, agentId: '3632', sent: [...sent] } });
+    expect(text).toContain("In the payment to agent 3632 on the public page, 9 of 9 did, by the wallet's own record");
+    expect(text).toMatch(/Agent registry read .* \| 3 of 3 by mixnet \| The RPC learns which agent/);
+    expect(text).toMatch(/Name lookups \(DNS\).* \| 7 lookups, none of a service \|/);
+    const width = (line: string): number => line.split('|').length;
+    const table = text.split('\n').filter((line) => line.startsWith('|'));
+    expect(new Set(table.map(width)).size).toBe(1);
+  });
+
+  it('puts what the wallet says it sent beside what the services logged, for the same visit only', () => {
+    const rows = [{ source: 'ab', tunnel: 'payment', requests: 6, viaMixnet: 6, depositor: 0, agent: 0, payment: 2 } as const];
+    const named = { at: browser.at, agentId: '3632', agentWallet: '', paidTo: [], rows: [...rows] };
+    const of = (at: string): string => renderNamed({ linkage, sessions: [], echoes: [], named, browser: { ...browser, at, sent: [...sent] } });
+    // Six calls in four requests; the echo is not in the services' log.
+    expect(of(browser.at)).toContain('| Paying end | ab | 6 | 6 of 6 | 0 | 0 | 2 |');
+    expect(of('2027-01-01T00:00:00.000Z')).toContain('| Paying end | ab | 6 of 6 | 0 | 0 | 2 |');
   });
 
   it('shows each service with the firewall up and down, and what the firewall turned back', () => {

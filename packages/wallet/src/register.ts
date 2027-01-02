@@ -58,7 +58,10 @@ export async function registerAgent(options: RegistrationOptions): Promise<Regis
   const account = privateKeyToAccount(keys.walletPrivateKey);
   const client = createRoutedPublicClient({ rpcUrl: options.rpcUrl, chain, fetch: options.fetch, deploymentBlock: 0n });
   const data = registrationCall(registrationUri(options.name, options.description), metaAddressOf(keys));
-  const estimate = await client.estimateGas({ account: account.address, to: registry, data, gasPrice: 0n });
+  const [estimate, nonce] = await Promise.all([
+    client.estimateGas({ account: account.address, to: registry, data, gasPrice: 0n }),
+    client.getTransactionCount({ address: account.address }),
+  ]);
   const gas = (estimate * (100n + GAS_MARGIN_PERCENT)) / 100n;
 
   const answer = await ask<{ sponsorable?: boolean }>(options, 'pm_isSponsorable', [
@@ -66,7 +69,7 @@ export async function registerAgent(options: RegistrationOptions): Promise<Regis
   ]);
   if (answer.sponsorable !== true) throw new Error('The gas sponsor does not pay for registrations at the moment.');
 
-  const raw = await account.signTransaction({ type: 'legacy', chainId: chain.id, nonce: 0, to: registry, data, gas, gasPrice: 0n, value: 0n });
+  const raw = await account.signTransaction({ type: 'legacy', chainId: chain.id, nonce, to: registry, data, gas, gasPrice: 0n, value: 0n });
   const txHash = await ask<Hex>(options, 'eth_sendRawTransaction', [raw]);
 
   const deadline = Date.now() + (options.timeoutMs ?? 90_000);

@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { FLOW_EXPOSURE, FLOW_KINDS, type FlowKind } from '@amnesia/mixnet';
+import { FLOW_EXPOSURE, FLOW_KINDS, type FlowKind, type Route } from '@amnesia/mixnet';
 
 import type { AgentRun } from './agent.js';
 import type { EchoRun } from './echo.js';
@@ -41,6 +41,19 @@ export interface BrowserRun {
   agentId?: string;
   payments?: string[];
   steps?: { step: string; seconds: number }[];
+  /** What each end sent, by the wallet's own record. */
+  sent?: SentRequests[];
+}
+
+/** Requests of one kind from one end, by the wallet's own record, as `e2e:live` adds them up. */
+export interface SentRequests {
+  end: 'deposit' | 'payment' | 'agent';
+  kind: FlowKind;
+  route: Route;
+  requests: number;
+  /** Calls inside them: an RPC request can carry several, and the services log each one. */
+  calls: number;
+  failed: number;
 }
 
 /** One request as the gateway logged it: the source is a keyed tag, with whether it was a listed Nym exit. */
@@ -82,6 +95,7 @@ export interface ControlRun {
   refused: number;
   left: number;
   requests: Record<string, number>;
+  rows?: { api: string; by: string }[];
 }
 
 /** Requests per flow kind and route, over the sessions of one setup. */
@@ -136,10 +150,22 @@ const median = (values: readonly number[]): number => {
   return sorted.length === 0 ? 0 : (sorted[Math.ceil(sorted.length / 2) - 1] ?? 0);
 };
 
+/** How many names the browser's machine looked up during the captured payment. */
+const lookups = (wire: WireRun | undefined): string => {
+  const asked = wire?.remotes.filter((r) => r.role === 'name lookups').reduce((n, r) => n + r.packetsOut, 0) ?? 0;
+  return asked === 0 ? 'before the first connection to each' : `${asked} lookups, none of a service`;
+};
+
 /** Section 1: every flow the wallet sends, and how it left in the Amnesia sessions. */
 export function renderFlowTable(inputs: RoutingInputs): string {
   const counts = routeCounts(inputs.sessions, 'amnesia');
   const payments = inputs.sessions.filter((s) => s.setup === 'amnesia').length;
+  const sent = inputs.browser?.sent ?? [];
+  const inBrowser = (kind: FlowKind | undefined): { all: number; nym: number } => {
+    const lines = sent.filter((s) => s.kind === kind || (kind === undefined && s.kind !== 'artifact'));
+    const sum = (list: readonly SentRequests[]): number => list.reduce((n, s) => n + s.requests, 0);
+    return { all: sum(lines), nym: sum(lines.filter((s) => s.route === 'mixnet')) };
+  };
   const rows = FLOW_KINDS.filter((k) => k !== 'other' && k !== 'artifact').map((kind) => {
     const c = counts.get(kind) ?? {};
     const mixnet = c.mixnet ?? 0;
@@ -147,20 +173,25 @@ export function renderFlowTable(inputs: RoutingInputs): string {
     const blocked = c.blocked ?? 0;
     const total = mixnet + clearnet + blocked;
     const seen = total === 0 ? (NOT_SENT[kind] ?? 'not called in these payments') : `${mixnet} of ${total} by mixnet${blocked ? `, ${blocked} refused` : ''}`;
-    return `| ${FLOW_NAMES[kind]} | Mixnet | ${seen} | ${FLOW_EXPOSURE[kind]} |`;
+    const page = inBrowser(kind);
+    const onPage = sent.length === 0 ? '' : ` ${page.all === 0 ? 'none' : `${page.nym} of ${page.all} by mixnet`} |`;
+    return `| ${FLOW_NAMES[kind]} | Mixnet | ${seen} |${onPage} ${FLOW_EXPOSURE[kind]} |`;
   });
+  const visit = inBrowser(undefined);
+  const extra = (text: string): string => (sent.length === 0 ? '' : ` ${text} |`);
   const total = [...counts.values()].reduce((sum, c) => sum + (c.mixnet ?? 0) + (c.clearnet ?? 0) + (c.blocked ?? 0), 0);
   const mixnet = [...counts.values()].reduce((sum, c) => sum + (c.mixnet ?? 0), 0);
   return [
-    `Over ${payments} Amnesia payments, ${mixnet} of ${total} service requests left by the mixnet (${pct(mixnet, total)}). The rest of this table lists the browser's own requests, which the harness does not make.`,
+    `Over ${payments} Amnesia payments, ${mixnet} of ${total} service requests left by the mixnet (${pct(mixnet, total)}). ${sent.length === 0 ? '' : `In the payment to agent ${inputs.browser?.agentId} on the public page, ${visit.nym} of ${visit.all} did, by the wallet's own record of that visit. `}The last rows list what the browser itself sends around them.`,
     '',
-    '| Flow | Route | Requests in the Amnesia payments | What the receiving service learns |',
-    '|---|---|---|---|',
+    `| Flow | Route | Requests in the Amnesia payments |${extra('One agent payment on the public page')} What the receiving service learns |`,
+    `|---|---|---|${sent.length === 0 ? '' : '---|'}---|`,
     ...rows,
-    `| ${FLOW_NAMES.artifact} | Clearnet, page origin (exception 2) | loaded once per browser | ${FLOW_EXPOSURE.artifact} |`,
-    '| Page shell: HTML, scripts, styles, fonts | Clearnet, page origin (exception 1) | loaded once per visit | The host learns that someone opened Amnesia. |',
-    '| Nym directory, validator.nymtech.net | Clearnet (exception 3) | before each tunnel | Nym learns that this address starts a mixnet client. |',
-    '| Nym entry gateway, WebSocket on port 9001 | The mixnet itself | one socket per tunnel | The entry gateway sees the address and encrypted Sphinx packets, never the destination. |',
+    `| ${FLOW_NAMES.artifact} | Clearnet, page origin (exception 2) | loaded once per browser |${extra('before the payment')} ${FLOW_EXPOSURE.artifact} |`,
+    `| Page shell: HTML, scripts, styles, fonts | Clearnet, page origin (exception 1) | loaded once per visit |${extra('when the page opens')} The host learns that someone opened Amnesia. |`,
+    `| Nym directory, validator.nymtech.net | Clearnet (exception 3) | before each tunnel |${extra('before each tunnel')} Nym learns that this address starts a mixnet client. |`,
+    `| Name lookups (DNS) of the page's host, the Nym directory and the entry gateways | Clearnet (exception 4) | before the first connection to each |${extra(lookups(inputs.wire))} The resolver learns that this address opens Amnesia and starts a mixnet client. |`,
+    `| Nym entry gateway, WebSocket on port 9001 | The mixnet itself | one socket per tunnel |${extra('one socket per tunnel')} The entry gateway sees the address and encrypted Sphinx packets, never the destination. |`,
   ].join('\n');
 }
 
@@ -297,7 +328,7 @@ export function renderBypass(inputs: RoutingInputs): string {
     '',
     ...(inputs.control
       ? [
-          `The control, ${inputs.control.at.slice(0, 10)}: the same attempts, by the same code in the same browser, from a page without the guard and the policy. ${inputs.control.left} of ${inputs.control.total} left the browser and ${inputs.control.refused} were refused; the browser's own network record counts ${Object.values(inputs.control.requests).reduce((a, b) => a + b, 0)} requests to the services.`,
+          `The control, ${inputs.control.at.slice(0, 10)}: the same attempts, by the same code in the same browser, from a page without the guard and the policy. ${inputs.control.left} of ${inputs.control.total} went through and ${inputs.control.refused} were refused: the browser's own network record counts ${Object.values(inputs.control.requests).reduce((a, b) => a + b, 0)} requests to the services${(inputs.control.rows ?? []).some((r) => r.api === 'webrtc' && r.by === 'none') ? ', and the WebRTC peer connection, which needs no request, opened' : ''}.`,
           '',
         ]
       : []),
@@ -340,14 +371,26 @@ export function renderNamed(inputs: RoutingInputs): string {
   if (!named) return 'No agent payment saved yet.';
   const tunnels = { deposit: 'Deposit end', payment: 'Paying end', "agent's own": "The agent's tunnel" } as const;
   const order = Object.keys(tunnels);
+  // The wallet's own record of the same visit, without what the gateway keeps out of its log (the echo, the read-back of
+  // the log itself) and what goes to somebody else's service (the gas sponsor).
+  const browser = inputs.browser?.at === named.at ? inputs.browser : undefined;
+  const ends = { deposit: 'deposit', payment: 'payment', "agent's own": 'agent' } as const;
+  const sentBy = (tunnel: keyof typeof ends): number =>
+    (browser?.sent ?? [])
+      .filter((s) => s.end === ends[tunnel] && s.route === 'mixnet' && !['echo', 'provider.log', 'paymaster.ask', 'paymaster.send'].includes(s.kind))
+      .reduce((n, s) => n + s.calls, 0);
+  const both = (browser?.sent ?? []).length > 0;
   const rows = [...named.rows]
     .sort((a, b) => order.indexOf(a.tunnel) - order.indexOf(b.tunnel))
-    .map((r) => `| ${tunnels[r.tunnel]} | ${r.source} | ${r.viaMixnet} of ${r.requests} | ${r.depositor} | ${r.agent} | ${r.payment} |`);
+    .map(
+      (r) =>
+        `| ${tunnels[r.tunnel]} | ${r.source} |${both ? ` ${sentBy(r.tunnel)} |` : ''} ${r.viaMixnet} of ${r.requests} | ${r.depositor} | ${r.agent} | ${r.payment} |`,
+    );
   return [
     `The services' log of the payment to agent ${named.agentId} on ${named.at.slice(0, 10)}, by the address each request came from:`,
     '',
-    '| Tunnel | Address, as a tag | Requests from a listed Nym exit | Naming the depositor | Naming the agent | Naming the payment |',
-    '|---|---|---:|---:|---:|---:|',
+    `| Tunnel | Address, as a tag |${both ? " Sent, by the wallet's record |" : ''} ${both ? 'Logged, from a listed Nym exit' : 'Requests from a listed Nym exit'} | Naming the depositor | Naming the agent | Naming the payment |`,
+    `|---|---|${both ? '---:|' : ''}---:|---:|---:|---:|`,
     ...rows,
   ].join('\n');
 }

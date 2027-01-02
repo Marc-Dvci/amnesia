@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import type { FlowRecord } from '@amnesia/mixnet';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Pays this account inside the pool when set (a private transfer); otherwise a fresh address outside it. */
@@ -34,6 +35,34 @@ interface Contact {
   how: 'http' | 'websocket';
   host: string;
   count: number;
+}
+
+/** What one end of the payment sent, by the wallet's own record: one line per kind of request and route. */
+interface Sent {
+  end: 'deposit' | 'payment' | 'agent';
+  kind: FlowRecord['kind'];
+  route: FlowRecord['route'];
+  requests: number;
+  /** Calls inside them: an RPC request can carry several, and the services log each one. */
+  calls: number;
+  failed: number;
+}
+
+const END_OF = { deposit: 'deposit', withdraw: 'payment', shared: 'agent' } as const;
+
+/** Adds the wallet's records up. */
+function addUp(records: readonly FlowRecord[]): Sent[] {
+  const out = new Map<string, Sent>();
+  for (const { side, kind, route, ok, rpcMethods } of records) {
+    const end = END_OF[side];
+    const key = `${end} ${kind} ${route}`;
+    const line = out.get(key) ?? { end, kind, route, requests: 0, calls: 0, failed: 0 };
+    line.requests += 1;
+    line.calls += Math.max(1, rpcMethods.length);
+    line.failed += ok ? 0 : 1;
+    out.set(key, line);
+  }
+  return [...out.values()].sort((a, b) => a.end.localeCompare(b.end) || a.kind.localeCompare(b.kind));
 }
 
 /** Waits until `ready` holds, failing early when the page shows an error. */
@@ -70,6 +99,21 @@ test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live pag
     if (request.failure()?.errorText.includes('csp')) blocked.push(new URL(request.url()).host);
   });
   page.on('websocket', (socket) => seen('websocket', socket.url()));
+
+  // The workers report every request they record to the page. This listens beside it and changes nothing.
+  await page.addInitScript(() => {
+    const records: unknown[] = [];
+    Object.assign(window, { amnesiaRecords: records });
+    const Native = window.Worker;
+    window.Worker = class extends Native {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        this.addEventListener('message', ({ data }: MessageEvent<{ type?: string; record?: unknown }>) => {
+          if (data?.type === 'flow') records.push(data.record);
+        });
+      }
+    };
+  });
 
   const startedAt = Date.now();
   let shooting = Boolean(SHOTS_DIR);
@@ -162,6 +206,7 @@ test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live pag
     .at(-1);
   // The tags the services gave the addresses they saw, as the page shows them: deposit, then payment.
   const sources = (await page.locator('.end-source').allInnerTexts()).map((text) => /came from ([0-9a-f]+)/.exec(text)?.[1]);
+  const records = await page.evaluate(() => (window as unknown as { amnesiaRecords: FlowRecord[] }).amnesiaRecords);
   const result = {
     url: baseURL,
     at: new Date(startedAt).toISOString(),
@@ -176,6 +221,7 @@ test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live pag
     payments,
     paymentTx,
     sources: { deposit: sources[0], payment: sources[1] },
+    sent: addUp(records),
     probes: { verdict: probeVerdict, rows: probeRows },
     contacts: [...contacts.values()].sort((a, b) => a.how.localeCompare(b.how) || a.host.localeCompare(b.host)),
     blockedByPolicy: [...new Set(blocked)],
@@ -183,6 +229,8 @@ test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live pag
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, `${JSON.stringify(result, null, 2)}\n`);
 
+  expect(records.length).toBeGreaterThan(0);
+  expect(records.filter((r) => r.route === 'clearnet')).toEqual([]);
   expect(probeVerdict).toMatch(/^(\d+) of \1 refused/);
   const pageHost = new URL(baseURL!).host;
   const httpHosts = result.contacts.filter((c) => c.how === 'http').map((c) => c.host);

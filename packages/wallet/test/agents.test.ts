@@ -203,6 +203,8 @@ describe('registerAgent', () => {
       switch (method) {
         case 'eth_estimateGas':
           return '0x45000';
+        case 'eth_getTransactionCount':
+          return '0x4';
         case 'pm_isSponsorable':
           return { sponsorable: options.sponsorable ?? true };
         case 'eth_sendRawTransaction':
@@ -239,6 +241,13 @@ describe('registerAgent', () => {
     const tx = parseTransaction(broadcast[0]!.params[0] as Hex);
     expect(tx).toMatchObject({ type: 'legacy', chainId: 97, to: REGISTRY.toLowerCase(), gas: (0x45000n * 120n) / 100n });
     expect(tx.gasPrice ?? 0n).toBe(0n);
+  });
+
+  it('signs with the next number of an account that has sent transactions before', async () => {
+    const { sent, run } = network();
+    await run();
+    const broadcast = sent.find((s) => s.method === 'eth_sendRawTransaction')!;
+    expect(parseTransaction(broadcast.params[0] as Hex).nonce).toBe(4);
   });
 
   it('signs nothing when the sponsor declines', async () => {
