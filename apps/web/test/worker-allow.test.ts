@@ -16,6 +16,8 @@ describe('workerAllows', () => {
     ['blob:https://amnesia-wallet.pages.dev/1234', true],
     ['https://validator.nymtech.net/api/v1/nym-nodes', true],
     ['wss://gateway.nym.example:9001', true],
+    ['wss://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc', false],
+    ['wss://gateway.nym.example', false],
     ['https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc', false],
     ['https://bsc-testnet-rpc.publicnode.com', false],
   ])('while the tunnel is set up: %s -> %s', (url, expected) => {

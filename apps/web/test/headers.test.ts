@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { headersFor as served, parseHeaders } from '../scripts/headers.mjs';
+import { NYM_GATEWAY_PORT } from '../src/lib/worker-allow';
 
 /** A file of the web app, as text. */
 const read = (...path: string[]): string => readFileSync(join(import.meta.dirname, '..', ...path), 'utf8');
@@ -29,7 +30,7 @@ describe('Content-Security-Policy', () => {
   it('lets a wallet worker reach only Nym: its directory over HTTPS and gateways over WebSocket', () => {
     const csp = headersFor('/workers/end.worker-abc.js').get('content-security-policy');
     const allowed = directive(csp, 'connect-src');
-    expect(allowed).toContain('wss:');
+    expect(allowed.filter((s) => s.startsWith('wss'))).toEqual([`wss://*:${NYM_GATEWAY_PORT}`]);
     for (const source of allowed.filter((s) => s.startsWith('https://'))) expect(source).toMatch(/nym/);
     expect(allowed.some((s) => s.includes('run.app') || s.includes('bnbchain') || s.includes('publicnode'))).toBe(false);
   });

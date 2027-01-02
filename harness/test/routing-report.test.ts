@@ -183,6 +183,22 @@ describe('renderGateway', () => {
     expect(table).toContain('| Plain network | 1 | 1 | 0 of 1 (0 %) |');
   });
 
+  it('puts what each end sent beside everything logged from its exit, during the payment and no other time', () => {
+    const at = (side: FlowRecord['side'], kind: FlowRecord['kind'], rpcMethods: string[] = []): FlowRecord => ({ ...record(kind, 'mixnet'), side, rpcMethods });
+    const both = {
+      ...mine,
+      startedAt: 1,
+      finishedAt: 9,
+      records: [at('deposit', 'rpc.read', ['a', 'b']), at('deposit', 'echo'), at('withdraw', 'asp.notes'), at('withdraw', 'relayer.relay')],
+      deposit: { ...mine.deposit, echo: { tag: 'src-exit1' } },
+      pay: { ...mine.pay, withdrawalTx: '0xe123456789', echo: { tag: 'src-exit2' } },
+    } as unknown as SessionResult;
+    const later: GatewayEvent = { t: 10, source: 'src-exit1', viaMixnet: true };
+    const text = renderGateway({ ...inputs, sessions: [both], events: [...events, later] });
+    expect(text).toContain('| [`0xe1234567`](https://testnet.bscscan.com/tx/0xe123456789) | 2 | 2 | 2 | 2 |');
+    expect(text).toContain('The client sent 4 and the services logged 4, every one from a listed Nym exit. The 1 echo requests are left out');
+  });
+
   it('says when no gateway log is saved', () => {
     expect(renderGateway({ ...inputs, events: [] })).toBe('No gateway log saved yet.');
   });

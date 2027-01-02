@@ -273,7 +273,36 @@ export function renderGateway(inputs: RoutingInputs): string {
     '| Setup | Payments | Requests the gateway logged that name the payment | From a listed Nym exit |',
     '|---|---:|---:|---:|',
     ...rows,
+    ...renderBothEnds(inputs.sessions, events),
   ].join('\n');
+}
+
+/** What each Amnesia payment sent, by the client's record, beside everything the services logged from its two exits. */
+function renderBothEnds(all: readonly SessionResult[], events: readonly GatewayEvent[]): string[] {
+  const sessions = all.filter((s) => s.setup === 'amnesia' && s.deposit.echo?.tag && s.pay.echo?.tag);
+  if (sessions.length === 0) return [];
+  const total = { sent: 0, logged: 0, nym: 0 };
+  const end = (session: SessionResult, side: 'deposit' | 'withdraw', tag: string): string => {
+    const sent = session.records.filter((r) => r.side === side && loggedBy(r.kind)).reduce((n, r) => n + Math.max(1, r.rpcMethods.length), 0);
+    const logged = events.filter((e) => e.source === tag && e.t >= session.startedAt && e.t <= session.finishedAt);
+    total.sent += sent;
+    total.logged += logged.length;
+    total.nym += logged.filter((e) => e.viaMixnet).length;
+    return `${sent} | ${logged.length}`;
+  };
+  const rows = sessions.map(
+    (s) =>
+      `| [\`${s.pay.withdrawalTx.slice(0, 10)}\`](https://testnet.bscscan.com/tx/${s.pay.withdrawalTx}) | ${end(s, 'deposit', s.deposit.echo.tag)} | ${end(s, 'withdraw', s.pay.echo.tag)} |`,
+  );
+  const echoes = sessions.reduce((n, s) => n + s.records.filter((r) => r.kind === 'echo').length, 0);
+  return [
+    '',
+    `The same log also answers the plainer question: did everything the client says it sent arrive, and did anything else? For each Amnesia payment, the requests in the client's record stand beside all those the services logged from the two exits that payment used. The client sent ${total.sent} and the services logged ${total.logged}, ${total.nym === total.logged ? 'every one' : `${total.nym} of them`} from a listed Nym exit. The ${echoes} echo requests are left out, because the gateway answers them without logging them.`,
+    '',
+    '| Payment | Deposit end: sent | logged | Paying end: sent | logged |',
+    '|---|---:|---:|---:|---:|',
+    ...rows,
+  ];
 }
 
 /** Section 2: the source address the echo service saw. */
@@ -332,7 +361,7 @@ export function renderBypass(inputs: RoutingInputs): string {
           '',
         ]
       : []),
-    `Every host the browser contacted during that visit, which also made one full payment (${browser.seconds} s, "${browser.verdict}"):`,
+    `Every host in the browser's own network record of that visit, refused attempts included. The visit also made one full payment (${browser.seconds} s, "${browser.verdict}").`,
     '',
     '| Kind | Host | Requests | Role |',
     '|---|---|---:|---|',
