@@ -172,15 +172,16 @@ export function renderAgents(inputs: RoutingInputs): string {
     runs.flatMap((run) =>
       run.passes.filter((p) => p.route === route).flatMap((p) => p.records.filter((r) => r.kind === kind && r.ok).map((r) => r.durationMs)),
     );
-  const who: [FlowKind, string, string][] = [
-    ['rpc.agent', "The wallet reads the agent's record", 'paying end'],
-    ['rpc.logs', 'The agent reads the payments announced lately', "agent's own"],
-    ['paymaster.ask', 'The sponsor is asked to pay for a registration', "agent's own"],
+  const abroad = runs.flatMap((run) => (run.mainnet ? [run.mainnet] : []));
+  const who: [FlowKind, string][] = [
+    ['rpc.agent', "The wallet reads the agent's record"],
+    ['rpc.logs', 'The agent reads the payments announced lately'],
+    ['paymaster.ask', 'The sponsor is asked to pay for a registration'],
   ];
-  const rows = who.map(([kind, what, tunnel]) => {
+  const rows = who.map(([kind, what]) => {
     const plain = over('clearnet', kind);
     const nym = over('mixnet', kind);
-    return `| ${what} | ${tunnel} | ${median(plain)} | ${plain.length} | ${median(nym)} | ${nym.length} | ${FLOW_EXPOSURE[kind]} |`;
+    return `| ${what} | ${median(plain)} | ${plain.length} | ${median(nym)} | ${nym.length} | ${FLOW_EXPOSURE[kind]} |`;
   });
   const list = runs.map(
     (run) =>
@@ -189,9 +190,15 @@ export function renderAgents(inputs: RoutingInputs): string {
   return [
     `${runs.length} runs, each on a fresh GitHub runner. Each one registered an agent over Nym from an account without any BNB, at a gas price of zero: agents ${list.join(', ')}. Then it made the requests below over the plain network and over Nym.`,
     '',
-    '| Request | Tunnel | Plain median ms | n | Through Nym median ms | n | What the receiving service learns |',
-    '|---|---|---:|---:|---:|---:|---|',
+    '| Request | Plain median ms | n | Through Nym median ms | n | What the receiving service learns |',
+    '|---|---:|---:|---:|---:|---|',
     ...rows,
+    ...(abroad.length > 0
+      ? [
+          '',
+          `The same lookup works on BNB Chain mainnet: agent ${abroad[0]!.record.agentId}${abroad[0]!.record.name ? ` (${abroad[0]!.record.name})` : ''} of the registry at ${abroad[0]!.registry}, read over Nym in ${abroad.length} of ${runs.length} runs, ${median(abroad.flatMap((m) => m.records.filter((r) => r.kind === 'rpc.agent' && r.ok).map((r) => r.durationMs)))} ms per read at the median.`,
+        ]
+      : []),
   ].join('\n');
 }
 

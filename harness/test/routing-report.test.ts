@@ -309,7 +309,7 @@ describe('paying an agent', () => {
 
   it('puts both routes side by side, and leaves failed requests out of the medians', () => {
     const text = renderAgents(inputs({ agents: [run('3632'), run('3633')] }));
-    expect(text).toContain("The wallet reads the agent's record | paying end | 50 | 2 | 900 | 2 |");
+    expect(text).toContain("The wallet reads the agent's record | 50 | 2 | 900 | 2 |");
     expect(text).toContain('[3632](https://testnet.bscscan.com/tx/0xab), [3633]');
   });
 
