@@ -5,25 +5,28 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | Package          | Tests passed |   Lines | Branches |
 | ---------------- | -----------: | ------: | -------: |
 | packages/linker  |     33 of 33 | 100.0 % |   95.8 % |
-| packages/mixnet  |     78 of 78 |  91.8 % |   88.4 % |
-| packages/wallet  |     17 of 17 |  60.5 % |   82.6 % |
+| packages/mixnet  |     89 of 89 |  92.2 % |   89.6 % |
+| packages/wallet  |     52 of 52 |  77.8 % |   91.2 % |
 | services/gateway |     92 of 92 |  73.3 % |   82.7 % |
-| apps/web         |   142 of 142 |  43.0 % |   94.4 % |
-| harness          |     50 of 50 |  44.2 % |   89.9 % |
+| apps/web         |   156 of 156 |  44.8 % |   92.3 % |
+| harness          |     66 of 66 |  43.1 % |   89.1 % |
 
-412 tests, 0 failed, 0 skipped.
+488 tests, 0 failed, 0 skipped.
 
-**Decision core, 18 modules: 94.6 % of lines, 90.8 % of branches** (floor 85 % of lines).
+**Decision core, 21 modules: 94.0 % of lines, 91.4 % of branches** (floor 85 % of lines).
 
 | Module                               |   Lines | Branches |
 | ------------------------------------ | ------: | -------: |
 | packages/linker/src/link.ts          | 100.0 % |   95.7 % |
-| packages/mixnet/src/flows.ts         |  98.5 % |   94.4 % |
-| packages/mixnet/src/guard.ts         |  95.4 % |   84.2 % |
+| packages/mixnet/src/flows.ts         |  97.5 % |   95.8 % |
+| packages/mixnet/src/guard.ts         |  95.8 % |   85.7 % |
 | packages/mixnet/src/routed-fetch.ts  | 100.0 % |   89.9 % |
 | packages/mixnet/src/recorder.ts      |  93.5 % |   87.0 % |
-| packages/mixnet/src/sdk.ts           |  87.5 % |   85.5 % |
-| packages/wallet/src/keys.ts          |  96.0 % |   84.6 % |
+| packages/mixnet/src/sdk.ts           |  88.6 % |   86.7 % |
+| packages/wallet/src/keys.ts          |  96.6 % |   85.7 % |
+| packages/wallet/src/payee.ts         | 100.0 % |  100.0 % |
+| packages/wallet/src/agents.ts        | 100.0 % |  100.0 % |
+| packages/wallet/src/register.ts      |  92.8 % |   81.8 % |
 | services/gateway/src/asp.ts          | 100.0 % |   95.5 % |
 | services/gateway/src/facts.ts        | 100.0 % |   74.5 % |
 | services/gateway/src/provider-log.ts | 100.0 % |   87.5 % |
@@ -34,4 +37,4 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | apps/web/src/lib/timing.ts           | 100.0 % |  100.0 % |
 | apps/web/src/lib/vault.ts            | 100.0 % |  100.0 % |
 | harness/src/linkage.ts               |  88.5 % |   96.4 % |
-| harness/src/routing-report.ts        |  85.7 % |   88.6 % |
+| harness/src/routing-report.ts        |  82.0 % |   88.0 % |
