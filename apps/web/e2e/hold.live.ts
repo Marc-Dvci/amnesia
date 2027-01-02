@@ -32,6 +32,7 @@ test('a quote left standing is priced again, and a held payment goes once three 
   const enabled = async (name: string): Promise<boolean> => (await button(name).count()) > 0 && (await button(name).isEnabled());
 
   await page.goto('/');
+  await page.getByRole('button', { name: 'Choose my own' }).click();
   await page.getByLabel('Choose a passphrase').fill('amnesia live run');
   await button('Receive the payment').click();
   await until(page, 'paid by the client', () => enabled('Deposit'), 5);

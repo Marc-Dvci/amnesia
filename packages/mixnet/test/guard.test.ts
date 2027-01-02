@@ -9,6 +9,9 @@ function fakeRealm() {
     open(_method: string, url: string): void {
       reached.push(`xhr ${url}`);
     }
+    send(): void {
+      reached.push('xhr sent');
+    }
   }
   class FakeWebSocket {
     constructor(url: string) {
@@ -96,10 +99,32 @@ describe('runBypassProbes', () => {
     ]);
   });
 
-  it('reports a path the guard does not cover as one that left', async () => {
-    const { realm } = fakeRealm();
+  it('reports a path the guard does not cover as one that left, and really sends the request', async () => {
+    const { realm, reached } = fakeRealm();
     const results = await runBypassProbes(['https://gw.example/rpc'], realm);
     expect(results.every((r) => !r.refused && r.by === 'none')).toBe(true);
+    expect(reached).toContain('xhr sent');
+  });
+
+  it('gives a connection the time to open or to fail before it closes it', async () => {
+    const { realm } = fakeRealm();
+    const order: string[] = [];
+    class SlowSocket extends EventTarget {
+      constructor() {
+        super();
+        setTimeout(() => {
+          order.push('failed');
+          this.dispatchEvent(new Event('error'));
+        }, 20);
+      }
+      close(): void {
+        order.push('closed');
+      }
+    }
+    Object.assign(realm, { WebSocket: SlowSocket, EventSource: undefined });
+    const results = await runBypassProbes(['https://gw.example/rpc'], realm);
+    expect(order).toEqual(['failed', 'closed']);
+    expect(results.find((r) => r.api === 'websocket')).toMatchObject({ refused: false, by: 'none' });
   });
 
   it('counts a beacon that comes back false as a refusal only when the guard refused it', async () => {

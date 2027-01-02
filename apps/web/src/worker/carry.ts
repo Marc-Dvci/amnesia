@@ -15,6 +15,7 @@ import {
   FlowRecorder,
   clearnetTransport,
   createRoutedFetch,
+  createRoutedPublicClient,
   openMixnetTunnel,
   within,
   type Endpoints,
@@ -22,10 +23,22 @@ import {
   type Transport,
 } from '@amnesia/mixnet';
 import { runBypassProbes } from '@amnesia/mixnet/guard';
-import { createAmnesiaSession, type AmnesiaSession } from '@amnesia/wallet';
-import { parseAbi, parseAbiItem, toHex, zeroHash, type Address, type Hex } from 'viem';
+import {
+  AGENT_REGISTRY,
+  ANNOUNCEMENT,
+  ERC5564_ANNOUNCER,
+  chainFor,
+  createAmnesiaSession,
+  destinationOf,
+  findPayments,
+  readAgent,
+  registerAgent,
+  type AmnesiaSession,
+} from '@amnesia/wallet';
+import { parseAbi, parseAbiItem, toHex, zeroHash, type Address, type Hex, type PublicClient } from 'viem';
 
-import type { Echo, EndApi, EndReply, EndRequest, OpenParams, Quote, ServiceEvent } from '../lib/protocol';
+import type { Echo, EndApi, EndReply, EndRequest, OpenParams, ServiceEvent } from '../lib/protocol';
+import { TEST_AGENT } from '../lib/test-agent';
 import { prefetchCircuits, readCircuit } from './circuits';
 import { setTunnelSetup } from './guard';
 
@@ -35,6 +48,9 @@ const CIRCUITS = ['deposit', 'transact_1x1', 'transact_1x2', 'ragequit'] as cons
 const CIRCUIT_BASE = `${scope.location.origin}/circuits`;
 const DOLLAR = parseAbi(['function balanceOf(address) view returns (uint256)']);
 const KEYSTORE = parseAbi(['function viewingKeys(address) view returns (bytes32)']);
+const TRANSFER = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)');
+/** Blocks of announcements the agent looks through: about forty minutes of BSC testnet, which public nodes still serve. */
+const ANNOUNCED_BLOCKS = 5_000n;
 const DEPOSITED = parseAbiItem('event Deposited(uint256 outputCommitment, address indexed asset, uint256 depositedValue, address indexed caller)');
 
 /** The plain `fetch`, kept for the local test stack only (VITE_LOCAL), where there is no mixnet. */
@@ -58,13 +74,17 @@ const silent: ILogger = {
   fatal: () => undefined,
 };
 
-/** The state of an opened end. */
+/** The state of an opened worker. */
 interface Opened {
   params: OpenParams;
   dollar: Address;
   routed: FetchFn;
-  session: AmnesiaSession;
   echo: Echo;
+  client: PublicClient;
+  /** Accounts this worker must not mention. The routed `fetch` reads the list at every request. */
+  neverName: string[];
+  /** The pool session of an end. The agent's tunnel has none: no money moves there. */
+  pool?: AmnesiaSession;
 }
 
 let opened: Opened | undefined;
@@ -75,7 +95,29 @@ function current(): Opened {
   return opened;
 }
 
-function endpointsOf({ services }: OpenParams): Endpoints {
+/** An end of the payment, with its pool session. */
+function end(): Opened & { session: AmnesiaSession } {
+  const state = current();
+  if (!state.pool) throw new Error("the agent's tunnel has no account in the pool");
+  return { ...state, session: state.pool };
+}
+
+/** The agent's tunnel, and no other. */
+function agentSide(): Opened {
+  const state = current();
+  if (state.params.end !== 'agent') throw new Error('an end of the payment never asks about an agent');
+  return state;
+}
+
+/** The registry agents are looked up in, on this chain. */
+function registryOf({ deployment }: OpenParams): Address {
+  const registry = AGENT_REGISTRY[deployment.chainId];
+  if (!registry) throw new Error('this chain has no agent registry');
+  return registry;
+}
+
+function endpointsOf({ services, deployment }: OpenParams): Endpoints {
+  const registry = AGENT_REGISTRY[deployment.chainId];
   return {
     rpc: [services.rpcUrl],
     asp: [services.aspUrl],
@@ -85,6 +127,8 @@ function endpointsOf({ services }: OpenParams): Endpoints {
     echo: services.echoUrl ? [services.echoUrl] : [],
     // The read-back of the services' log (`seen` below) lives next to the echo service.
     providerLog: services.echoUrl ? [new URL('./provider/events', services.echoUrl).toString()] : [],
+    paymaster: services.paymasterUrl ? [services.paymasterUrl] : [],
+    agentRegistries: registry ? [registry] : [],
   };
 }
 
@@ -102,12 +146,15 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     const recorder = new FlowRecorder();
     recorder.subscribe((record) => send({ type: 'flow', record }));
 
-    step('Loading the proof files');
-    const files = CIRCUITS.flatMap((name) => {
-      const { wasm, provingKey, verificationKey } = DEFAULT_CIRCUIT_MANIFEST[name]!;
-      return [wasm, provingKey, verificationKey].map((cid) => `${CIRCUIT_BASE}/${cid}`);
-    });
-    await prefetchCircuits(files, hostFetch);
+    const inPool = params.end !== 'agent';
+    if (inPool) {
+      step('Loading the proof files');
+      const files = CIRCUITS.flatMap((name) => {
+        const { wasm, provingKey, verificationKey } = DEFAULT_CIRCUIT_MANIFEST[name]!;
+        return [wasm, provingKey, verificationKey].map((cid) => `${CIRCUIT_BASE}/${cid}`);
+      });
+      await prefetchCircuits(files, hostFetch);
+    }
 
     let transport: Transport;
     let setupMs = 0;
@@ -126,12 +173,14 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
       }
     }
 
+    // Neither the paying end nor the agent's tunnel has any reason to name the account that deposited.
+    const neverName: string[] = params.end === 'deposit' ? [] : [params.keys.address];
     const routed = createRoutedFetch({
       transport,
       recorder,
       endpoints: endpointsOf(params),
-      side: params.end === 'deposit' ? 'deposit' : 'withdraw',
-      neverName: params.end === 'pay' ? [params.keys.address] : [],
+      side: params.end === 'deposit' ? 'deposit' : params.end === 'pay' ? 'withdraw' : 'shared',
+      neverName,
       // A Nym exit can go silent halfway: the page then opens a new tunnel for the step instead of waiting.
       silentAfterMs: SILENT_AFTER_MS,
     });
@@ -142,16 +191,26 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     // Some exits accept a tunnel and then answer nothing: the page opens another one instead of waiting.
     step('Checking the address the services see');
     const echo = await within(readJson<Echo>(routed, params.services.echoUrl), FIRST_ANSWER_MS, 'the new tunnel');
-    const session = await createAmnesiaSession({
-      deployment: params.deployment,
-      services: params.services,
-      keys: params.keys,
-      fetch: withCircuits,
-      circuits: { kind: 'gateway', urls: [CIRCUIT_BASE] },
-      withWallet: params.end === 'deposit',
-      logger: silent,
-    });
-    opened = { params, dollar, routed, session, echo };
+    const pool = inPool
+      ? await createAmnesiaSession({
+          deployment: params.deployment,
+          services: params.services,
+          keys: params.keys,
+          fetch: withCircuits,
+          circuits: { kind: 'gateway', urls: [CIRCUIT_BASE] },
+          withWallet: params.end === 'deposit',
+          logger: silent,
+        })
+      : undefined;
+    const client =
+      pool?.publicClient ??
+      createRoutedPublicClient({
+        rpcUrl: params.services.rpcUrl,
+        chain: chainFor(params.deployment, params.services.rpcUrl),
+        fetch: routed,
+        deploymentBlock: BigInt(params.deployment.deploymentBlock),
+      });
+    opened = { params, dollar, routed, echo, client, neverName, pool };
     return { setupMs, echo };
   },
 
@@ -170,17 +229,17 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
   },
 
   async balance() {
-    const { params, dollar, session } = current();
+    const { params, dollar, client } = current();
     const { address } = params.keys;
     const [dollars, gas] = await Promise.all([
-      session.publicClient.readContract({ address: dollar, abi: DOLLAR, functionName: 'balanceOf', args: [address] }),
-      session.publicClient.getBalance({ address }),
+      client.readContract({ address: dollar, abi: DOLLAR, functionName: 'balanceOf', args: [address] }),
+      client.getBalance({ address }),
     ]);
     return { dollars: toHex(dollars), gas: toHex(gas) };
   },
 
   async deposit({ amount }) {
-    const { dollar, session } = current();
+    const { dollar, session } = end();
     if (!(await session.session.isKeystoreRegistered())) {
       step('Registering your pool keys');
       await session.session.registerKeystore();
@@ -194,7 +253,7 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
   },
 
   async notes() {
-    const { params, dollar, session } = current();
+    const { params, dollar, session } = end();
     // Every scan starts at the deployment block, so its range says nothing about this user.
     await session.session.discoverNotes({ fromBlock: toHex(params.deployment.deploymentBlock) });
     const { notes } = await session.session.exportAccount();
@@ -207,20 +266,20 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     };
   },
 
-  async quote({ to, amount, gasTopUp }) {
-    const { params, dollar, session } = current();
+  async quote({ to, announcement, neverName: unmentioned = [], amount, gasTopUp }) {
+    const { params, dollar, session, client, neverName } = end();
     const { notes } = await session.session.exportAccount();
     const note = notes
       .filter((n) => n.status === NoteStatus.ACTIVE && n.tokenId.toLowerCase() === dollar.toLowerCase() && BigInt(n.value) >= BigInt(amount))
       .sort((a, b) => (BigInt(a.value) < BigInt(b.value) ? -1 : 1))[0];
     if (!note) throw new Error('no single deposit covers this amount');
 
-    const viewingKey = await session.publicClient.readContract({
-      address: params.deployment.keystoreAddress,
-      abi: KEYSTORE,
-      functionName: 'viewingKeys',
-      args: [to],
-    });
+    neverName.splice(1, Infinity, ...unmentioned);
+
+    // A one-time address is new by construction. Any other may belong to an account in the pool, which is paid there.
+    const viewingKey = announcement
+      ? zeroHash
+      : await client.readContract({ address: params.deployment.keystoreAddress, abi: KEYSTORE, functionName: 'viewingKeys', args: [to] });
     const id = crypto.randomUUID();
     const base = { inputCommitments: [note.commitment], amount, tokenId: dollar };
 
@@ -230,7 +289,7 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
       const option = relayOptions[0];
       if (!option) throw new Error('the relayer returned no quote');
       quotes.set(id, async () => (await session.session.relayTransfer(option)).txReceipt.txHash as Hex);
-      return { id, kind: 'pool', amount, fee: toHex(BigInt(option.selectedQuote.quote.feeAmount)), received: amount } satisfies Quote;
+      return { id, kind: 'pool' as const, to, amount, fee: toHex(BigInt(option.selectedQuote.quote.feeAmount)), received: amount };
     }
 
     step('Asking the relayer for its fee');
@@ -238,8 +297,15 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     const option = prepared.relayerOptions[0];
     if (!option) throw new Error('the relayer returned no quote');
     const { amountSent, amountReceived } = option.selectedQuote.quote;
-    quotes.set(id, async () => (await session.session.relayWithdraw(option)).txHash as Hex);
-    return { id, kind: 'address', amount, fee: toHex(BigInt(amountSent) - BigInt(amountReceived)), received: toHex(BigInt(amountReceived)) } satisfies Quote;
+    quotes.set(id, async () => (await (announcement ? session.relayAnnounced(option, announcement) : session.session.relayWithdraw(option))).txHash as Hex);
+    return {
+      id,
+      kind: announcement ? ('one-time' as const) : ('address' as const),
+      to,
+      amount,
+      fee: toHex(BigInt(amountSent) - BigInt(amountReceived)),
+      received: toHex(BigInt(amountReceived)),
+    };
   },
 
   async confirm({ id }) {
@@ -251,10 +317,10 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
   },
 
   async crowd({ depositTx }) {
-    const { params, dollar, session } = current();
+    const { params, dollar, client } = current();
     // Every deposit the pool ever took, from the deployment block: the same request for everyone. The
     // deposit is found in the answer, here, and never named in the request.
-    const all = await session.publicClient.getLogs({
+    const all = await client.getLogs({
       address: params.deployment.poolAddress,
       event: DEPOSITED,
       fromBlock: BigInt(params.deployment.deploymentBlock),
@@ -267,7 +333,7 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
   },
 
   async exit() {
-    const { params, dollar, session } = current();
+    const { params, dollar, session } = end();
     // Taking money back is public: the chain shows the depositing account receiving it. Only the deposit
     // end, which is that account already, may do it.
     if (params.end !== 'deposit') throw new Error('only the deposit end can take a deposit back');
@@ -285,6 +351,55 @@ const api: { [K in keyof EndApi]: (params: Parameters<EndApi[K]>[0]) => Promise<
     const receipt = await session.session.executeRageQuit(prepared);
     if (!receipt.status) throw new Error('The exit did not go through on chain. Your deposit is still in the pool.');
     return { txHash: receipt.txHash as Hex, value: toHex(BigInt(prepared.value)) };
+  },
+
+  async lookup({ agentId }) {
+    const { params, client } = agentSide();
+    step(`Looking up agent ${agentId} in BNB Chain's registry`);
+    const record = await readAgent(client, registryOf(params), agentId);
+    if (record.wallet.toLowerCase() === params.keys.address.toLowerCase()) throw new Error('This agent is paid at the address you deposited from.');
+    return { agent: { agentId: record.agentId, name: record.name }, payTo: destinationOf(record) };
+  },
+
+  async register({ keys }) {
+    const { params, routed } = agentSide();
+    const { deployment, services } = params;
+    if (!services.paymasterUrl) throw new Error('this network has no gas sponsor');
+    step("Registering a test agent. BNB Chain's gas sponsor pays");
+    const registered = await registerAgent({
+      keys,
+      ...TEST_AGENT,
+      registry: registryOf(params),
+      chain: chainFor(deployment, services.rpcUrl),
+      rpcUrl: services.rpcUrl,
+      paymasterUrl: services.paymasterUrl,
+      fetch: routed,
+    });
+    return { ...registered, name: TEST_AGENT.name };
+  },
+
+  async collect({ keys }) {
+    const { params, dollar, client } = agentSide();
+    const relay = params.deployment.privacyPoolRelayAddress;
+    const head = await client.getBlockNumber();
+    const lately = { fromBlock: head > ANNOUNCED_BLOCKS ? head - ANNOUNCED_BLOCKS : 0n, toBlock: 'latest' } as const;
+    // Everything the pool's relay announced and paid lately, whoever it is for: the same two requests from every agent.
+    // Which ones are its own, the agent finds here, with its keys. It never asks for one of them by name.
+    const [announced, paid] = await Promise.all([
+      client.getLogs({ address: ERC5564_ANNOUNCER, event: ANNOUNCEMENT, args: { caller: relay }, ...lately }),
+      client.getLogs({ address: dollar, event: TRANSFER, args: { from: relay }, ...lately }),
+    ]);
+    return {
+      payments: findPayments(announced, keys, relay).map(({ address, txHash }) => ({
+        address,
+        txHash,
+        amount: toHex(
+          paid
+            .filter((log) => log.transactionHash === txHash && log.args.to?.toLowerCase() === address.toLowerCase())
+            .reduce((sum, log) => sum + (log.args.value ?? 0n), 0n),
+        ),
+      })),
+    };
   },
 
   async seen({ since }) {

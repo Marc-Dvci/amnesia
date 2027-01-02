@@ -20,10 +20,15 @@ test('the first screen loads only from its own origin', async ({ page, baseURL }
 test('the first screen shows three recorded payments and the bypass check', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('The chain forgets who paid');
+  for (const verdict of ['Linked.', 'Still linked.', 'Nothing to join.']) await expect(page.getByText(verdict, { exact: true })).toBeVisible();
+  // One click starts: the page has suggested a passphrase.
+  await expect(page.getByRole('button', { name: 'Receive the payment' })).toBeEnabled();
   // The keys are sealed under a passphrase before anything is saved: no passphrase, no start.
+  await page.getByRole('button', { name: 'Choose my own' }).click();
   await expect(page.getByRole('button', { name: 'Receive the payment' })).toBeDisabled();
   await page.getByLabel('Choose a passphrase').fill('a passphrase for the test');
   await expect(page.getByRole('button', { name: 'Receive the payment' })).toBeEnabled();
+  await expect(page.getByRole('link', { name: 'Routing report' })).toBeVisible();
   await expect(page.getByText('Restore from a backup')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Can anything go around the tunnel?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try to go around the tunnel' })).toBeEnabled();

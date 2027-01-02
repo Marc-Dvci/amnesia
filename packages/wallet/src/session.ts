@@ -8,7 +8,14 @@ import {
   type PersistentStorageConfig,
   type PoolSession,
 } from '@0xbow/privacy-pools-v2-sdk';
-import { MixnetHttpClient, createRoutedPublicClient, createRoutedRpcInteractor, type FetchFn, type OwnKeyRecord } from '@amnesia/mixnet';
+import {
+  MixnetHttpClient,
+  createRoutedPublicClient,
+  createRoutedRpcInteractor,
+  type FetchFn,
+  type OwnKeyRecord,
+  type StealthAnnouncement,
+} from '@amnesia/mixnet';
 import { createWalletClient, http, toHex, type Address, type Hex, type PublicClient, type WalletClient } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 
@@ -83,6 +90,8 @@ export interface AmnesiaSession {
   session: PoolSession;
   publicClient: PublicClient;
   walletClient?: WalletClient;
+  /** Relays a prepared withdrawal to a one-time address, with its announcement in the same transaction. */
+  relayAnnounced: (option: Parameters<PoolSession['relayWithdraw']>[0], announcement: StealthAnnouncement) => ReturnType<PoolSession['relayWithdraw']>;
 }
 
 /**
@@ -147,6 +156,7 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
       ? { circuitArtifactsDir: options.circuits.path }
       : { circuitGatewayUrls: options.circuits.urls, circuitManifest: pinnedCircuits() };
 
+  const httpClient = new MixnetHttpClient({ fetch: options.fetch });
   const builder = PoolSessionBuilder.fromConfig({
     chainId: deployment.chainId,
     rpcUrl: services.rpcUrl,
@@ -184,8 +194,13 @@ export async function createAmnesiaSession(options: AmnesiaSessionOptions): Prom
     walletInteractor: walletClient ? { type: 'viem', walletClient } : undefined,
   } as Parameters<typeof PoolSessionBuilder.fromConfig>[0])
     .withRpcInteractor(rpcInteractor)
-    .withHttpClient(new MixnetHttpClient({ fetch: options.fetch }));
+    .withHttpClient(httpClient);
 
   const session = (await builder.create()) as PoolSession;
-  return { session, publicClient: createRoutedPublicClient(rpcOptions), walletClient };
+  return {
+    session,
+    publicClient: createRoutedPublicClient(rpcOptions),
+    walletClient,
+    relayAnnounced: (option, announcement) => httpClient.announcing(announcement, () => session.relayWithdraw(option)),
+  };
 }

@@ -34,4 +34,5 @@ export {
   type PrivateRpcOptions,
   type RoutedRpcOptions,
   type SdkTxReceipt,
+  type StealthAnnouncement,
 } from './sdk.js';

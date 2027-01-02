@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { LINKS } from './lib/links';
 import { RECORDED_SECONDS, clock, holdLeft } from './lib/timing';
 import { useWallet, type Activity, type Wallet } from './lib/wallet';
 import { Probes } from './views/Probes';
@@ -52,6 +53,13 @@ export function App() {
         <a className="name" href="/">
           Amnesia
         </a>
+        <nav aria-label="More about Amnesia">
+          {LINKS.map(({ label, href }) => (
+            <a key={label} href={href}>
+              {label}
+            </a>
+          ))}
+        </nav>
         <span className="where">BSC testnet, test money</span>
       </header>
       <main>
@@ -61,7 +69,7 @@ export function App() {
           </h1>
           <p>
             Amnesia is a Privacy Pools wallet for BNB Chain. Each end of a payment leaves through its own Nym mixnet tunnel, and the paying end never names the
-            account that deposited.
+            account that deposited. It pays people, and it pays AI agents by their number in BNB Chain&apos;s registry.
           </p>
         </div>
         <div className="wallet">

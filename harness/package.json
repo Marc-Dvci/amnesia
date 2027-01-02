@@ -6,6 +6,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "agent": "tsx src/agent.ts",
+    "price-check": "tsx src/price-check.ts",
+    "who-named": "tsx src/who-named.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests",
     "local-chain": "tsx --env-file-if-exists=../.env src/local-chain.ts",

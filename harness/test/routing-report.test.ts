@@ -2,9 +2,11 @@ import type { FlowRecord } from '@amnesia/mixnet';
 import { describe, expect, it } from 'vitest';
 
 import type { LinkageReport } from '../src/linkage.js';
+import type { AgentRun } from '../src/agent.js';
 import {
   fillMarkers,
   namesSession,
+  renderAgents,
   renderBypass,
   renderCrowd,
   renderEcho,
@@ -12,6 +14,7 @@ import {
   renderGateway,
   renderLatency,
   renderMainnet,
+  renderWire,
   routeCounts,
   type GatewayEvent,
   type RoutingInputs,
@@ -277,5 +280,71 @@ describe('the production pool on BNB Chain', () => {
   it('says so when no run is saved', () => {
     expect(renderMainnet(inputs)).toBe('No mainnet run saved yet.');
     expect(renderCrowd(inputs)).toBe('No mainnet run saved yet.');
+  });
+});
+
+describe('paying an agent', () => {
+  const inputs = (over: Partial<RoutingInputs>): RoutingInputs => ({ linkage, sessions: [], echoes: [], ...over });
+  const run = (agentId: string, over: Partial<AgentRun> = {}): AgentRun => ({
+    at: '2027-01-02T10:00:00.000Z',
+    registry: '0x8004',
+    agentId,
+    txHash: '0xab',
+    gasPriceWei: '0',
+    gasUsed: '1',
+    record: { agentId, wallet: '0x01' },
+    viaMixnet: true,
+    passes: [
+      { route: 'clearnet', records: [{ ...record('rpc.agent', 'clearnet'), durationMs: 50 }] },
+      {
+        route: 'mixnet',
+        records: [
+          { ...record('rpc.agent', 'mixnet'), durationMs: 900 },
+          { ...record('rpc.agent', 'mixnet'), ok: false, durationMs: 9 },
+        ],
+      },
+    ],
+    ...over,
+  });
+
+  it('puts both routes side by side, and leaves failed requests out of the medians', () => {
+    const text = renderAgents(inputs({ agents: [run('3632'), run('3633')] }));
+    expect(text).toContain("The wallet reads the agent's record | paying end | 50 | 2 | 900 | 2 |");
+    expect(text).toContain('[3632](https://testnet.bscscan.com/tx/0xab), [3633]');
+  });
+
+  it('does not hide a registration that was paid for, or that came out elsewhere', () => {
+    const text = renderAgents(inputs({ agents: [run('7', { gasPriceWei: '5', viaMixnet: false })] }));
+    expect(text).toContain('at a gas price of 5 wei (not from a listed Nym exit)');
+  });
+});
+
+describe('the controls', () => {
+  const browser = {
+    url: 'https://app.test',
+    at: '2027-01-02T10:00:00.000Z',
+    seconds: 200,
+    verdict: 'v',
+    probes: { verdict: '31 of 31 refused', rows: [] },
+    contacts: [],
+    blockedByPolicy: [],
+  };
+
+  it('says what the bypass attempts do without the guard and the policy', () => {
+    const control = { at: '2027-01-02T10:00:00.000Z', total: 31, refused: 0, left: 31, requests: { 'gw.test': 30 } };
+    const text = renderBypass({ linkage, sessions: [], echoes: [], browser, control });
+    expect(text).toContain('31 of 31 left the browser and 0 were refused');
+    expect(text).toContain('counts 30 requests to the services');
+  });
+
+  it('shows each service with the firewall up and down, and what the firewall turned back', () => {
+    const up = [{ name: 'RPC', host: 'gw.test', reached: false }];
+    const wire = { at: browser.at, url: browser.url, seconds: 200, probes: '', agentId: '3632', packets: 9, remotes: [], services: [] };
+    const firewall = { nymNodes: 812, refused: 0, up, down: [{ ...up[0]!, reached: true }] };
+    const text = renderWire({ linkage, sessions: [], echoes: [], wire: { ...wire, firewall } });
+    expect(text).toContain('one payment to agent 3632 by its number');
+    expect(text).toContain('812 nodes');
+    expect(text).toContain('turned back 0 packets');
+    expect(text).toContain('| RPC | gw.test | no answer | answered |');
   });
 });

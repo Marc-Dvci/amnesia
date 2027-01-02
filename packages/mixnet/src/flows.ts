@@ -8,6 +8,7 @@
 /** Every kind of request the wallet can send. */
 export const FLOW_KINDS = [
   'rpc.read',
+  'rpc.agent',
   'rpc.logs',
   'rpc.broadcast',
   'rpc.receipt',
@@ -20,6 +21,8 @@ export const FLOW_KINDS = [
   'relayer.details',
   'relayer.quote',
   'relayer.relay',
+  'paymaster.ask',
+  'paymaster.send',
   'artifact',
   'faucet',
   'echo',
@@ -38,6 +41,7 @@ export type Side = 'deposit' | 'withdraw' | 'shared';
 /** What each flow reveals to the service that receives it, in one sentence. */
 export const FLOW_EXPOSURE: Record<FlowKind, string> = {
   'rpc.read': 'The RPC learns which accounts and contracts the client reads.',
+  'rpc.agent': 'The RPC learns which agent the client looks up.',
   'rpc.logs': 'The RPC learns the block range the client scans.',
   'rpc.broadcast': 'The RPC learns the signed transaction, so the sending address.',
   'rpc.receipt': 'The RPC learns which transaction the client waits for.',
@@ -50,6 +54,8 @@ export const FLOW_EXPOSURE: Record<FlowKind, string> = {
   'relayer.details': 'The relayer learns that a client is about to withdraw.',
   'relayer.quote': 'The relayer learns the amount and the recipient of a withdrawal.',
   'relayer.relay': 'The relayer learns the proof, the recipient and the amount.',
+  'paymaster.ask': 'The gas sponsor learns the registration it is asked to pay for, and the new agent account.',
+  'paymaster.send': 'The gas sponsor learns the signed registration, so the new agent account.',
   artifact: 'The host learns that the client uses Privacy Pools.',
   faucet: 'The faucet learns the address it funds.',
   echo: 'The echo service learns nothing beyond the source address it reports.',
@@ -90,6 +96,10 @@ export interface Endpoints {
   echo: string[];
   /** The services' own request log, which the page reads back through each end's tunnel. */
   providerLog?: string[];
+  /** BNB Chain's gas sponsor, which pays for an agent's registration. */
+  paymaster?: string[];
+  /** Contracts, not URLs: the registries an agent is looked up in. A read of one is a flow of its own. */
+  agentRegistries?: string[];
 }
 
 const RPC_BROADCAST = new Set(['eth_sendRawTransaction', 'eth_sendTransaction']);
@@ -130,6 +140,26 @@ export function rpcFlowKind(methods: readonly string[]): FlowKind {
   if (methods.some((m) => RPC_RECEIPT.has(m))) return 'rpc.receipt';
   if (methods.some((m) => RPC_LOGS.has(m))) return 'rpc.logs';
   return 'rpc.read';
+}
+
+/**
+ * Whether a JSON-RPC request reads one of these contracts.
+ *
+ * @param body - A request body as passed to `fetch`.
+ * @param contracts - Contract addresses.
+ */
+function readsOneOf(body: unknown, contracts: readonly string[]): boolean {
+  if (contracts.length === 0 || typeof body !== 'string') return false;
+  try {
+    const parsed: unknown = JSON.parse(body);
+    const wanted = new Set(contracts.map((c) => c.toLowerCase()));
+    return (Array.isArray(parsed) ? parsed : [parsed]).some((call: { method?: unknown; params?: unknown }) => {
+      const to = call.method === 'eth_call' && Array.isArray(call.params) ? (call.params[0] as { to?: unknown } | undefined)?.to : undefined;
+      return typeof to === 'string' && wanted.has(to.toLowerCase());
+    });
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -182,7 +212,7 @@ function matchPrefix(url: URL, bases: readonly string[]): string | undefined {
  */
 export function classify(input: string | URL, body: unknown, endpoints: Endpoints): { kind: FlowKind; rpcMethods: string[] } {
   const url = new URL(input);
-  const roles: [keyof Endpoints, readonly string[]][] = [
+  const roles: [Exclude<keyof Endpoints, 'agentRegistries'>, readonly string[]][] = [
     ['rpc', endpoints.rpc],
     ['asp', endpoints.asp],
     ['relayer', endpoints.relayer],
@@ -190,8 +220,9 @@ export function classify(input: string | URL, body: unknown, endpoints: Endpoint
     ['faucet', endpoints.faucet],
     ['echo', endpoints.echo],
     ['providerLog', endpoints.providerLog ?? []],
+    ['paymaster', endpoints.paymaster ?? []],
   ];
-  let role: keyof Endpoints | undefined;
+  let role: (typeof roles)[number][0] | undefined;
   let baseLength = -1;
   for (const [name, bases] of roles) {
     const hit = matchPrefix(url, bases);
@@ -206,7 +237,8 @@ export function classify(input: string | URL, body: unknown, endpoints: Endpoint
   switch (role) {
     case 'rpc': {
       const rpcMethods = rpcMethodsOf(body);
-      return { kind: rpcFlowKind(rpcMethods), rpcMethods };
+      const kind = rpcFlowKind(rpcMethods);
+      return { kind: kind === 'rpc.read' && readsOneOf(body, endpoints.agentRegistries ?? []) ? 'rpc.agent' : kind, rpcMethods };
     }
     case 'asp':
       return { kind: aspFlowKind(rest), rpcMethods: [] };
@@ -220,6 +252,10 @@ export function classify(input: string | URL, body: unknown, endpoints: Endpoint
       return { kind: 'echo', rpcMethods: [] };
     case 'providerLog':
       return { kind: 'provider.log', rpcMethods: [] };
+    case 'paymaster': {
+      const rpcMethods = rpcMethodsOf(body);
+      return { kind: rpcFlowKind(rpcMethods) === 'rpc.broadcast' ? 'paymaster.send' : 'paymaster.ask', rpcMethods };
+    }
     default:
       return { kind: 'other', rpcMethods: [] };
   }

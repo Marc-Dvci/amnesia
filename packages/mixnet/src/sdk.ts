@@ -18,6 +18,17 @@ export interface MixnetHttpClientOptions {
   retryDelayMs?: number;
 }
 
+/** An ERC-5564 announcement, in the fields the relayer publishes beside a stealth payment. */
+export interface StealthAnnouncement {
+  schemeId: Hex;
+  stealthAddress: Address;
+  ephemeralPubKey: Hex;
+  metadata: Hex;
+}
+
+/** The SDK's route for a relayed withdrawal, and the relayer's for one that announces itself. */
+const WITHDRAWAL = /\/v1\/relay\/[^/]+\/\d+\/withdrawal$/;
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 function withTimeout<T>(promise: Promise<T>, ms: number, controller?: AbortController): Promise<T> {
@@ -51,6 +62,7 @@ export class MixnetHttpClient implements IHTTPClient {
   private readonly timeoutMs: number;
   private readonly retryAttempts: number;
   private readonly retryDelayMs: number;
+  private announcement?: StealthAnnouncement;
 
   constructor(options: MixnetHttpClientOptions) {
     this.fetchFn = options.fetch;
@@ -64,8 +76,29 @@ export class MixnetHttpClient implements IHTTPClient {
     return this.request<T>(url, { method: 'GET' }, options, 'json');
   }
 
+  /**
+   * Runs `relay` with the withdrawal it submits sent as a payment to a one-time address, announced in the same
+   * transaction.
+   *
+   * The session has no call of its own for this. Everything else about the withdrawal stays the SDK's: the quote
+   * checks, the proof and the note bookkeeping. The relay contract refuses an announcement that names any address but
+   * the one the proof pays.
+   */
+  async announcing<T>(announcement: StealthAnnouncement, relay: () => Promise<T>): Promise<T> {
+    this.announcement = announcement;
+    try {
+      return await relay();
+    } finally {
+      this.announcement = undefined;
+    }
+  }
+
   /** @inheritdoc */
   post<T>(url: string, body: unknown, options?: HTTPRequestOptions): Promise<T> {
+    if (this.announcement && WITHDRAWAL.test(url)) {
+      const announced = { ...(body as object), announcement: this.announcement };
+      return this.request<T>(url.replace(/withdrawal$/, 'relay-and-announce'), { method: 'POST', body: JSON.stringify(announced) }, options, 'json');
+    }
     return this.request<T>(url, { method: 'POST', body: JSON.stringify(body) }, options, 'json');
   }
 

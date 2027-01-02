@@ -30,6 +30,8 @@ export interface ServiceEndpoints {
   relayerAddress: Address;
   faucetUrl?: string;
   echoUrl?: string;
+  /** BNB Chain's gas sponsor (MegaFuel), which pays for an agent's registration. */
+  paymasterUrl?: string;
   /** Base URL serving circuit artifacts by content id (browser sessions). */
   artifactsUrl?: string;
   /**
@@ -45,9 +47,10 @@ export const NATIVE_ASSET: Address = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 
 /**
  * Tip every Amnesia wallet pays on BSC testnet, which has no base fee. A fixed value saves asking the RPC
- * for one and gives every wallet's transactions the same fee.
+ * for one and gives every wallet's transactions the same fee. BNB Chain's own testnet nodes take nothing under
+ * 0.1 gwei; some public nodes do, and a cheaper transaction would depend on those alone.
  */
-const BSC_TESTNET_TIP = parseGwei('0.05');
+export const BSC_TESTNET_TIP = parseGwei('0.1');
 
 /**
  * The viem chain for a deployment.

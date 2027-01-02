@@ -1,11 +1,29 @@
+import { AGENT_REGISTRY, parsePayee, type Payee } from '@amnesia/wallet/payee';
 import { useState, type ReactNode } from 'react';
-import { isAddress, type Address } from 'viem';
 import { generatePrivateKey, privateKeyToAddress } from 'viem/accounts';
 
 import { dollars, parseDollars, short, txUrl } from '../lib/format';
+import { agentUrl } from '../lib/links';
+import { DEPLOYMENT } from '../lib/network';
+import { suggestPassphrase } from '../lib/passphrase';
+import type { AgentName } from '../lib/protocol';
+import { STANDING_AGENT_ID } from '../lib/test-agent';
 import { HOLD_FOR, REAL_WAIT, holdLeft, timingNote, type Hold } from '../lib/timing';
 import { MIN_PASSPHRASE } from '../lib/vault';
-import type { Wallet } from '../lib/wallet';
+import type { Payment, Wallet } from '../lib/wallet';
+
+/** Who a payment goes to, as the person wrote it. */
+const nameOf = (payee: Payee): string => (payee.kind === 'agent' ? `agent ${payee.agentId}` : short(payee.address));
+
+/** An agent, linked to its record in the registry. */
+function Agent({ agent }: { agent: AgentName }) {
+  return (
+    <>
+      <a href={agentUrl(AGENT_REGISTRY[DEPLOYMENT.chainId]!, agent.agentId)}>agent {agent.agentId}</a>
+      {agent.name ? ` (${agent.name})` : ''}
+    </>
+  );
+}
 
 function Step({ n, title, state, children }: { n: number; title: string; state: 'done' | 'now' | 'later'; children?: ReactNode }) {
   return (
@@ -132,21 +150,71 @@ function Held({ wallet, hold }: { wallet: Wallet; hold: Hold }) {
       </p>
       {left > 0 ? (
         <p role="status">
-          Your payment of {dollars(hold.amount)} tUSDT to {short(hold.to)} waits for {left === 1 ? '1 more deposit' : `${left} more deposits`} in the pool. This
-          page counts them every minute while it stays open. {REAL_WAIT}
+          Your payment of {dollars(hold.amount)} tUSDT to {nameOf(hold.payee)} waits for {left === 1 ? '1 more deposit' : `${left} more deposits`} in the pool.
+          This page counts them every minute while it stays open. {REAL_WAIT}
         </p>
       ) : (
         <p role="status">
-          {HOLD_FOR} others have deposited since you began to wait. Your payment of {dollars(hold.amount)} tUSDT to {short(hold.to)} is ready to review.
+          {HOLD_FOR} others have deposited since you began to wait. Your payment of {dollars(hold.amount)} tUSDT to {nameOf(hold.payee)} is ready to review.
         </p>
       )}
-      <button className="primary" disabled={busy} onClick={() => void wallet.review(hold.to, hold.amount, hold.gasTopUp)}>
+      <button className="primary" disabled={busy} onClick={() => void wallet.review(hold.payee, hold.amount, hold.gasTopUp)}>
         {left > 0 ? 'Review it now' : 'Review'}
       </button>{' '}
       <button disabled={busy} onClick={wallet.stopWaiting}>
         Stop waiting
       </button>
     </div>
+  );
+}
+
+/** Where a reviewed payment goes, and what the chain will show of it. */
+function Destination({ quote }: { quote: NonNullable<Wallet['quote']> }) {
+  const { kind, to, agent } = quote;
+  const who = agent ? <Agent agent={agent} /> : null;
+  if (kind === 'one-time') {
+    return (
+      <>
+        reach {who} at {short(to)}, an address made for this payment. The chain shows the amount, the time and that address. It shows neither which deposit paid
+        nor that this agent was paid.
+      </>
+    );
+  }
+  if (kind === 'pool') {
+    return (
+      <>
+        reach {who ?? short(to)}. {agent ? 'They stay' : 'The money stays'} inside the pool: the chain shows neither the amount nor who received it.
+      </>
+    );
+  }
+  return (
+    <>
+      reach {who ? <>{who} at its public wallet, </> : null}
+      {short(to)}. The chain shows the amount, the time and this address{agent ? ', so that this agent was paid' : ''}. It does not show which deposit paid.
+    </>
+  );
+}
+
+/** One payment made, and what its agent found. */
+function Paid({ payment, wallet }: { payment: Payment; wallet: Wallet }) {
+  const { agent, kind } = payment;
+  const mine = agent !== undefined && agent.agentId === wallet.saved.agent?.agentId;
+  return (
+    <li>
+      {dollars(payment.received)} tUSDT to {agent ? <Agent agent={agent} /> : short(payment.to)}
+      {kind === 'one-time' ? ` at ${short(payment.to)}, an address made for it` : kind === 'pool' ? ', inside the pool' : ''}.{' '}
+      <a href={txUrl(payment.txHash)}>See the payment</a>
+      {payment.found ? (
+        <span className="found">
+          The agent found {dollars(payment.found)} tUSDT there with its own keys. The chain does not show that they are for agent {agent?.agentId}, and your
+          paying end never named it to the services.
+        </span>
+      ) : mine && kind === 'one-time' ? (
+        <button className="link" disabled={Boolean(wallet.busy)} onClick={() => void wallet.collect()}>
+          Let the agent look for it
+        </button>
+      ) : null}
+    </li>
   );
 }
 
@@ -159,7 +227,8 @@ export function Steps({ wallet }: { wallet: Wallet }) {
 
 function Open({ wallet }: { wallet: Wallet }) {
   const { saved, busy, notes, quote, hold } = wallet;
-  const [pass, setPass] = useState('');
+  const [pass, setPass] = useState(suggestPassphrase);
+  const [own, setOwn] = useState(false);
   const [putIn, setPutIn] = useState('1,200');
   const [to, setTo] = useState('');
   const [amount, setAmount] = useState('300');
@@ -169,7 +238,8 @@ function Open({ wallet }: { wallet: Wallet }) {
   const stateOf = (n: number): 'done' | 'now' | 'later' => (n < now ? 'done' : n === now ? 'now' : 'later');
   const depositAmount = parseDollars(putIn);
   const payAmount = parseDollars(amount);
-  const ownAddress = to.toLowerCase() === saved.keys.address.toLowerCase();
+  const payee = parsePayee(to, DEPLOYMENT.chainId);
+  const ownAddress = payee?.kind === 'address' && payee.address.toLowerCase() === saved.keys.address.toLowerCase();
   const ready = notes !== undefined && BigInt(notes.active) > 0n;
 
   return (
@@ -193,11 +263,27 @@ function Open({ wallet }: { wallet: Wallet }) {
               }}
             >
               <p>A client settles your invoice of 1,250 tUSDT, to an address this browser has just created.</p>
-              <Passphrase id="passphrase" label="Choose a passphrase" value={pass} onChange={setPass} fresh />
-              <p className="hint">Your keys are saved in this browser encrypted with it. You need it to come back to this wallet.</p>
+              {own ? <Passphrase id="passphrase" label="Choose a passphrase" value={pass} onChange={setPass} fresh /> : null}
               <button className="primary" disabled={Boolean(busy) || pass.length < MIN_PASSPHRASE}>
                 Receive the payment
               </button>
+              {own ? (
+                <p className="hint">Your keys are saved in this browser encrypted with it. You need it to come back to this wallet.</p>
+              ) : (
+                <p className="hint">
+                  Your passphrase is <code>{pass}</code>. It locks your keys in this browser, and opens them when you come back.{' '}
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => {
+                      setPass('');
+                      setOwn(true);
+                    }}
+                  >
+                    Choose my own
+                  </button>
+                </p>
+              )}
             </form>
             <Restore wallet={wallet} />
           </>
@@ -243,11 +329,9 @@ function Open({ wallet }: { wallet: Wallet }) {
               {dollars(quote.received)} <small>tUSDT</small>
             </p>
             <p>
-              reaches {short(quote.to)}. The relayer charges {dollars(quote.fee)} tUSDT on top.{' '}
-              {quote.kind === 'pool'
-                ? 'It stays inside the pool: the chain shows neither the amount nor who received it.'
-                : 'The chain shows the amount, the time and this address. It does not show which deposit paid.'}
+              <Destination quote={quote} />
             </p>
+            <p>The relayer charges {dollars(quote.fee)} tUSDT on top.</p>
             <p className="timing">{timingNote(quote.crowd, saved.deposit?.at, Date.now())}</p>
             <button className="primary" disabled={Boolean(busy)} onClick={() => void wallet.pay()}>
               Pay
@@ -267,7 +351,7 @@ function Open({ wallet }: { wallet: Wallet }) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (isAddress(to) && payAmount && !ownAddress) void wallet.review(to as Address, payAmount, gas);
+              if (payee && payAmount && !ownAddress) void wallet.review(payee, payAmount, gas);
             }}
           >
             <p>{dollars(notes.active)} tUSDT ready in the pool.</p>
@@ -278,20 +362,42 @@ function Open({ wallet }: { wallet: Wallet }) {
                 className="address"
                 spellCheck={false}
                 autoComplete="off"
-                placeholder="0x…"
+                placeholder="0x… or an agent's number"
                 value={to}
-                onChange={(e) => setTo(e.target.value.trim())}
+                onChange={(e) => setTo(e.target.value)}
               />
               <button type="button" className="link" onClick={() => setTo(privateKeyToAddress(generatePrivateKey()))}>
                 Use a new address
               </button>
+              {saved.agent ? (
+                <button type="button" className="link" onClick={() => setTo(saved.agent!.agentId)}>
+                  Pay your test agent, {saved.agent.agentId}
+                </button>
+              ) : (
+                <>
+                  <button type="button" className="link" disabled={Boolean(busy)} onClick={() => void wallet.makeAgent().then((id) => id && setTo(id))}>
+                    Make a test agent
+                  </button>
+                  <button type="button" className="link" onClick={() => setTo(STANDING_AGENT_ID)}>
+                    Pay agent {STANDING_AGENT_ID}
+                  </button>
+                </>
+              )}
             </div>
+            {payee?.kind === 'agent' ? (
+              <p className="hint">
+                {saved.agent?.agentId === payee.agentId
+                  ? 'This agent has just got its number in BNB Chain’s registry (ERC-8004). It holds no BNB: the chain’s gas sponsor, MegaFuel, paid. '
+                  : ''}
+                The number and its wallet are public. The payment goes to an address made for it, when the agent publishes keys for that.
+              </p>
+            ) : null}
             {ownAddress ? <p className="problem">This is the address you deposited from. Paying it would join the two ends for everyone.</p> : null}
             <Amount id="pay" label="Amount they receive" value={amount} onChange={setAmount} />
             <label className="check">
               <input type="checkbox" checked={gas} onChange={(e) => setGas(e.target.checked)} /> Add a little BNB so they can spend it
             </label>
-            <button className="primary" disabled={Boolean(busy) || !isAddress(to) || !payAmount || ownAddress}>
+            <button className="primary" disabled={Boolean(busy) || !payee || !payAmount || ownAddress}>
               Review
             </button>
           </form>
@@ -310,10 +416,7 @@ function Open({ wallet }: { wallet: Wallet }) {
         {saved.payments.length > 0 ? (
           <ul className="payments">
             {saved.payments.map((p) => (
-              <li key={p.txHash}>
-                {dollars(p.received)} tUSDT to {short(p.to)}
-                {p.kind === 'pool' ? ', inside the pool' : ''}. <a href={txUrl(p.txHash)}>See the payment</a>
-              </li>
+              <Paid key={p.txHash} payment={p} wallet={wallet} />
             ))}
           </ul>
         ) : null}

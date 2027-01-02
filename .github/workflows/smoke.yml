@@ -11,6 +11,21 @@ permissions:
   contents: read
 
 jobs:
+  price:
+    name: Every node takes the wallet's gas price
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "@amnesia/harness..."
+      - run: pnpm --filter "@amnesia/harness^..." run build
+      - run: pnpm --filter @amnesia/harness price-check
+
   live:
     name: Page, gateway, ASP and relayer answer
     runs-on: ubuntu-latest

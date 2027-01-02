@@ -36,8 +36,11 @@ export function publicFacts(saved: Pick<Saved, 'deposit' | 'payments'> & { keys:
       value:
         last.kind === 'pool'
           ? `a transfer inside the pool at ${clock(last.at)}; the amount and the recipient stay hidden`
-          : `${dollars(received)} tUSDT to ${short(last.to)} at ${clock(last.at)}`,
+          : `${dollars(received)} tUSDT to ${short(last.to)}${last.kind === 'one-time' ? ', an address never used before,' : ''} at ${clock(last.at)}`,
     },
+    ...(last.kind === 'one-time' && last.agent
+      ? [{ what: `Agent ${last.agent.agentId}`, value: 'its number and its public wallet, not that it was paid' }]
+      : []),
     { what: 'Time between them', value: gap(last.at - saved.deposit.at) },
   ];
 }

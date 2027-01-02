@@ -7,6 +7,9 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 /** Pays this account inside the pool when set (a private transfer); otherwise a fresh address outside it. */
 const PAY_TO = process.env.PAY_TO;
 
+/** When set, the run registers a test agent and pays it by its number, at a one-time address. */
+const AGENT = process.env.AGENT === '1';
+
 /** When set, the run takes the deposit back to the account that made it (a ragequit) instead of paying. */
 const EXIT = process.env.EXIT === '1';
 
@@ -24,7 +27,7 @@ const OUT = join(
   '..',
   'results',
   'browser',
-  EXIT ? 'live-exit.json' : PAY_TO ? 'live-transfer.json' : 'live-payment.json',
+  EXIT ? 'live-exit.json' : AGENT ? 'live-agent.json' : PAY_TO ? 'live-transfer.json' : 'live-payment.json',
 );
 
 interface Contact {
@@ -96,6 +99,7 @@ test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live pag
     .evaluateAll((rows) => rows.map((row) => Array.from(row.querySelectorAll('th, td')).map((cell) => cell.textContent?.trim() ?? '')));
   mark('bypass check done');
 
+  await page.getByRole('button', { name: 'Choose my own' }).click();
   await page.getByLabel('Choose a passphrase').fill(PASSPHRASE);
   await page.getByRole('button', { name: 'Receive the payment' }).click();
   await until(page, () => enabled(page.getByRole('button', { name: 'Deposit' })), 5);
@@ -103,6 +107,7 @@ test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live pag
   await page.getByRole('button', { name: 'Deposit' }).click();
   await until(page, () => enabled(page.getByRole('button', { name: 'Open the paying end' })), 6);
   mark('deposited and approved');
+  let agentId: string | undefined;
   let quote: string | undefined;
   let gasTopUp: boolean | undefined;
   let exit: { text: string; tx: string | null } | undefined;
@@ -116,20 +121,27 @@ test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live pag
     await page.getByRole('button', { name: 'Open the paying end' }).click();
     await until(page, async () => (await page.getByLabel('To', { exact: true }).count()) > 0, 8);
     mark('paying end open, note found');
-    if (PAY_TO) await page.getByLabel('To', { exact: true }).fill(PAY_TO);
+    if (AGENT) {
+      await page.getByRole('button', { name: 'Make a test agent' }).click();
+      await until(page, () => enabled(page.getByRole('button', { name: /^Pay your test agent, \d+$/ })), 4);
+      mark('agent registered');
+      agentId = await page.getByLabel('To', { exact: true }).inputValue();
+    } else if (PAY_TO) await page.getByLabel('To', { exact: true }).fill(PAY_TO);
     else await page.getByRole('button', { name: 'Use a new address' }).click();
     gasTopUp = await page.getByLabel('Add a little BNB so they can spend it').isChecked();
     await page.getByRole('button', { name: 'Review' }).click();
     await until(page, () => enabled(page.getByRole('button', { name: 'Pay', exact: true })), 4);
     mark('quote received');
     if (PAY_TO) await expect(page.locator('.quote')).toContainText('stays inside the pool');
+    if (AGENT) await expect(page.locator('.quote')).toContainText('an address made for this payment');
     quote = (await page.locator('.quote').innerText()).replace(/\s+/g, ' ').trim();
     await page.getByRole('button', { name: 'Pay', exact: true }).click();
     await until(page, async () => (await page.locator('.payments li').count()) > 0 && !(await page.locator('.status').innerText()).trim(), 5);
     mark('recipient paid');
+    if (AGENT) await expect(page.locator('.payments li')).toContainText('The agent found 300 tUSDT there');
   }
 
-  const quoteKind = EXIT ? 'exit' : PAY_TO ? 'pool' : 'address';
+  const quoteKind = EXIT ? 'exit' : AGENT ? 'one-time' : PAY_TO ? 'pool' : 'address';
   await page.waitForTimeout(SHOTS_DIR ? 4_000 : 0);
   shooting = false;
   await shots;
@@ -139,17 +151,31 @@ test(`${EXIT ? 'one deposit taken back' : 'one private payment'} on the live pag
   }
   const verdict = (await page.locator('.network .verdict').first().innerText()).trim();
   const payments = await page.locator('.payments li').allInnerTexts();
+  const paymentTx = (
+    await page
+      .getByRole('link', { name: 'See the payment' })
+      .last()
+      .getAttribute('href')
+      .catch(() => null)
+  )
+    ?.split('/')
+    .at(-1);
+  // The tags the services gave the addresses they saw, as the page shows them: deposit, then payment.
+  const sources = (await page.locator('.end-source').allInnerTexts()).map((text) => /came from ([0-9a-f]+)/.exec(text)?.[1]);
   const result = {
     url: baseURL,
     at: new Date(startedAt).toISOString(),
     seconds: Math.round((Date.now() - startedAt) / 1000),
     paid: quoteKind,
+    agentId,
     gasTopUp,
     quote,
     exit,
     steps,
     verdict,
     payments,
+    paymentTx,
+    sources: { deposit: sources[0], payment: sources[1] },
     probes: { verdict: probeVerdict, rows: probeRows },
     contacts: [...contacts.values()].sort((a, b) => a.how.localeCompare(b.how) || a.host.localeCompare(b.host)),
     blockedByPolicy: [...new Set(blocked)],

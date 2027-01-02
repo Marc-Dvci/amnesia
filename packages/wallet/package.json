@@ -16,6 +16,10 @@
       "types": "./dist/deployment.d.ts",
       "default": "./dist/deployment.js"
     },
+    "./payee": {
+      "types": "./dist/payee.d.ts",
+      "default": "./dist/payee.js"
+    },
     "./keys": {
       "types": "./dist/keys.d.ts",
       "default": "./dist/keys.js"

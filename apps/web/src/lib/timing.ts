@@ -1,4 +1,5 @@
-import type { Address, Hex } from 'viem';
+import type { Payee } from '@amnesia/wallet/payee';
+import type { Hex } from 'viem';
 
 import { gap } from './exposure';
 
@@ -16,7 +17,7 @@ export const RECORDED_SECONDS = {
 } as const;
 
 /** Something the wallet does that the person waits for. */
-export type Action = keyof typeof RECORDED_SECONDS | 'unlock' | 'restore' | 'exit';
+export type Action = keyof typeof RECORDED_SECONDS | 'unlock' | 'restore' | 'exit' | 'agent' | 'collect';
 
 /**
  * How long a quote stays payable, in milliseconds. The relayer holds its price for two minutes, and proving and
@@ -32,7 +33,7 @@ export const HOLD_EVERY_MS = 60_000;
 
 /** A payment put off until other deposits have come in after the person's own. */
 export interface Hold {
-  to: Address;
+  payee: Payee;
   amount: Hex;
   gasTopUp: boolean;
   /** Deposits since the person's own when the wait began. */

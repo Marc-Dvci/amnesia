@@ -58,7 +58,7 @@ trap 'rm -f "$ENV_FILE"' EXIT
 node -e '
 const d = require("./deploy/deployments/bsc-testnet.json");
 const [upstream, index, bucket, broadcast] = process.argv.slice(1);
-const env = { UPSTREAM_RPC: upstream, BROADCAST_RPCS: broadcast, INDEX_RPC: index, LOGS_CHUNK: "5000", INDEX_CHECKPOINT: `gs://${bucket}/gateway/index.json`, DEPLOYMENT_JSON: JSON.stringify(d), FAUCET_DRIP_WEI: "100000000000000", FAUCET_DAILY_LIMIT: "40", APPROVAL_DELAY_SEC: "30" };
+const env = { UPSTREAM_RPC: upstream, BROADCAST_RPCS: broadcast, INDEX_RPC: index, LOGS_CHUNK: "5000", INDEX_CHECKPOINT: `gs://${bucket}/gateway/index.json`, DEPLOYMENT_JSON: JSON.stringify(d), FAUCET_DRIP_WEI: "150000000000000", FAUCET_DAILY_LIMIT: "40", APPROVAL_DELAY_SEC: "30" };
 process.stdout.write(Object.entries(env).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n") + "\n");
 ' "$UPSTREAM_RPC" "$INDEX_RPC" "$BUCKET" "$BROADCAST_RPCS" > "$ENV_FILE"
 

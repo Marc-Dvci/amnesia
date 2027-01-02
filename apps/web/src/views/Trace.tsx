@@ -19,7 +19,7 @@ const SERVICES: { id: Service; name: string; role: string }[] = [
   { id: 'faucet', name: 'Faucet', role: 'paid the invoice' },
 ];
 
-function Squares({ count, colour, marked = 0, mark }: { count: number; colour: string; marked?: number; mark?: string }) {
+export function Squares({ count, colour, marked = 0, mark }: { count: number; colour: string; marked?: number; mark?: string }) {
   return (
     <span className="squares" role="img" aria-label={`${count} ${count === 1 ? 'request' : 'requests'}${marked ? `, ${marked} naming the depositor` : ''}`}>
       {Array.from({ length: count }, (_, i) => (

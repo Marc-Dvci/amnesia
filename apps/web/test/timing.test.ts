@@ -74,7 +74,7 @@ describe('timingVerdict', () => {
 });
 
 describe('holdLeft', () => {
-  const held = (from: number, since: number) => ({ to: '0x0' as const, amount: '0x0' as const, gasTopUp: false, from, since });
+  const held = (from: number, since: number) => ({ payee: { kind: 'agent' as const, agentId: '1' }, amount: '0x0' as const, gasTopUp: false, from, since });
 
   it('counts only the deposits that came in after the wait began', () => {
     expect(holdLeft(held(4, 4))).toBe(HOLD_FOR);

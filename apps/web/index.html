@@ -34,7 +34,7 @@
           <h1>The chain forgets who paid. <span>The network remembers.</span></h1>
           <p>
             Amnesia is a Privacy Pools wallet for BNB Chain. Each end of a payment leaves through its own Nym mixnet tunnel, and the paying end never names the
-            account that deposited.
+            account that deposited. It pays people, and it pays AI agents by their number in BNB Chain&apos;s registry.
           </p>
         </div>
         <div class="about">
@@ -50,11 +50,17 @@
             deposit without Amnesia, and 0 of 6 through it. The chain still shows when each deposit and payment happened, so the wallet counts the deposits made
             since yours and can hold a payment until three more have come in.
           </p>
+          <h2>Paying an agent by its number</h2>
+          <p>
+            AI agents on BNB Chain have a number in a public registry (ERC-8004), and a wallet anyone can look up. Paying that wallet would show everybody who
+            was paid, and how often. Amnesia looks the number up through its tunnel and pays an address made for that one payment (ERC-5564). Only the agent can
+            recognise it, with its own keys. The page can register a test agent for you: BNB Chain's gas sponsor, MegaFuel, pays for it.
+          </p>
           <h2>Try a payment</h2>
           <ol>
-            <li>Choose a passphrase and receive 1,250 test dollars from the built-in faucet.</li>
+            <li>Press Receive the payment: the built-in faucet sends 1,250 test dollars. The page suggests a passphrase for your keys.</li>
             <li>Deposit them into the pool. The approval takes about 30 seconds.</li>
-            <li>Open the paying end, use a new address, review the price and pay.</li>
+            <li>Open the paying end, make a test agent or use a new address, review the price and pay.</li>
           </ol>
           <p>
             The page then reads the services' own logs back and draws one square per request, in the colour of the address the service saw. The wallet runs in

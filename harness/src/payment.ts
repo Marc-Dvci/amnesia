@@ -70,6 +70,7 @@ export function endpointsOf(services: ServiceEndpoints): Endpoints {
     artifacts: services.artifactsUrl ? [services.artifactsUrl] : [],
     faucet: services.faucetUrl ? [services.faucetUrl] : [],
     echo: services.echoUrl ? [services.echoUrl] : [],
+    paymaster: services.paymasterUrl ? [services.paymasterUrl] : [],
   };
 }
 

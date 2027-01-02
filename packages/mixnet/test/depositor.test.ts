@@ -55,6 +55,16 @@ describe('a routed fetch with accounts it must never name', () => {
     const transport = { route: 'mixnet' as const, fetch: ((url) => (sent.push(String(url)), Promise.resolve(new Response('{}')))) as FetchFn };
     return { sent, recorder, fetch: createRoutedFetch({ transport, recorder, endpoints, side: 'withdraw', neverName: [OWNER] }) };
   };
+  it('reads the list at every request, so an account can join it while the end is open', async () => {
+    const neverName: string[] = [OWNER];
+    const transport = { route: 'mixnet' as const, fetch: (() => Promise.resolve(new Response('{}'))) as FetchFn };
+    const fetch = createRoutedFetch({ transport, recorder: new FlowRecorder(() => 0), endpoints, side: 'withdraw', neverName });
+    const aboutShop = { method: 'POST', body: JSON.stringify({ to: SHOP }) };
+    await expect(fetch('https://gw.example/rpc', aboutShop)).resolves.toBeDefined();
+    neverName.push(SHOP);
+    await expect(fetch('https://gw.example/rpc', aboutShop)).rejects.toBeInstanceOf(NamedAccountError);
+  });
+
   // The account as calldata carries it: lower case, padded to 32 bytes, no 0x.
   const calldata = `0x3d9ec3d5${OWNER.slice(2).toLowerCase().padStart(64, '0')}`;
   const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });

@@ -180,6 +180,28 @@ type Outcome = Pick<ProbeResult, 'refused' | 'by' | 'detail'>;
 const guard = (error: unknown): Outcome => ({ refused: true, by: 'guard', detail: String(error) });
 const settle = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** How long an attempt nothing refused may take to end by itself, in milliseconds. */
+const ATTEMPT_MS = 5_000;
+
+/** Waits for a request or a connection to end. True when it was answered, false when it failed or took too long. */
+function finished(source: Partial<EventTarget>, start?: () => void): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof source.addEventListener !== 'function') {
+      start?.();
+      resolve(false);
+      return;
+    }
+    const timer = setTimeout(() => resolve(false), ATTEMPT_MS);
+    const end = (answered: boolean) => (): void => {
+      clearTimeout(timer);
+      resolve(answered);
+    };
+    for (const name of ['load', 'open']) source.addEventListener(name, end(true));
+    source.addEventListener('error', end(false));
+    start?.();
+  });
+}
+
 /** Listens for the browser's Content-Security-Policy violation reports in a realm. */
 function violations(g: typeof globalThis): { saw: (origin: string) => boolean; stop: () => void } {
   const seen: string[] = [];
@@ -231,8 +253,11 @@ export async function runBypassProbes(targets: readonly string[], g: typeof glob
       const Xhr = (g as { XMLHttpRequest?: typeof XMLHttpRequest }).XMLHttpRequest;
       if (Xhr) {
         try {
-          new Xhr().open('POST', target);
-          results.push({ api: 'xhr', target, refused: false, by: 'none', detail: 'open() accepted the URL' });
+          const request = new Xhr();
+          request.open('POST', target);
+          const answered = await finished(request, () => request.send('{}'));
+          const later = await after(origin, answered ? 'the request left and was answered' : 'the request was sent');
+          results.push({ api: 'xhr', target, ...later });
         } catch (error) {
           results.push({
             api: 'xhr',
@@ -248,7 +273,9 @@ export async function runBypassProbes(targets: readonly string[], g: typeof glob
       ] as const) {
         if (!Ctor) continue;
         try {
-          const socket = new (Ctor as new (url: string) => { close(): void })(url);
+          const socket = new (Ctor as new (url: string) => Partial<EventTarget> & { close(): void })(url);
+          // Closed at once, a connection may never leave the browser: it gets the time to open or to fail first.
+          await finished(socket);
           socket.close();
           results.push({ api, target: url, ...(await after(origin, 'a connection was opened')) });
         } catch (error) {

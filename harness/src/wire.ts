@@ -2,7 +2,7 @@
  * Reads a packet capture of the browser during a payment and says where every packet went. The capture is taken outside
  * the browser, so it does not depend on the wallet's own recorder or guard.
  *
- * Usage: pnpm --filter @amnesia/harness wire <payment.tsv> <control.tsv> <own ip> <live-payment.json> <services.json> <out.json>
+ * Usage: pnpm --filter @amnesia/harness wire <payment.tsv> <control.tsv> <own ip> <live run.json> <services.json> <out.json> [firewall.json]
  *   The two .tsv files are written by `tshark` with the fields of {@link WIRE_FIELDS} (.github/workflows/wire.yml).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -56,12 +56,34 @@ export interface Wire {
   handshakes: Record<string, number>;
 }
 
+/** One of the wallet's services, asked directly. */
+export interface Reach {
+  name: string;
+  host: string;
+  reached: boolean;
+}
+
+/** The firewall around the browser during the payment (scripts/nym-only.sh). */
+export interface Firewall {
+  /** Nym nodes whose entry port it lets through. */
+  nymNodes: number;
+  /** Packets it turned back during the payment. */
+  refused: number;
+  /** The services asked directly from the same container, with the firewall up and after it was taken down. */
+  up: Reach[];
+  down: Reach[];
+}
+
 /** One capture of the page and its control, as `wire` saves them. */
 export interface WireRun {
   at: string;
   url: string;
   seconds: number;
   probes: string;
+  /** What the payment was: `one-time` for an agent paid by its number. */
+  paid?: string;
+  agentId?: string;
+  firewall?: Firewall;
   packets: number;
   remotes: (WireRemote & { role: string })[];
   services: { host: string; payment: WireTraceOf; control: WireTraceOf }[];
@@ -155,13 +177,17 @@ export function compareWires(
   payment: Wire,
   control: Wire,
   serviceHosts: readonly string[],
-  run: Pick<BrowserRun, 'at' | 'url' | 'seconds' | 'probes' | 'contacts'>,
+  run: Pick<BrowserRun, 'at' | 'url' | 'seconds' | 'probes' | 'contacts' | 'paid' | 'agentId'>,
+  firewall?: Firewall,
 ): WireRun {
   return {
     at: run.at,
     url: run.url,
     seconds: run.seconds,
     probes: run.probes.verdict,
+    ...(run.paid ? { paid: run.paid } : {}),
+    ...(run.agentId ? { agentId: run.agentId } : {}),
+    ...(firewall ? { firewall } : {}),
     packets: payment.packets,
     remotes: payment.remotes.map((remote) => ({ ...remote, role: roleOf(remote, run) })),
     services: serviceHosts.map((host) => {
@@ -178,14 +204,16 @@ export function serviceHosts(services: ServiceEndpoints): string[] {
 }
 
 function main(): void {
-  const [paymentTsv, controlTsv, own, livePath, servicesPath, outPath] = process.argv.slice(2).filter((a) => a !== '--');
+  const [paymentTsv, controlTsv, own, livePath, servicesPath, outPath, firewallPath] = process.argv.slice(2).filter((a) => a !== '--');
   if (!paymentTsv || !controlTsv || !own || !livePath || !servicesPath || !outPath) {
-    throw new Error('usage: wire <payment.tsv> <control.tsv> <own ip> <live-payment.json> <services.json> <out.json>');
+    throw new Error('usage: wire <payment.tsv> <control.tsv> <own ip> <live run.json> <services.json> <out.json> [firewall.json]');
   }
   const at = (path: string): string => resolve(process.env.INIT_CWD ?? process.cwd(), path);
   const read = (path: string): string => readFileSync(at(path), 'utf8');
   const hosts = serviceHosts(JSON.parse(read(servicesPath)) as ServiceEndpoints);
-  const result = compareWires(readWire(read(paymentTsv), own), readWire(read(controlTsv), own), hosts, JSON.parse(read(livePath)) as BrowserRun);
+  const firewall = firewallPath ? (JSON.parse(read(firewallPath)) as Firewall) : undefined;
+  const run = JSON.parse(read(livePath)) as BrowserRun;
+  const result = compareWires(readWire(read(paymentTsv), own), readWire(read(controlTsv), own), hosts, run, firewall);
   writeFileSync(at(outPath), `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify(result, null, 2));
 }

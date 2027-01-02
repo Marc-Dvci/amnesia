@@ -88,3 +88,22 @@ export function parseAccountKeys(raw: unknown): AccountKeys {
   }
   return keys;
 }
+
+/** An agent's own keys. */
+export interface AgentKeys {
+  walletPrivateKey: Hex;
+  address: Hex;
+  spendingPrivateKey: Hex;
+  viewingPrivateKey: Hex;
+}
+
+/** Fresh agent keys: a wallet, and a pair for stealth payments. */
+export function createAgentKeys(random: (n: number) => Uint8Array = randomBytes): AgentKeys {
+  const walletPrivateKey = hex32(random(32));
+  return {
+    walletPrivateKey,
+    address: privateKeyToAccount(walletPrivateKey).address,
+    spendingPrivateKey: hex32(random(32)),
+    viewingPrivateKey: hex32(random(32)),
+  };
+}

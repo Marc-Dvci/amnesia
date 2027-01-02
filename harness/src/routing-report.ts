@@ -3,19 +3,20 @@
  *
  * Usage: pnpm --filter @amnesia/harness routing-report <results-dir> <out.md>
  *   Reads <results>/linkage/linkage.json, <results>/linkage/sessions/*.json, <results>/linkage/events.jsonl (the
- *   gateway's own log), <results>/echo/*.json, <results>/browser/live-payment.json, <results>/wire/wire.json and
- *   <results>/mainnet/*.json.
+ *   gateway's own log), <results>/echo/*.json, <results>/browser/*.json, <results>/agent/*.json,
+ *   <results>/wire/wire.json and <results>/mainnet/*.json.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { FLOW_EXPOSURE, FLOW_KINDS, type FlowKind } from '@amnesia/mixnet';
 
+import type { AgentRun } from './agent.js';
 import type { EchoRun } from './echo.js';
 import type { LinkageReport } from './linkage.js';
 import { crowdAfter, hoursUntilFollowed, type MainnetRun } from './mainnet.js';
 import type { SessionResult } from './session.js';
-import type { WireRun } from './wire.js';
+import type { Firewall, WireRun } from './wire.js';
 
 /** One echo comparison, as `echo` saves it. */
 export interface EchoComparison {
@@ -34,6 +35,11 @@ export interface BrowserRun {
   probes: { verdict: string; rows: string[][] };
   contacts: { how: 'http' | 'websocket'; host: string; count: number }[];
   blockedByPolicy: string[];
+  /** `address`, `one-time`, `pool` or `exit`. */
+  paid?: string;
+  agentId?: string;
+  payments?: string[];
+  steps?: { step: string; seconds: number }[];
 }
 
 /** One request as the gateway logged it: the source is a keyed tag, with whether it was a listed Nym exit. */
@@ -60,6 +66,19 @@ export interface RoutingInputs {
   mainnet?: MainnetRun[];
   /** A packet capture of the browser during a payment, taken outside it. */
   wire?: WireRun;
+  /** The bypass attempts from a page without the guard and the policy. */
+  control?: ControlRun;
+  /** An agent registered and looked up, over both routes. */
+  agents?: AgentRun[];
+}
+
+/** The bypass attempts without the wallet's guard and policy, as `control.live.ts` saves them. */
+export interface ControlRun {
+  at: string;
+  total: number;
+  refused: number;
+  left: number;
+  requests: Record<string, number>;
 }
 
 /** Requests per flow kind and route, over the sessions of one setup. */
@@ -77,6 +96,7 @@ export function routeCounts(sessions: readonly SessionResult[], setup: SessionRe
 
 const FLOW_NAMES: Record<FlowKind, string> = {
   'rpc.read': 'RPC reads (balances, keys, gas, nonces)',
+  'rpc.agent': "Agent registry read (ERC-8004), by the agent's number",
   'rpc.logs': 'RPC event sync (pool logs)',
   'rpc.broadcast': 'RPC transaction broadcast',
   'rpc.receipt': 'RPC receipt polling',
@@ -89,6 +109,8 @@ const FLOW_NAMES: Record<FlowKind, string> = {
   'relayer.details': 'Relayer details',
   'relayer.quote': 'Relayer fee quote',
   'relayer.relay': 'Relayer submission',
+  'paymaster.ask': 'Gas sponsor (MegaFuel): would it pay?',
+  'paymaster.send': 'Gas sponsor (MegaFuel): the signed registration',
   artifact: 'Circuit files',
   faucet: 'Test-money faucet',
   echo: 'Echo service (measurement only)',
@@ -98,6 +120,9 @@ const FLOW_NAMES: Record<FlowKind, string> = {
 
 /** Why a flow carried nothing in the Amnesia payments. */
 const NOT_SENT: Partial<Record<FlowKind, string>> = {
+  'rpc.agent': 'when an agent is paid: see the table below',
+  'paymaster.ask': 'when a test agent registers: see the table below',
+  'paymaster.send': 'when a test agent registers',
   'rpc.receipt': 'none: confirmations come from the bulk event reads above',
   'provider.log': "page only: after each step, through that step's tunnel",
 };
@@ -133,6 +158,37 @@ export function renderFlowTable(inputs: RoutingInputs): string {
     '| Page shell: HTML, scripts, styles, fonts | Clearnet, page origin (exception 1) | loaded once per visit | The host learns that someone opened Amnesia. |',
     '| Nym directory, validator.nymtech.net | Clearnet (exception 3) | before each tunnel | Nym learns that this address starts a mixnet client. |',
     '| Nym entry gateway, WebSocket on port 9001 | The mixnet itself | one socket per tunnel | The entry gateway sees the address and encrypted Sphinx packets, never the destination. |',
+  ].join('\n');
+}
+
+/** What paying an agent adds to a payment, over both routes. */
+export function renderAgents(inputs: RoutingInputs): string {
+  const runs = inputs.agents ?? [];
+  if (runs.length === 0) return 'No agent run saved yet.';
+  const over = (route: 'clearnet' | 'mixnet', kind: FlowKind): number[] =>
+    runs.flatMap((run) =>
+      run.passes.filter((p) => p.route === route).flatMap((p) => p.records.filter((r) => r.kind === kind && r.ok).map((r) => r.durationMs)),
+    );
+  const who: [FlowKind, string, string][] = [
+    ['rpc.agent', "The wallet reads the agent's record", 'paying end'],
+    ['rpc.logs', 'The agent reads the payments announced lately', "agent's own"],
+    ['paymaster.ask', 'The sponsor is asked to pay for a registration', "agent's own"],
+  ];
+  const rows = who.map(([kind, what, tunnel]) => {
+    const plain = over('clearnet', kind);
+    const nym = over('mixnet', kind);
+    return `| ${what} | ${tunnel} | ${median(plain)} | ${plain.length} | ${median(nym)} | ${nym.length} | ${FLOW_EXPOSURE[kind]} |`;
+  });
+  const list = runs.map(
+    (run) =>
+      `[${run.agentId}](https://testnet.bscscan.com/tx/${run.txHash})${run.gasPriceWei === '0' ? '' : ` at a gas price of ${run.gasPriceWei} wei`}${run.viaMixnet ? '' : ' (not from a listed Nym exit)'}`,
+  );
+  return [
+    `${runs.length} runs, each on a fresh GitHub runner. Each one registered an agent over Nym from an account without any BNB, at a gas price of zero: agents ${list.join(', ')}. Then it made the requests below over the plain network and over Nym.`,
+    '',
+    '| Request | Tunnel | Plain median ms | n | Through Nym median ms | n | What the receiving service learns |',
+    '|---|---|---:|---:|---:|---:|---|',
+    ...rows,
   ].join('\n');
 }
 
@@ -229,6 +285,12 @@ export function renderBypass(inputs: RoutingInputs): string {
     '|---|---|---|',
     ...table,
     '',
+    ...(inputs.control
+      ? [
+          `The control, ${inputs.control.at.slice(0, 10)}: the same attempts, by the same code in the same browser, from a page without the guard and the policy. ${inputs.control.left} of ${inputs.control.total} left the browser and ${inputs.control.refused} were refused; the browser's own network record counts ${Object.values(inputs.control.requests).reduce((a, b) => a + b, 0)} requests to the services.`,
+          '',
+        ]
+      : []),
     `Every host the browser contacted during that visit, which also made one full payment (${browser.seconds} s, "${browser.verdict}"):`,
     '',
     '| Kind | Host | Requests | Role |',
@@ -244,7 +306,7 @@ export function renderWire(inputs: RoutingInputs): string {
   const count = (n: number): string => n.toLocaleString('en-US');
   const size = (bytes: number): string => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`);
   return [
-    `Live page, ${wire.at.slice(0, 10)}, one payment in ${wire.seconds} s with the bypass check before it: ${count(wire.packets)} packets, and where they went.`,
+    `Live page, ${wire.at.slice(0, 10)}, ${wire.agentId ? `one payment to agent ${wire.agentId} by its number` : 'one payment'} in ${wire.seconds} s with the bypass check before it: ${count(wire.packets)} packets, and where they went.`,
     '',
     '| Host | Port | Packets out | Packets in | Data | Role |',
     '|---|---:|---:|---:|---:|---|',
@@ -258,7 +320,21 @@ export function renderWire(inputs: RoutingInputs): string {
       `| ${host} | the payment | ${payment.lookups} | ${payment.handshakes} | ${payment.packets} |`,
       `| ${host} | the control | ${control.lookups} | ${control.handshakes} | ${control.packets} |`,
     ]),
+    ...(wire.firewall ? ['', ...renderFirewall(wire.firewall)] : []),
   ].join('\n');
+}
+
+/** The firewall the payment ran behind, and what the services answered with it up and down. */
+function renderFirewall({ nymNodes, refused, up, down }: Firewall): string[] {
+  return [
+    `The payment ran behind a firewall outside the browser's container, which lets out only the page's host, the Nym directory and the entry port of the ${nymNodes.toLocaleString('en-US')} nodes in that directory. It turned back ${refused.toLocaleString('en-US')} packets during the payment. Asked directly from the same container:`,
+    '',
+    '| Service | Host | Firewall up | Firewall down |',
+    '|---|---|---|---|',
+    ...up.map(
+      (service, i) => `| ${service.name} | ${service.host} | ${service.reached ? 'answered' : 'no answer'} | ${down[i]?.reached ? 'answered' : 'no answer'} |`,
+    ),
+  ];
 }
 
 const SETUP_NAMES: Record<SessionResult['setup'], string> = {
@@ -371,6 +447,7 @@ export function readInputs(results: string): RoutingInputs {
   const browserPath = join(results, 'browser', 'live-payment.json');
   const eventsPath = join(results, 'linkage', 'events.jsonl');
   const wirePath = join(results, 'wire', 'wire.json');
+  const controlPath = join(results, 'browser', 'control.json');
   const events = existsSync(eventsPath)
     ? readFileSync(eventsPath, 'utf8')
         .split('\n')
@@ -385,13 +462,18 @@ export function readInputs(results: string): RoutingInputs {
     events,
     mainnet: readJsonDir<MainnetRun>(join(results, 'mainnet')),
     wire: existsSync(wirePath) ? (JSON.parse(readFileSync(wirePath, 'utf8')) as WireRun) : undefined,
+    control: existsSync(controlPath) ? (JSON.parse(readFileSync(controlPath, 'utf8')) as ControlRun) : undefined,
+    agents: readJsonDir<AgentRun>(join(results, 'agent')),
   };
 }
 
 /** The four sections the Nym track asks for, the gateway's side of section 1 and the mainnet runs, keyed by marker name. */
-export function renderSections(inputs: RoutingInputs): Record<'flows' | 'gateway' | 'echo' | 'bypass' | 'wire' | 'latency' | 'mainnet' | 'crowd', string> {
+export function renderSections(
+  inputs: RoutingInputs,
+): Record<'flows' | 'agents' | 'gateway' | 'echo' | 'bypass' | 'wire' | 'latency' | 'mainnet' | 'crowd', string> {
   return {
     flows: renderFlowTable(inputs),
+    agents: renderAgents(inputs),
     gateway: renderGateway(inputs),
     echo: renderEcho(inputs),
     bypass: renderBypass(inputs),

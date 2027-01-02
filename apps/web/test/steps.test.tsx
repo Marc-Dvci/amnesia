@@ -8,6 +8,7 @@ import { Yours } from '../src/views/Yours';
 
 const dollars = (n: number) => toHex(BigInt(n) * 10n ** 18n);
 const keys = { address: '0x1111111111111111111111111111111111111111' as const };
+const payee = { kind: 'address' as const, address: keys.address };
 const deposit = { txHash: '0xd0' as const, amount: dollars(1200), at: Date.now() - 120_000 };
 
 const wallet = (over: Partial<Omit<Wallet, 'saved'>> & { saved?: Partial<Saved> }): Wallet =>
@@ -21,12 +22,11 @@ const wallet = (over: Partial<Omit<Wallet, 'saved'>> & { saved?: Partial<Saved> 
   }) as unknown as Wallet;
 
 describe('Steps, before the wallet is open', () => {
-  it('asks for a passphrase before the first payment comes in, and offers a backup instead', () => {
+  it('starts with one click: it suggests a passphrase, and offers to choose another or to restore a backup', () => {
     const html = renderToStaticMarkup(<Steps wallet={wallet({ lock: 'new' })} />);
-    expect(html).toContain('Choose a passphrase');
-    expect(html).toContain('type="password"');
-    expect(html).toContain('autoComplete="new-password"');
-    expect(html).toMatch(/<button class="primary" disabled="">Receive the payment<\/button>/);
+    expect(html).toMatch(/<button class="primary">Receive the payment<\/button>/);
+    expect(html).toMatch(/Your passphrase is <code>[a-z]+(-[a-z]+){4}<\/code>/);
+    expect(html).toContain('Choose my own');
     expect(html).toContain('Restore from a backup');
   });
 
@@ -76,6 +76,7 @@ describe('Steps, open', () => {
       fee: dollars(0),
       received: dollars(300),
       to: keys.address,
+      payee,
       crowd: 2,
       gasTopUp: true,
       at: Date.now(),
@@ -94,6 +95,7 @@ describe('Steps, open', () => {
       fee: dollars(0),
       received: dollars(300),
       to: keys.address,
+      payee,
       crowd: null,
       gasTopUp: true,
       at: 0,
@@ -107,13 +109,75 @@ describe('Steps, open', () => {
     [2, 'waits for 1 more deposit in the pool', 'Review it now'],
     [3, '3 others have deposited since you began to wait', 'Review<'],
   ])('shows a held payment after %i deposits', (since, says, button) => {
-    const hold = { to: keys.address, amount: dollars(300), gasTopUp: true, from: 0, since };
+    const hold = { payee, amount: dollars(300), gasTopUp: true, from: 0, since };
     const html = renderToStaticMarkup(<Steps wallet={wallet({ saved: { paid: true, deposit }, notes: { active: dollars(1200), pending: '0x0' }, hold })} />);
     expect(html).toContain(says);
     expect(html).toContain(button);
     expect(html).toContain('300 tUSDT to 0x1111…1111');
     expect(html).toContain('Stop waiting');
     expect(html).not.toContain('Take the deposit back');
+  });
+});
+
+describe('Steps, paying an agent', () => {
+  const ready = { saved: { paid: true, deposit }, notes: { active: dollars(1200), pending: '0x0' as const } };
+  const agent = { agentId: '3632', name: 'Test print shop' };
+  const base = { id: 'q', amount: dollars(300), fee: dollars(0), received: dollars(300), crowd: 2, gasTopUp: true, at: Date.now() };
+  const byNumber = { kind: 'agent' as const, agentId: '3632' };
+  const paid = {
+    txHash: '0xab' as const,
+    to: '0x2222222222222222222222222222222222222222' as const,
+    kind: 'one-time' as const,
+    agent,
+    received: dollars(300),
+    fee: '0x0' as const,
+    at: Date.now(),
+  };
+  const mine = { ...agent, keys: {} as never, txHash: '0xcd' as const };
+
+  it('offers a test agent of your own, and one that is already there', () => {
+    const html = renderToStaticMarkup(<Steps wallet={wallet(ready)} />);
+    expect(html).toContain('0x… or an agent&#x27;s number');
+    expect(html).toContain('Make a test agent');
+    expect(html).toContain('Pay agent 3632');
+  });
+
+  it('offers your own agent once it has its number', () => {
+    const html = renderToStaticMarkup(<Steps wallet={wallet({ ...ready, saved: { ...ready.saved, agent: mine } })} />);
+    expect(html).toContain('Pay your test agent, 3632');
+    expect(html).not.toContain('Make a test agent');
+  });
+
+  it('says what the chain will show of a payment to a one-time address, and what it will not', () => {
+    const html = renderToStaticMarkup(<Steps wallet={wallet({ ...ready, quote: { ...base, kind: 'one-time', to: paid.to, agent, payee: byNumber } })} />);
+    expect(html).toContain('agent 3632</a> (Test print shop) at 0x2222…2222, an address made for this payment');
+    expect(html).toContain('neither which deposit paid nor that this agent was paid');
+  });
+
+  it('says it when an agent can only be paid at its public wallet', () => {
+    const html = renderToStaticMarkup(<Steps wallet={wallet({ ...ready, quote: { ...base, kind: 'address', to: paid.to, agent, payee: byNumber } })} />);
+    expect(html).toContain('at its public wallet');
+    expect(html).toContain('so that this agent was paid');
+  });
+
+  it('names a held payment by the number', () => {
+    const hold = { payee: byNumber, amount: dollars(300), gasTopUp: true, from: 0, since: 1 };
+    expect(renderToStaticMarkup(<Steps wallet={wallet({ ...ready, hold })} />)).toContain('300 tUSDT to agent 3632 waits for 2 more deposits');
+  });
+
+  it('shows what the agent found, or lets it look again', () => {
+    const saved = { ...ready.saved, agent: mine };
+    const found = renderToStaticMarkup(<Steps wallet={wallet({ ...ready, saved: { ...saved, payments: [{ ...paid, found: dollars(300) }] } })} />);
+    expect(found).toContain('The agent found 300 tUSDT there with its own keys');
+    expect(found).not.toContain('Let the agent look for it');
+    const notYet = renderToStaticMarkup(<Steps wallet={wallet({ ...ready, saved: { ...saved, payments: [paid] } })} />);
+    expect(notYet).toContain('Let the agent look for it');
+  });
+
+  it("has no keys to look with for somebody else's agent", () => {
+    const html = renderToStaticMarkup(<Steps wallet={wallet({ ...ready, saved: { ...ready.saved, payments: [paid] } })} />);
+    expect(html).toContain('300 tUSDT to ');
+    expect(html).not.toContain('Let the agent look for it');
   });
 });
 

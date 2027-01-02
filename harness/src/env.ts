@@ -10,8 +10,8 @@ export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 
 /** Folder for local state that never enters the repository (keys, raw logs, local deployments). */
 export const LOCAL_DIR = process.env.AMNESIA_LOCAL_DIR ?? join(REPO_ROOT, '.local');
 
-/** Gas price for the project's own transactions. BSC testnet has no base fee and mines 0.05 gwei. */
-export const GAS_PRICE = parseGwei(process.env.GAS_PRICE_GWEI ?? '0.05');
+/** Gas price for the project's own transactions. BSC testnet has no base fee, and BNB Chain's own nodes take nothing under 0.1 gwei. */
+export const GAS_PRICE = parseGwei(process.env.GAS_PRICE_GWEI ?? '0.1');
 
 /** Checked-in deployment records. */
 export const DEPLOYMENTS_DIR = join(REPO_ROOT, 'deploy', 'deployments');

@@ -1,5 +1,6 @@
 import { runBypassProbes, type ProbeResult } from '@amnesia/mixnet/guard';
-import { createAccountKeys, parseAccountKeys, type AccountKeys } from '@amnesia/wallet/keys';
+import { createAccountKeys, createAgentKeys, parseAccountKeys, type AccountKeys, type AgentKeys } from '@amnesia/wallet/keys';
+import type { Payee } from '@amnesia/wallet/payee';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Address, Hex } from 'viem';
 
@@ -9,7 +10,7 @@ import { NEW_PRICE, PAID_UNREAD, PAY_DROPPED, ROUTE_DROPPED, SAME_EXIT, isRouteF
 import { seenSince } from './verdict';
 import { HOLD_EVERY_MS, QUOTE_FRESH_MS, holdLeft, type Action, type Hold } from './timing';
 import { newVaultKey, parseSealed, seal, unseal, type VaultKey } from './vault';
-import type { Echo, End, Quote, ServiceEvent } from './protocol';
+import type { AgentName, Echo, End, Quote, Role, ServiceEvent } from './protocol';
 
 /** The sealed wallet: see {@link ./vault}. */
 const STORE = 'amnesia.wallet.v2';
@@ -21,6 +22,9 @@ export interface Payment {
   txHash: Hex;
   to: Address;
   kind: Quote['kind'];
+  agent?: AgentName;
+  /** What the test agent found at the address with its own keys. */
+  found?: Hex;
   received: Hex;
   fee: Hex;
   at: number;
@@ -36,6 +40,8 @@ export interface Saved {
   /** The deposit taken back to the account that made it. */
   exit?: { txHash: Hex; value: Hex; at: number };
   payments: Payment[];
+  /** The test agent this browser registered, with its own keys. */
+  agent?: { keys: AgentKeys; agentId: string; name: string; txHash: Hex };
   sources: Partial<Record<End, Echo>>;
   /** When each end first opened: the services' logs are read back from then on. */
   openedAt?: Partial<Record<End, number>>;
@@ -87,12 +93,14 @@ export function useWallet() {
   const [activity, setActivity] = useState<Activity>();
   const [error, setError] = useState<string>();
   const [notes, setNotes] = useState<{ active: Hex; pending: Hex }>();
-  const [quote, setQuote] = useState<Quote & { to: Address; crowd: number | null; gasTopUp: boolean; at: number }>();
+  const [quote, setQuote] = useState<Quote & { payee: Payee; crowd: number | null; gasTopUp: boolean; at: number }>();
   const [hold, setHold] = useState<Hold>();
   const [sent, setSent] = useState<LiveCounts>({ deposit: 0, pay: 0 });
   const [probes, setProbes] = useState<Probe[]>();
   const [probing, setProbing] = useState(false);
-  const ends = useRef<Partial<Record<End, EndClient>>>({});
+  const ends = useRef<Partial<Record<Role, EndClient>>>({});
+  /** Where the test agent's tunnel came out. Kept in memory only: it says nothing about the payment. */
+  const agentEcho = useRef<Echo>(undefined);
   const state = useRef(saved);
   const vault = useRef<VaultKey>(undefined);
   /** Saves run one after another, so an older state never lands after a newer one. */
@@ -119,23 +127,27 @@ export function useWallet() {
 
   useEffect(() => () => Object.values(ends.current).forEach((end) => end?.close()), []);
 
-  /** Opens an end, or returns the open one. The paying end refuses to come out where the deposit did. */
+  /** Opens a worker with a tunnel of its own, or returns the open one. No two of them may come out at one address. */
   const open = useCallback(
-    async (end: End): Promise<EndClient> => {
+    async (end: Role): Promise<EndClient> => {
       const running = ends.current[end];
       if (running) return running;
       for (let attempt = 1; ; attempt++) {
         const client = new EndClient({
           onStep: setBusy,
-          onFlow: () => setSent((s) => ({ ...s, [end]: s[end] + 1 })),
+          onFlow: () => {
+            if (end !== 'agent') setSent((s) => ({ ...s, [end]: s[end] + 1 }));
+          },
         });
         try {
           const route = import.meta.env.VITE_LOCAL === 'true' ? 'clearnet' : 'mixnet';
           const { echo } = await client.call('open', { end, deployment: DEPLOYMENT, services: SERVICES, keys: state.current.keys, route });
-          const other = state.current.sources[end === 'pay' ? 'deposit' : 'pay'];
-          // Both ends through one exit would give the services one address to join: never accepted.
-          if (route === 'mixnet' && other?.tag === echo.tag) throw new Error(SAME_EXIT);
-          update((s) => ({ sources: { ...s.sources, [end]: echo }, openedAt: { ...s.openedAt, [end]: s.openedAt?.[end] ?? Date.now() } }));
+          const { deposit, pay } = state.current.sources;
+          const others = [end !== 'deposit' && deposit, end !== 'pay' && pay, end !== 'agent' && agentEcho.current];
+          // Two of them through one exit would give the services one address to join: never accepted.
+          if (route === 'mixnet' && others.some((other) => other && other.tag === echo.tag)) throw new Error(SAME_EXIT);
+          if (end === 'agent') agentEcho.current = echo;
+          else update((s) => ({ sources: { ...s.sources, [end]: echo }, openedAt: { ...s.openedAt, [end]: s.openedAt?.[end] ?? Date.now() } }));
           ends.current[end] = client;
           return client;
         } catch (cause) {
@@ -148,9 +160,10 @@ export function useWallet() {
     [update],
   );
 
-  const close = useCallback((end: End) => {
+  const close = useCallback((end: Role) => {
     ends.current[end]?.close();
     delete ends.current[end];
+    if (end === 'agent') agentEcho.current = undefined;
   }, []);
 
   /** Asks the services, through the end itself, what they logged about it. */
@@ -168,7 +181,7 @@ export function useWallet() {
    * new tunnel; a step that only reads (`again`) is repeated once on its own.
    */
   const run = useCallback(
-    async (action: Action, work: () => Promise<void>, route?: { end: End; again?: boolean }) => {
+    async (action: Action, work: () => Promise<void>, route?: { end: Role; again?: boolean }) => {
       setError(undefined);
       setActivity({ action, at: Date.now() });
       try {
@@ -197,10 +210,11 @@ export function useWallet() {
     [close],
   );
 
-  /** Closes both ends: an end holds the keys it was opened with. */
+  /** Closes every tunnel: an end holds the keys it was opened with. */
   const closeAll = useCallback(() => {
     close('deposit');
     close('pay');
+    close('agent');
   }, [close]);
 
   /** Starts sealing the wallet in memory under a new passphrase, and saves it. */
@@ -339,27 +353,42 @@ export function useWallet() {
     );
   }, []);
 
+  /** Looks an agent up on the third tunnel. When that tunnel has gone silent, the next attempt opens another. */
+  const ask = useCallback(
+    async (agentId: string) => {
+      try {
+        return await (await open('agent')).call('lookup', { agentId });
+      } catch (cause) {
+        if (isRouteFailure(cause)) close('agent');
+        throw cause;
+      }
+    },
+    [close, open],
+  );
+
   /** Asks the relayer for its price, and the pool for the timing a payment made now would show. */
   const price = useCallback(
-    async (to: Address, amount: Hex, gasTopUp: boolean) => {
+    async (payee: Payee, amount: Hex, gasTopUp: boolean) => {
+      // The agent is looked up on a tunnel of its own: the paying end learns an address, and never whose it is.
+      const found = payee.kind === 'agent' ? await ask(payee.agentId) : undefined;
       const end = await open('pay');
-      const quoted = await end.call('quote', { to, amount, gasTopUp });
+      const quoted = await end.call('quote', { ...(found?.payTo ?? { to: (payee as { address: Address }).address }), amount, gasTopUp });
       const at = Date.now();
-      setQuote({ ...quoted, to, crowd: await countSince(end), gasTopUp, at });
+      setQuote({ ...quoted, agent: found?.agent, payee, crowd: await countSince(end), gasTopUp, at });
       setHold(undefined);
     },
-    [countSince, open],
+    [ask, countSince, open],
   );
 
   const review = useCallback(
-    (to: Address, amount: Hex, gasTopUp: boolean) => run('review', () => price(to, amount, gasTopUp), { end: 'pay', again: true }),
+    (payee: Payee, amount: Hex, gasTopUp: boolean) => run('review', () => price(payee, amount, gasTopUp), { end: 'pay', again: true }),
     [price, run],
   );
 
   /** Puts the reviewed payment off until other deposits have come in after the person's own. */
   const waitForOthers = useCallback(() => {
     if (!quote || quote.crowd === null) return;
-    setHold({ to: quote.to, amount: quote.amount, gasTopUp: quote.gasTopUp, from: quote.crowd, since: quote.crowd });
+    setHold({ payee: quote.payee, amount: quote.amount, gasTopUp: quote.gasTopUp, from: quote.crowd, since: quote.crowd });
     setQuote(undefined);
   }, [quote]);
 
@@ -380,6 +409,32 @@ export function useWallet() {
     return () => clearTimeout(timer);
   }, [busy, close, countSince, hold, open]);
 
+  /** Has the test agent go through the announced payments with its own keys, on its own tunnel. */
+  const collect = useCallback(async () => {
+    const { agent } = state.current;
+    if (!agent) return;
+    setBusy(`Agent ${agent.agentId} is looking for its payment`);
+    const end = await open('agent');
+    const { payments: found } = await end.call('collect', { keys: agent.keys });
+    update((s) => ({ payments: s.payments.map((p) => ({ ...p, found: found.find((f) => f.txHash === p.txHash)?.amount ?? p.found })) }));
+  }, [open, update]);
+
+  /** Registers a test agent of the visitor's own, over a third tunnel. The gas sponsor pays. */
+  const makeAgent = useCallback(async (): Promise<string | undefined> => {
+    await run(
+      'agent',
+      async () => {
+        setBusy("Opening the agent's own tunnel");
+        const end = await open('agent');
+        const keys = createAgentKeys();
+        const registered = await end.call('register', { keys });
+        update({ agent: { keys, ...registered } });
+      },
+      { end: 'agent' },
+    );
+    return state.current.agent?.agentId;
+  }, [open, run, update]);
+
   const pay = useCallback(
     () =>
       run(
@@ -388,7 +443,7 @@ export function useWallet() {
           if (!quote) return;
           if (Date.now() - quote.at > QUOTE_FRESH_MS) {
             setBusy('Asking the relayer for a new price');
-            await price(quote.to, quote.amount, quote.gasTopUp);
+            await price(quote.payee, quote.amount, quote.gasTopUp);
             throw new Error(NEW_PRICE);
           }
           const end = await open('pay');
@@ -397,6 +452,7 @@ export function useWallet() {
             txHash,
             to: quote.to,
             kind: quote.kind,
+            agent: quote.agent,
             received: quote.received,
             fee: quote.fee,
             at: Date.now(),
@@ -412,10 +468,12 @@ export function useWallet() {
             close('pay');
             throw new Error(PAID_UNREAD);
           }
+          // The payment is made. An agent that cannot look right now can look again from its row.
+          if (payment.agent && payment.agent.agentId === state.current.agent?.agentId) await collect().catch(() => close('agent'));
         },
         { end: 'pay' },
       ),
-    [close, look, open, price, quote, run, update],
+    [close, collect, look, open, price, quote, run, update],
   );
 
   /**
@@ -507,6 +565,8 @@ export function useWallet() {
     waitForOthers,
     stopWaiting: () => setHold(undefined),
     pay,
+    makeAgent,
+    collect: () => run('collect', collect, { end: 'agent', again: true }),
     exit,
     probe,
     unlock,

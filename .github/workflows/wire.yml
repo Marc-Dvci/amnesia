@@ -1,10 +1,17 @@
 name: Packet capture
-# One private payment on the public page, in a browser that has a container and a network of its own, while tcpdump
-# records every packet of that container from outside the browser. A control follows: the same container asks the
-# wallet's services directly, which shows that the capture would have seen it.
+# One private payment on the public page, to an agent by its number, in a browser that has a container and a network of
+# its own. A firewall outside the container lets out only the page's host, the Nym directory and Nym's entry gateways
+# (scripts/nym-only.sh), and tcpdump records every packet. Three controls: the same container asks the wallet's services
+# directly behind the firewall, which fails, and after it is taken down, which works and shows in the capture; and the
+# page's bypass attempts run again without the wallet's guard and policy, where they leave the browser.
 
 on:
   workflow_dispatch:
+    inputs:
+      pay:
+        description: Make the payment (costs a little test BNB). Without it, only the firewall and the controls run.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -16,6 +23,7 @@ jobs:
     timeout-minutes: 30
     env:
       LIVE_URL: https://amnesia-wallet.pages.dev
+      PAGE_HOST: amnesia-wallet.pages.dev
       SERVICES: deploy/deployments/bsc-testnet.services.json
     steps:
       - uses: actions/checkout@v4
@@ -26,17 +34,28 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter "@amnesia/harness^..." run build
-      - name: Install tcpdump's reader
-        run: sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq tcpdump tshark
+      - name: Install tcpdump's reader and ipset
+        run: sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq tcpdump tshark ipset
       - name: A browser alone in its container
         run: |
           version=$(node -p 'require("./apps/web/node_modules/@playwright/test/package.json").version')
-          docker run -d --name browser --dns 1.1.1.1 --ipc=host -e LIVE_URL -v "$PWD:/repo" -w /repo/apps/web \
+          docker run -d --name browser --dns 1.1.1.1 --ipc=host -e LIVE_URL -e AGENT=1 -v "$PWD:/repo" -w /repo/apps/web \
             "mcr.microsoft.com/playwright:v$version-noble" sleep infinity
           own=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' browser)
           test -n "$own" && echo "OWN=$own" >> "$GITHUB_ENV"
           mkdir -p wire
-      - name: One payment, every packet recorded
+      - name: The firewall, and the services asked directly from behind it
+        run: |
+          curl -fsS --retry 3 https://validator.nymtech.net/api/v1/nym-nodes/described \
+            | jq -r '.data[].description.host_information.ip_address[]?' | grep -E '^[0-9]+(\.[0-9]+){3}$' | sort -u > wire/nodes.txt
+          test "$(wc -l < wire/nodes.txt)" -gt 100
+          sudo scripts/nym-only.sh on "$OWN" "$PAGE_HOST" wire/nodes.txt
+          docker exec browser node /repo/scripts/reach.mjs "/repo/$SERVICES" | tee wire/up.json
+          # Nothing may be reachable, or the firewall proves nothing.
+          jq -e 'all(.[]; .reached == false)' wire/up.json
+          sudo scripts/nym-only.sh refused | tee wire/refused-before.txt
+      - name: One payment to an agent, every packet recorded
+        if: inputs.pay
         run: |
           sudo tcpdump -i docker0 -B 262144 -s 4096 -w wire/payment.pcap "host $OWN" 2> wire/payment.log &
           sleep 2
@@ -44,14 +63,27 @@ jobs:
           docker exec browser ./node_modules/.bin/playwright test -c playwright.live.config.ts payment.live.ts
           sleep 3
           sudo pkill -INT tcpdump && sleep 2
-      - name: The control, the same container asking the services directly
+      - name: The firewall comes down, and the same container asks the services directly
         run: |
+          refused=$(( $(sudo scripts/nym-only.sh refused) - $(cat wire/refused-before.txt) ))
+          sudo scripts/nym-only.sh off "$OWN"
           sudo tcpdump -i docker0 -B 262144 -s 4096 -w wire/control.pcap "host $OWN" 2> wire/control.log &
           sleep 2
-          docker exec browser node -e 'const s = require("/repo/'"$SERVICES"'"); fetch(s.echoUrl).then((r) => console.log(r.status))'
+          docker exec browser node /repo/scripts/reach.mjs "/repo/$SERVICES" | tee wire/down.json
+          jq -e 'all(.[]; .reached == true)' wire/down.json
           sleep 2
           sudo pkill -INT tcpdump && sleep 2
+          jq -n --argjson refused "$refused" --argjson nymNodes "$(wc -l < wire/nodes.txt)" --slurpfile up wire/up.json --slurpfile down wire/down.json \
+            '{nymNodes: $nymNodes, refused: $refused, up: $up[0], down: $down[0]}' | tee wire/firewall.json
+      - name: Which address named what, in the services' own log
+        if: inputs.pay
+        run: |
+          sudo chown -R "$USER" wire results
+          pnpm --filter @amnesia/harness who-named results/browser/live-agent.json deploy/deployments/bsc-testnet.json "$SERVICES" wire/who-named.json
+      - name: The bypass attempts, without the wallet's guard and policy
+        run: docker exec browser ./node_modules/.bin/playwright test -c playwright.live.config.ts control.live.ts
       - name: Where the packets went
+        if: inputs.pay
         run: |
           sudo chown -R "$USER" wire results
           tail -n 3 wire/*.log
@@ -63,7 +95,7 @@ jobs:
               -e ip.src -e ip.dst -e ipv6.src -e ipv6.dst -e tcp.srcport -e tcp.dstport -e udp.srcport -e udp.dstport \
               -e frame.len -e tls.handshake.extensions_server_name -e dns.qry.name -e dns.a > "wire/$name.tsv" 2>/dev/null
           done
-          pnpm --filter @amnesia/harness wire wire/payment.tsv wire/control.tsv "$OWN" results/browser/live-payment.json "$SERVICES" wire/wire.json
+          pnpm --filter @amnesia/harness wire wire/payment.tsv wire/control.tsv "$OWN" results/browser/live-agent.json "$SERVICES" wire/wire.json wire/firewall.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -72,5 +104,6 @@ jobs:
             wire/*.json
             wire/*.log
             wire/*.tsv
-            results/browser/live-payment.json
+            results/browser/live-agent.json
+            results/browser/control.json
           retention-days: 90

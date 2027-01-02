@@ -47,12 +47,28 @@ describe('Trace', () => {
 });
 
 describe('Recorded', () => {
-  it('opens on the plain-network payment, with links to both of its transactions on BscScan', () => {
+  it('shows all three payments and their verdicts at once', () => {
     const html = renderToStaticMarkup(<Recorded />);
-    const direct = recorded.find((r) => r.setup === 'direct')!;
-    expect(html).toContain('aria-pressed="true">Plain network');
-    expect(html).toContain(`https://testnet.bscscan.com/tx/${direct.depositTx}`);
-    expect(html).toContain(`https://testnet.bscscan.com/tx/${direct.paymentTx}`);
+    for (const verdict of ['Linked.', 'Still linked.', 'Nothing to join.']) expect(html).toContain(`<strong class="outcome">${verdict}</strong>`);
+  });
+
+  it('draws every recorded request, and marks the reads that name the depositor', () => {
+    const html = renderToStaticMarkup(<Recorded />);
+    const fields = html.split('class="field-of-colour"').slice(1);
+    recorded.forEach((run, i) => {
+      const drawn = fields[i]!.split('class="outcome"')[0]!;
+      const sent = [...Object.values(run.deposit), ...Object.values(run.payment)].reduce((a, b) => a + b, 0);
+      expect(drawn.match(/<i /g)).toHaveLength(sent);
+      expect(drawn.match(/<b /g) ?? []).toHaveLength(run.namesDepositor);
+    });
+  });
+
+  it('opens on the payment through Amnesia, with links to both of its transactions on BscScan', () => {
+    const html = renderToStaticMarkup(<Recorded />);
+    const amnesia = recorded.find((r) => r.setup === 'amnesia')!;
+    expect(html).toMatch(/aria-pressed="true"><span class="way">Amnesia/);
+    expect(html).toContain(`https://testnet.bscscan.com/tx/${amnesia.depositTx}`);
+    expect(html).toContain(`https://testnet.bscscan.com/tx/${amnesia.paymentTx}`);
   });
 
   it('offers one button per recorded payment', () => {

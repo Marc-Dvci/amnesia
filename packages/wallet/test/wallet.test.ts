@@ -3,9 +3,11 @@ import { fileURLToPath } from 'node:url';
 
 import { DEFAULT_CIRCUIT_MANIFEST, PoseidonHashService } from '@0xbow/privacy-pools-v2-sdk';
 import { x25519 } from '@noble/curves/ed25519.js';
+import { parseGwei } from 'viem';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BSC_TESTNET_TIP,
   chainFor,
   createAccountKeys,
   ownKeyRecord,
@@ -81,6 +83,19 @@ describe('deployment', () => {
     const chain = chainFor(parseDeployment(deployment), 'https://gw.example/rpc');
     expect(chain.id).toBe(97);
     expect(chain.rpcUrls.default.http).toEqual(['https://gw.example/rpc']);
+  });
+
+  it("offers the price BNB Chain's own testnet nodes ask for, so that no transaction depends on one public node", () => {
+    const chain = chainFor(parseDeployment(deployment), 'https://gw.example/rpc');
+    expect(chain.fees?.maxPriorityFeePerGas).toBeGreaterThanOrEqual(parseGwei('0.1'));
+  });
+
+  it('gives a visitor enough BNB to register, deposit and take the deposit back at that price', () => {
+    const script = readFileSync(fileURLToPath(new URL('../../../deploy/cloudrun.sh', import.meta.url)), 'utf8');
+    const drip = BigInt(/FAUCET_DRIP_WEI: "(\d+)"/.exec(script)![1]!);
+    // Gas of the four transactions of a deposit, the most any of the saved runs used, then of a ragequit with its margin.
+    const gas = 882_000n + (515_448n * 11n) / 10n;
+    expect(drip).toBeGreaterThan(gas * BSC_TESTNET_TIP);
   });
 
   it("uses BNB Chain's own metadata for the production pool, without the testnet's fixed tip", () => {

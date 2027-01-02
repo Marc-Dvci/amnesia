@@ -19,7 +19,8 @@ export interface RoutedFetchOptions {
   side: Side;
   /**
    * Accounts this end must never mention, whatever the route. The paying end lists the account that made
-   * the deposit: a new source address hides nothing if the request itself names the old one.
+   * the deposit: a new source address hides nothing if the request itself names the old one. The list is read at every
+   * request, so an account can join it later: an agent's public wallet, once its payment goes to a one-time address.
    */
   neverName?: readonly string[];
   /**
@@ -52,6 +53,7 @@ export class SilentRouteError extends Error {
 /** Flows that change nothing on the service, so a lost request can go again. */
 const REPEATABLE: ReadonlySet<FlowKind> = new Set<FlowKind>([
   'rpc.read',
+  'rpc.agent',
   'rpc.logs',
   'rpc.receipt',
   'asp.root',
@@ -62,6 +64,7 @@ const REPEATABLE: ReadonlySet<FlowKind> = new Set<FlowKind>([
   'asp.notes',
   'relayer.details',
   'relayer.quote',
+  'paymaster.ask',
   'artifact',
   'echo',
   'provider.log',
@@ -70,7 +73,7 @@ const REPEATABLE: ReadonlySet<FlowKind> = new Set<FlowKind>([
 /**
  * Whether a request of this kind may be sent again after a transport error.
  *
- * Broadcasts, relays and faucet drips are excluded: the first copy may have arrived.
+ * Broadcasts, sponsored or not, relays and faucet drips are excluded: the first copy may have arrived.
  */
 export function isRepeatable(kind: FlowKind): boolean {
   return REPEATABLE.has(kind);
@@ -80,7 +83,7 @@ export function isRepeatable(kind: FlowKind): boolean {
 export class NamedAccountError extends Error {
   constructor(
     readonly kind: FlowKind,
-    reason = 'it names the account that made the deposit',
+    reason = 'it names an account this end must not mention',
   ) {
     super(`Refused a ${kind} request: ${reason}`);
     this.name = 'NamedAccountError';
@@ -121,7 +124,6 @@ function byteLength(body: unknown): number {
  */
 export function createRoutedFetch(options: RoutedFetchOptions): FetchFn {
   const { transport, recorder, endpoints, side } = options;
-  const neverName = (options.neverName ?? []).map((account) => account.toLowerCase().replace(/^0x/, ''));
   const { silentAfterMs } = options;
   /** When the route last brought an answer back, whatever the request. */
   let answeredAt = Number.NEGATIVE_INFINITY;
@@ -152,13 +154,14 @@ export function createRoutedFetch(options: RoutedFetchOptions): FetchFn {
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const { kind, rpcMethods } = classify(url, init?.body, endpoints);
     const startedAt = recorder.time();
+    const neverName = (options.neverName ?? []).map((account) => account.toLowerCase().replace(/^0x/, ''));
     // On an end that must never name an account, a body that cannot be read here is refused too: the check
     // would otherwise pass it unseen. The SDK and viem send text bodies, so nothing they send is refused this way.
     const text = textOf(init?.body);
     const carried = `${url}\n${text ?? ''}`.toLowerCase();
     const unreadable = neverName.length > 0 && text === undefined;
     if (unreadable || neverName.some((account) => carried.includes(account))) {
-      const error = unreadable ? new NamedAccountError(kind, 'its body cannot be checked for the account that made the deposit') : new NamedAccountError(kind);
+      const error = unreadable ? new NamedAccountError(kind, 'its body cannot be checked for accounts this end must not mention') : new NamedAccountError(kind);
       recorder.add({
         kind,
         route: 'blocked',
