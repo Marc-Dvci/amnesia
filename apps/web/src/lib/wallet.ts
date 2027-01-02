@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Address, Hex } from 'viem';
 
 import { EndClient } from './end';
+import { sharesExitWith } from './exits';
 import { DEPLOYMENT, SERVICES } from './network';
 import { NEW_PRICE, PAID_UNREAD, PAY_DROPPED, ROUTE_DROPPED, SAME_EXIT, isRouteFailure } from './route';
 import { seenSince } from './verdict';
@@ -143,9 +144,8 @@ export function useWallet() {
           const route = import.meta.env.VITE_LOCAL === 'true' ? 'clearnet' : 'mixnet';
           const { echo } = await client.call('open', { end, deployment: DEPLOYMENT, services: SERVICES, keys: state.current.keys, route });
           const { deposit, pay } = state.current.sources;
-          const others = [end !== 'deposit' && deposit, end !== 'pay' && pay, end !== 'agent' && agentEcho.current];
-          // Two of them through one exit would give the services one address to join: never accepted.
-          if (route === 'mixnet' && others.some((other) => other && other.tag === echo.tag)) throw new Error(SAME_EXIT);
+          const known = { deposit: deposit?.tag, pay: pay?.tag, agent: agentEcho.current?.tag };
+          if (route === 'mixnet' && sharesExitWith(end, echo.tag, known)) throw new Error(SAME_EXIT);
           if (end === 'agent') agentEcho.current = echo;
           else update((s) => ({ sources: { ...s.sources, [end]: echo }, openedAt: { ...s.openedAt, [end]: s.openedAt?.[end] ?? Date.now() } }));
           ends.current[end] = client;
