@@ -233,6 +233,9 @@ input:not([type='checkbox']) {
   margin-top: 12px;
   font-size: 15px;
 }
+.step form > p + .field {
+  margin-top: 14px;
+}
 .hint + .field {
   margin-top: 18px;
 }

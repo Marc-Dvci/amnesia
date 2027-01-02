@@ -34,6 +34,15 @@ export interface Naming {
   payment: number;
 }
 
+/** The services' log of one agent payment, as `who-named` saves it. */
+export interface NamedRun {
+  at: string;
+  agentId: string;
+  agentWallet: string;
+  paidTo: string[];
+  rows: Naming[];
+}
+
 const bare = (hex: string): string => hex.toLowerCase().replace(/^0x/, '');
 
 /**
@@ -96,7 +105,7 @@ async function main(): Promise<void> {
   logged.push(...(await fetchLog('')).filter((event) => !own.has(event.source)));
 
   const depositor = logged.find((e) => e.source === `src-${run.sources.deposit}` && typeof e.sender === 'string')?.sender as string;
-  const result = {
+  const result: NamedRun = {
     at: run.at,
     agentId: run.agentId,
     agentWallet: agent.wallet,

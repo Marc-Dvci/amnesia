@@ -3,7 +3,8 @@
 This report covers the four points the Nym track asks for: every outbound flow with its route, the
 source address an echo service sees with and without the mixnet, the check that catches a routing
 bypass, and latency for real flows with and without the mixnet. Sections 5 and 6 go further: what the
-services can still link, and the same client reading the production pool on BNB Chain mainnet.
+services can still link, and the same client reading the production pool on BNB Chain mainnet. Paying an AI agent by its
+number in BNB Chain's registry adds three flows, listed and measured in section 1.
 
 The tables between the `generated` markers are written by
 `pnpm --filter @amnesia/harness routing-report results docs/ROUTING_REPORT.md` from the saved runs in
@@ -17,6 +18,9 @@ The tables between the `generated` markers are written by
 | [`results/mainnet/`](../results/mainnet)                                    | Reads of the production pool on BNB Chain, both routes, from three runners | [Mainnet reads](../.github/workflows/mainnet.yml)                                                |
 | [`results/browser/live-payment.json`](../results/browser/live-payment.json) | Bypass probes and every host the browser contacted, on the live page       | `LIVE_URL=https://amnesia-wallet.pages.dev pnpm --filter @amnesia/web e2e:live`                  |
 | [`results/wire/wire.json`](../results/wire/wire.json)                       | Every packet of a browser during one payment, by host, with a control      | [Packet capture](../.github/workflows/wire.yml) on a GitHub runner                               |
+| [`results/wire/who-named.json`](../results/wire/who-named.json) | The services' log of that payment: which address named the depositor, the agent and the payment | the same run |
+| [`results/browser/control.json`](../results/browser/control.json) | The bypass attempts from a page without the wallet's guard and policy | the same run |
+| [`results/agent/`](../results/agent) | Agents registered over Nym, and every request of paying one, on both routes | [Paying an agent](../.github/workflows/agent.yml) on three GitHub runners |
 
 ## How Amnesia routes a payment
 
@@ -24,6 +28,11 @@ A payment has two ends. The deposit end funds the wallet, registers its keys and
 pool. The paying end finds the note, proves, and asks the relayer to pay the recipient. In the page,
 each end runs in its own Web Worker with its own Nym tunnel (`@nymproject/mix-fetch` 3.1.2), so the two
 ends leave through different exits and the services see two unrelated sources.
+
+When the payment goes to an AI agent, a third tunnel carries everything that has to do with the agent: its record in BNB
+Chain's ERC-8004 registry, and in the demo its registration and its search for the money. If the paying end looked the agent up itself
+and then paid an address, the services would know whose address it is. So the paying end is handed an address made for
+this one payment, and refuses any request that names the agent's public wallet.
 
 Every request of an end goes through one routed `fetch`
 ([`packages/mixnet/src/routed-fetch.ts`](../packages/mixnet/src/routed-fetch.ts)). The Privacy Pools
@@ -62,6 +71,16 @@ Over 6 Amnesia payments, 668 of 668 service requests left by the mixnet (100 %).
 | Nym entry gateway, WebSocket on port 9001            | The mixnet itself                   | one socket per tunnel                                    | The entry gateway sees the address and encrypted Sphinx packets, never the destination. |
 
 <!-- /generated:flows -->
+
+### Paying an agent by its number
+
+The wallet reads the agent's record from the registry, and an address of its own is made for the payment from the stealth
+keys published there (ERC-5564). The relayer pays that address and announces it in one transaction. The agent goes through the recent
+announcements with its keys: it asks for everybody's, never for its own. The gas sponsor is
+MegaFuel, BNB Chain's paymaster, which takes part only when the page registers a test agent.
+
+<!-- generated:agents -->
+<!-- /generated:agents -->
 
 ### Checked from the services' side
 
@@ -130,6 +149,9 @@ proved withdrawals. Every signed transaction goes to that node and to three of B
 address: the gateway only ever saw a Nym exit. On testnet its log is open on purpose, with addresses replaced by keyed
 tags: `/provider/events`, `/provider/chain` and `/provider/links` show what the services saw and what they can join.
 
+The gas sponsor is the one service here that somebody else runs. The agent's tunnel reaches it directly, at
+`bsc-megafuel-testnet.nodereal.io`, and it sees a Nym exit too.
+
 The gateway stops when nobody uses it, so the page's host wakes it when somebody opens the page
 ([`deploy/pages/wake.js`](../deploy/pages/wake.js)). That call goes from Cloudflare to the gateway, is the same for
 everybody, carries nothing of the visit, and is made at most once every ten minutes. The browser never makes it.
@@ -166,9 +188,9 @@ Six layers stop a request from leaving outside the tunnel, or from linking the t
 | Page Content-Security-Policy, `connect-src 'self'`, `img-src 'self' data:`                                                    | [`apps/web/public/_headers`](../apps/web/public/_headers)                                                                                                                                                                                                                                                                                                                              | Any request from the page to another origin: scripts' requests by `connect-src`, images by `img-src`                                                                                                  | [`apps/web/test/headers.test.ts`](../apps/web/test/headers.test.ts), [`apps/web/e2e/page.e2e.ts`](../apps/web/e2e/page.e2e.ts)           |
 | Worker Content-Security-Policy                                                                                                | same file, `/workers/*`                                                                                                                                                                                                                                                                                                                                                                | Any request from a worker except its own origin, four Nym hosts and WebSockets (the entry gateway comes from the live directory, so this layer lets any `wss:` host through and the guard narrows it) | same                                                                                                                                     |
 | Network guard on `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `sendBeacon`, and no WebRTC peer connection at all | [`packages/mixnet/src/guard.ts`](../packages/mixnet/src/guard.ts), installed in the page at load and in each worker before any other module loads ([`worker/guard.ts`](../apps/web/src/worker/guard.ts); the worker's rule is tested in [`worker-allow.test.ts`](../apps/web/test/worker-allow.test.ts)): Nym's hosts only while a tunnel is set up, then the worker's own origin only | A script, a dependency or the SDK reaching a service directly; a peer connection revealing the device's address                                                                                       | [`packages/mixnet/test/guard.test.ts`](../packages/mixnet/test/guard.test.ts), [`apps/web/e2e/page.e2e.ts`](../apps/web/e2e/page.e2e.ts) |
-| Requests that name the depositor are refused                                                                                  | [`packages/mixnet/src/routed-fetch.ts`](../packages/mixnet/src/routed-fetch.ts) (`neverName`)                                                                                                                                                                                                                                                                                          | The paying end naming the deposit account, whatever the route                                                                                                                                         | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
+| Requests that name the depositor are refused                                                                                  | [`packages/mixnet/src/routed-fetch.ts`](../packages/mixnet/src/routed-fetch.ts) (`neverName`)                                                                                                                                                                                                                                                                                          | The paying end naming the deposit account, whatever the route; after an agent is given a one-time address, its public wallet as well | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
 | Key reads answered on the device                                                                                              | [`packages/mixnet/src/sdk.ts`](../packages/mixnet/src/sdk.ts) (`PrivateRpcInteractor`)                                                                                                                                                                                                                                                                                                 | The SDK reading `nullifyingKeys(owner)` and `viewingKeys(owner)` from the RPC before each proof                                                                                                       | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
-| Two ends, two exits                                                                                                           | [`apps/web/src/lib/wallet.ts`](../apps/web/src/lib/wallet.ts) (`open`)                                                                                                                                                                                                                                                                                                                 | The paying end leaving through the deposit end's exit: the page opens a new tunnel, and after four tunnels through the same exit it stops and says so                                                 | the echo tags in every session                                                                                                           |
+| Two ends, two exits, and a third for an agent                                                                                                           | [`apps/web/src/lib/wallet.ts`](../apps/web/src/lib/wallet.ts) (`open`)                                                                                                                                                                                                                                                                                                                 | Two tunnels leaving through one exit: the page opens a new tunnel, and after four tunnels through the same exit it stops and says so                                                 | the echo tags in every session                                                                                                           |
 
 The page also runs the check on demand: **Can anything go around the tunnel?** tries `fetch`,
 `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, an image load and a WebRTC peer connection
@@ -209,10 +231,11 @@ fails each one with `csp` before anything is sent.
 
 ### Every packet, recorded outside the browser
 
-The checks above run inside the page. This one runs outside it: the browser gets a container and a network of its own on
-a GitHub runner, `tcpdump` records every packet of that container, and the browser runs the bypass check and makes one
-payment on the public page ([workflow](../.github/workflows/wire.yml), [reader](../harness/src/wire.ts)). A request that
-went around the tunnel would leave a name lookup, a TLS handshake or a packet to the services' addresses.
+The checks above run inside the page. This one runs outside it, on a GitHub runner, where the browser has a container and a
+network of its own ([workflow](../.github/workflows/wire.yml)). A [firewall](../scripts/nym-only.sh) outside that container lets out only what the wallet says it
+needs: the page's host, the Nym directory and the entry port of the nodes in that directory. Behind it the browser runs the bypass check and pays an agent
+on the public page, while `tcpdump` records every packet ([reader](../harness/src/wire.ts)). If the wallet needed anything else, the payment would
+fail; if it tried anything else, the firewall would count it, and the capture would hold a name lookup, a TLS handshake or a packet to the services' addresses.
 
 <!-- generated:wire -->
 
@@ -235,6 +258,16 @@ The same capture, searched for the host that serves the RPC, the ASP and the rel
 | amnesia-gateway-jviijqrfdq-ew.a.run.app | the control |            1 |                        1 |                       13 |
 
 <!-- /generated:wire -->
+
+### Which address named what
+
+Hiding the address is half of it. The other half is what the requests say, so this table reads the services' own log of the
+payment above and counts, for each address, the requests that name the account that deposited, the agent (by its public wallet) and the
+payment (by its transaction or the address it paid). An address that named two of them would let the services join them, and
+[the script](../harness/src/who-named.ts) fails when one does.
+
+<!-- generated:named -->
+<!-- /generated:named -->
 
 ## 4. Latency, plain network against the mixnet
 

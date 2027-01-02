@@ -16,6 +16,7 @@ import type { EchoRun } from './echo.js';
 import type { LinkageReport } from './linkage.js';
 import { crowdAfter, hoursUntilFollowed, type MainnetRun } from './mainnet.js';
 import type { SessionResult } from './session.js';
+import type { NamedRun } from './who-named.js';
 import type { Firewall, WireRun } from './wire.js';
 
 /** One echo comparison, as `echo` saves it. */
@@ -68,6 +69,8 @@ export interface RoutingInputs {
   wire?: WireRun;
   /** The bypass attempts from a page without the guard and the policy. */
   control?: ControlRun;
+  /** Which address named what in the services' log, after an agent was paid on the page. */
+  named?: NamedRun;
   /** An agent registered and looked up, over both routes. */
   agents?: AgentRun[];
 }
@@ -324,6 +327,24 @@ export function renderWire(inputs: RoutingInputs): string {
   ].join('\n');
 }
 
+/** Section 3: the services' own log of an agent payment, by the address each request came from. */
+export function renderNamed(inputs: RoutingInputs): string {
+  const { named } = inputs;
+  if (!named) return 'No agent payment saved yet.';
+  const tunnels = { deposit: 'Deposit end', payment: 'Paying end', "agent's own": "The agent's tunnel" } as const;
+  const order = Object.keys(tunnels);
+  const rows = [...named.rows]
+    .sort((a, b) => order.indexOf(a.tunnel) - order.indexOf(b.tunnel))
+    .map((r) => `| ${tunnels[r.tunnel]} | ${r.source} | ${r.viaMixnet} of ${r.requests} | ${r.depositor} | ${r.agent} | ${r.payment} |`);
+  return [
+    `The services' log of the payment to agent ${named.agentId} on ${named.at.slice(0, 10)}, by the address each request came from:`,
+    '',
+    '| Tunnel | Address, as a tag | Requests from a listed Nym exit | Naming the depositor | Naming the agent | Naming the payment |',
+    '|---|---|---:|---:|---:|---:|',
+    ...rows,
+  ].join('\n');
+}
+
 /** The firewall the payment ran behind, and what the services answered with it up and down. */
 function renderFirewall({ nymNodes, refused, up, down }: Firewall): string[] {
   return [
@@ -448,6 +469,7 @@ export function readInputs(results: string): RoutingInputs {
   const eventsPath = join(results, 'linkage', 'events.jsonl');
   const wirePath = join(results, 'wire', 'wire.json');
   const controlPath = join(results, 'browser', 'control.json');
+  const namedPath = join(results, 'wire', 'who-named.json');
   const events = existsSync(eventsPath)
     ? readFileSync(eventsPath, 'utf8')
         .split('\n')
@@ -463,6 +485,7 @@ export function readInputs(results: string): RoutingInputs {
     mainnet: readJsonDir<MainnetRun>(join(results, 'mainnet')),
     wire: existsSync(wirePath) ? (JSON.parse(readFileSync(wirePath, 'utf8')) as WireRun) : undefined,
     control: existsSync(controlPath) ? (JSON.parse(readFileSync(controlPath, 'utf8')) as ControlRun) : undefined,
+    named: existsSync(namedPath) ? (JSON.parse(readFileSync(namedPath, 'utf8')) as NamedRun) : undefined,
     agents: readJsonDir<AgentRun>(join(results, 'agent')),
   };
 }
@@ -470,10 +493,11 @@ export function readInputs(results: string): RoutingInputs {
 /** The four sections the Nym track asks for, the gateway's side of section 1 and the mainnet runs, keyed by marker name. */
 export function renderSections(
   inputs: RoutingInputs,
-): Record<'flows' | 'agents' | 'gateway' | 'echo' | 'bypass' | 'wire' | 'latency' | 'mainnet' | 'crowd', string> {
+): Record<'flows' | 'agents' | 'named' | 'gateway' | 'echo' | 'bypass' | 'wire' | 'latency' | 'mainnet' | 'crowd', string> {
   return {
     flows: renderFlowTable(inputs),
     agents: renderAgents(inputs),
+    named: renderNamed(inputs),
     gateway: renderGateway(inputs),
     echo: renderEcho(inputs),
     bypass: renderBypass(inputs),
