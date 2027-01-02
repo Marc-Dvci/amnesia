@@ -8,10 +8,10 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | packages/mixnet  |     89 of 89 |  92.2 % |   89.6 % |
 | packages/wallet  |     53 of 53 |  78.0 % |   91.3 % |
 | services/gateway |     92 of 92 |  73.3 % |   82.7 % |
-| apps/web         |   156 of 156 |  44.8 % |   92.3 % |
-| harness          |     68 of 68 |  44.6 % |   90.1 % |
+| apps/web         |   165 of 165 |  44.8 % |   92.4 % |
+| harness          |     72 of 72 |  45.4 % |   90.5 % |
 
-491 tests, 0 failed, 0 skipped.
+504 tests, 0 failed, 0 skipped.
 
 **Decision core, 21 modules: 94.8 % of lines, 91.7 % of branches** (floor 85 % of lines).
 
@@ -37,4 +37,4 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | apps/web/src/lib/timing.ts           | 100.0 % |  100.0 % |
 | apps/web/src/lib/vault.ts            | 100.0 % |  100.0 % |
 | harness/src/linkage.ts               |  88.5 % |   96.4 % |
-| harness/src/routing-report.ts        |  86.5 % |   90.4 % |
+| harness/src/routing-report.ts        |  86.8 % |   90.3 % |
