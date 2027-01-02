@@ -1,11 +1,11 @@
 {
   "url": "https://amnesia-wallet.pages.dev",
-  "at": "2027-01-02T10:30:50.760Z",
-  "seconds": 266,
+  "at": "2027-01-02T11:50:36.540Z",
+  "seconds": 301,
   "paid": "one-time",
-  "agentId": "3642",
+  "agentId": "3645",
   "gasTopUp": true,
-  "quote": "300 tUSDT reach agent 3642 (Test print shop) at 0xec3b…d471, an address made for this payment. The chain shows the amount, the time and that address. It shows neither which deposit paid nor that this agent was paid. The relayer charges 0.13 tUSDT on top. Timing: yours is still the last deposit in the pool, made 2 min ago. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out. On BNB Chain's production pool, three more in the same asset typically take about two days. Pay ChangeWait for 3 more deposits",
+  "quote": "300 tUSDT reach agent 3645 (Test print shop) at 0x2286…861f, an address made for this payment. The chain shows the amount, the time and that address. It shows neither which deposit paid nor that this agent was paid. The relayer charges 0.13 tUSDT on top. Timing: yours is still the last deposit in the pool, made 3 min ago. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out. On BNB Chain's production pool, three more in the same asset typically take about two days. Pay ChangeWait for 3 more deposits",
   "steps": [
     {
       "step": "page loaded",
@@ -13,42 +13,228 @@
     },
     {
       "step": "bypass check done",
-      "seconds": 26
+      "seconds": 24
     },
     {
       "step": "paid by the client",
-      "seconds": 78
+      "seconds": 65
     },
     {
       "step": "deposited and approved",
-      "seconds": 124
+      "seconds": 98
     },
     {
       "step": "paying end open, note found",
-      "seconds": 168
+      "seconds": 186
     },
     {
       "step": "agent registered",
-      "seconds": 199
+      "seconds": 236
     },
     {
       "step": "quote received",
-      "seconds": 227
+      "seconds": 261
     },
     {
       "step": "recipient paid",
-      "seconds": 266
+      "seconds": 301
     }
   ],
-  "verdict": "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 2 min apart.",
+  "verdict": "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 3 min apart.",
   "payments": [
-    "300 tUSDT to agent 3642 (Test print shop) at 0xec3b…d471, an address made for it. See the payment\nThe agent found 300 tUSDT there with its own keys. The chain does not show that they are for agent 3642, and your paying end never named it to the services."
+    "300 tUSDT to agent 3645 (Test print shop) at 0x2286…861f, an address made for it. See the payment\nThe agent found 300 tUSDT there with its own keys. The chain does not show that they are for agent 3645, and your paying end never named it to the services."
   ],
-  "paymentTx": "0x35b758cbecbc929e797032b5e5a267c0f279307300332ab62a2acd549f1f9065",
+  "paymentTx": "0xf78b36a60e2dd8f75da78bbd39ded31eaad0ea7e918992f1a4e0b56f9673ba59",
   "sources": {
-    "deposit": "4dcd550d",
-    "payment": "fa3d3000"
+    "deposit": "8a1fa8e3",
+    "payment": "89e491a5"
   },
+  "sent": [
+    {
+      "end": "agent",
+      "kind": "echo",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "agent",
+      "kind": "paymaster.ask",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "agent",
+      "kind": "paymaster.send",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "agent",
+      "kind": "rpc.agent",
+      "route": "mixnet",
+      "requests": 3,
+      "calls": 3,
+      "failed": 0
+    },
+    {
+      "end": "agent",
+      "kind": "rpc.logs",
+      "route": "mixnet",
+      "requests": 2,
+      "calls": 2,
+      "failed": 0
+    },
+    {
+      "end": "agent",
+      "kind": "rpc.read",
+      "route": "mixnet",
+      "requests": 3,
+      "calls": 3,
+      "failed": 0
+    },
+    {
+      "end": "agent",
+      "kind": "rpc.receipt",
+      "route": "mixnet",
+      "requests": 2,
+      "calls": 2,
+      "failed": 0
+    },
+    {
+      "end": "deposit",
+      "kind": "asp.pubkey",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "deposit",
+      "kind": "echo",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "deposit",
+      "kind": "faucet",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "deposit",
+      "kind": "provider.log",
+      "route": "mixnet",
+      "requests": 2,
+      "calls": 2,
+      "failed": 0
+    },
+    {
+      "end": "deposit",
+      "kind": "rpc.broadcast",
+      "route": "mixnet",
+      "requests": 4,
+      "calls": 4,
+      "failed": 0
+    },
+    {
+      "end": "deposit",
+      "kind": "rpc.logs",
+      "route": "mixnet",
+      "requests": 6,
+      "calls": 6,
+      "failed": 0
+    },
+    {
+      "end": "deposit",
+      "kind": "rpc.read",
+      "route": "mixnet",
+      "requests": 31,
+      "calls": 31,
+      "failed": 0
+    },
+    {
+      "end": "payment",
+      "kind": "asp.leaves",
+      "route": "mixnet",
+      "requests": 5,
+      "calls": 5,
+      "failed": 0
+    },
+    {
+      "end": "payment",
+      "kind": "asp.notes",
+      "route": "mixnet",
+      "requests": 4,
+      "calls": 4,
+      "failed": 0
+    },
+    {
+      "end": "payment",
+      "kind": "asp.snapshot",
+      "route": "mixnet",
+      "requests": 4,
+      "calls": 4,
+      "failed": 1
+    },
+    {
+      "end": "payment",
+      "kind": "echo",
+      "route": "mixnet",
+      "requests": 2,
+      "calls": 2,
+      "failed": 0
+    },
+    {
+      "end": "payment",
+      "kind": "provider.log",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "payment",
+      "kind": "relayer.quote",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "payment",
+      "kind": "relayer.relay",
+      "route": "mixnet",
+      "requests": 1,
+      "calls": 1,
+      "failed": 0
+    },
+    {
+      "end": "payment",
+      "kind": "rpc.logs",
+      "route": "mixnet",
+      "requests": 12,
+      "calls": 12,
+      "failed": 0
+    },
+    {
+      "end": "payment",
+      "kind": "rpc.read",
+      "route": "mixnet",
+      "requests": 20,
+      "calls": 20,
+      "failed": 0
+    }
+  ],
   "probes": {
     "verdict": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
     "rows": [
@@ -98,31 +284,41 @@
     {
       "how": "http",
       "host": "amnesia-wallet.pages.dev",
-      "count": 29
+      "count": 35
     },
     {
       "how": "http",
       "host": "validator.nymtech.net",
-      "count": 28
+      "count": 42
     },
     {
       "how": "websocket",
-      "host": "gw-se-01.nym.aethergate.org:9001",
+      "host": "es1.oceanus-nym-vpn-exit.ch:9001",
       "count": 2
     },
     {
       "how": "websocket",
-      "host": "nym-exit.ca05.bhsysmx.st:9001",
+      "host": "gateway2.petroff-staking.space:9001",
       "count": 2
     },
     {
       "how": "websocket",
-      "host": "nym-exit.nl-12.silentriver.foo:9001",
+      "host": "nym-exit.ch-12.spectredao.net:9001",
       "count": 2
     },
     {
       "how": "websocket",
-      "host": "nym-exit.ua01.bhsysmx.st:9001",
+      "host": "nym-exit.node6.vinlexnodes.xyz:9001",
+      "count": 2
+    },
+    {
+      "how": "websocket",
+      "host": "spain.nymgateway.com:9001",
+      "count": 2
+    },
+    {
+      "how": "websocket",
+      "host": "stake-06.turquoiselab.io:9001",
       "count": 2
     }
   ],

@@ -1,12 +1,12 @@
 {
-  "at": "2027-01-02T10:30:50.760Z",
+  "at": "2027-01-02T11:50:36.540Z",
   "url": "https://amnesia-wallet.pages.dev",
-  "seconds": 266,
+  "seconds": 301,
   "probes": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
   "paid": "one-time",
-  "agentId": "3642",
+  "agentId": "3645",
   "firewall": {
-    "nymNodes": 874,
+    "nymNodes": 873,
     "refused": 1,
     "up": [
       {
@@ -70,54 +70,66 @@
       }
     ]
   },
-  "packets": 121317,
+  "packets": 130686,
   "remotes": [
     {
       "host": "amnesia-wallet.pages.dev",
       "port": 443,
       "addresses": [
-        "172.66.44.74"
+        "172.66.47.182"
       ],
-      "packetsOut": 2128,
-      "packetsIn": 5951,
-      "bytesOut": 146710,
-      "bytesIn": 64451273,
+      "packetsOut": 1556,
+      "packetsIn": 6017,
+      "bytesOut": 108955,
+      "bytesIn": 64455789,
       "role": "the page and its circuit files"
     },
     {
-      "host": "gw-se-01.nym.aethergate.org",
+      "host": "gateway2.petroff-staking.space",
       "port": 9001,
       "addresses": [
-        "93.115.23.198"
+        "169.58.130.127"
       ],
-      "packetsOut": 25368,
-      "packetsIn": 39487,
-      "bytesOut": 35961942,
-      "bytesIn": 27569207,
+      "packetsOut": 14595,
+      "packetsIn": 19814,
+      "bytesOut": 20881585,
+      "bytesIn": 15792349,
       "role": "Nym entry gateway"
     },
     {
-      "host": "nym-exit.ca05.bhsysmx.st",
+      "host": "nym-exit.ch-12.spectredao.net",
       "port": 9001,
       "addresses": [
-        "138.226.252.51"
+        "185.191.239.112"
       ],
-      "packetsOut": 9567,
-      "packetsIn": 13937,
-      "bytesOut": 13961211,
-      "bytesIn": 10480197,
+      "packetsOut": 15277,
+      "packetsIn": 24213,
+      "bytesOut": 20322082,
+      "bytesIn": 15632113,
       "role": "Nym entry gateway"
     },
     {
-      "host": "nym-exit.ua01.bhsysmx.st",
+      "host": "nym-exit.node6.vinlexnodes.xyz",
       "port": 9001,
       "addresses": [
-        "185.254.197.111"
+        "156.244.31.202"
       ],
-      "packetsOut": 7096,
-      "packetsIn": 10690,
-      "bytesOut": 9997982,
-      "bytesIn": 7546156,
+      "packetsOut": 9388,
+      "packetsIn": 13705,
+      "bytesOut": 12611506,
+      "bytesIn": 9514730,
+      "role": "Nym entry gateway"
+    },
+    {
+      "host": "spain.nymgateway.com",
+      "port": 9001,
+      "addresses": [
+        "103.82.101.75"
+      ],
+      "packetsOut": 5143,
+      "packetsIn": 7538,
+      "bytesOut": 6863349,
+      "bytesIn": 5269583,
       "role": "Nym entry gateway"
     },
     {
@@ -126,22 +138,34 @@
       "addresses": [
         "92.39.63.14"
       ],
-      "packetsOut": 855,
-      "packetsIn": 1580,
-      "bytesOut": 98511,
-      "bytesIn": 4759802,
+      "packetsOut": 1639,
+      "packetsIn": 2328,
+      "bytesOut": 163317,
+      "bytesIn": 7334947,
       "role": "Nym directory"
     },
     {
-      "host": "nym-exit.nl-12.silentriver.foo",
+      "host": "es1.oceanus-nym-vpn-exit.ch",
       "port": 9001,
       "addresses": [
-        "185.246.188.212"
+        "5.188.183.174"
       ],
-      "packetsOut": 1899,
-      "packetsIn": 2745,
-      "bytesOut": 2663277,
-      "bytesIn": 1701549,
+      "packetsOut": 2012,
+      "packetsIn": 2882,
+      "bytesOut": 2663396,
+      "bytesIn": 1959034,
+      "role": "Nym entry gateway"
+    },
+    {
+      "host": "stake-06.turquoiselab.io",
+      "port": 9001,
+      "addresses": [
+        "128.127.180.195"
+      ],
+      "packetsOut": 1833,
+      "packetsIn": 2726,
+      "bytesOut": 2447794,
+      "bytesIn": 1797187,
       "role": "Nym entry gateway"
     },
     {
@@ -150,10 +174,10 @@
       "addresses": [
         "1.1.1.1"
       ],
-      "packetsOut": 7,
-      "packetsIn": 7,
-      "bytesOut": 591,
-      "bytesIn": 719,
+      "packetsOut": 10,
+      "packetsIn": 10,
+      "bytesOut": 847,
+      "bytesIn": 1023,
       "role": "name lookups"
     }
   ],

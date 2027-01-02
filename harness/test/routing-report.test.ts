@@ -22,6 +22,7 @@ import {
 } from '../src/routing-report.js';
 import type { MainnetRun } from '../src/mainnet.js';
 import type { SessionResult } from '../src/session.js';
+import type { Naming } from '../src/who-named.js';
 
 const record = (kind: FlowRecord['kind'], route: FlowRecord['route']): FlowRecord => ({
   id: 0,
@@ -365,11 +366,15 @@ describe('the controls', () => {
   });
 
   it('puts what the wallet says it sent beside what the services logged, for the same visit only', () => {
-    const rows = [{ source: 'ab', tunnel: 'payment', requests: 6, viaMixnet: 6, depositor: 0, agent: 0, payment: 2 } as const];
+    const rows: Naming[] = [{ source: 'ab', tunnel: 'payment', requests: 6, viaMixnet: 6, depositor: 0, agent: 0, payment: 2 }];
     const named = { at: browser.at, agentId: '3632', agentWallet: '', paidTo: [], rows: [...rows] };
     const of = (at: string): string => renderNamed({ linkage, sessions: [], echoes: [], named, browser: { ...browser, at, sent: [...sent] } });
     // Six calls in four requests; the echo is not in the services' log.
     expect(of(browser.at)).toContain('| Paying end | ab | 6 | 6 of 6 | 0 | 0 | 2 |');
+    expect(of(browser.at)).toContain("The wallet's own record holds 9 requests to these services, and the services logged 6");
+    named.rows.push({ ...rows[0]!, source: 'cd', requests: 3, viaMixnet: 3, payment: 0, replaced: true });
+    expect(of(browser.at)).toContain('| Paying end, an earlier tunnel | cd | counted above | 3 of 3 | 0 | 0 | 0 |');
+    expect(of(browser.at)).toContain('logged 9 from its tunnels, every one from a listed Nym exit. One Nym exit stopped answering');
     expect(of('2027-01-01T00:00:00.000Z')).toContain('| Paying end | ab | 6 of 6 | 0 | 0 | 2 |');
   });
 

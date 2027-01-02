@@ -6,14 +6,14 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | ---------------- | -----------: | ------: | -------: |
 | packages/linker  |     33 of 33 | 100.0 % |   95.8 % |
 | packages/mixnet  |     89 of 89 |  92.2 % |   89.6 % |
-| packages/wallet  |     52 of 52 |  77.8 % |   91.2 % |
+| packages/wallet  |     53 of 53 |  78.0 % |   91.3 % |
 | services/gateway |     92 of 92 |  73.3 % |   82.7 % |
 | apps/web         |   156 of 156 |  44.8 % |   92.3 % |
-| harness          |     66 of 66 |  43.1 % |   89.1 % |
+| harness          |     68 of 68 |  44.6 % |   90.1 % |
 
-488 tests, 0 failed, 0 skipped.
+491 tests, 0 failed, 0 skipped.
 
-**Decision core, 21 modules: 94.0 % of lines, 91.4 % of branches** (floor 85 % of lines).
+**Decision core, 21 modules: 94.8 % of lines, 91.7 % of branches** (floor 85 % of lines).
 
 | Module                               |   Lines | Branches |
 | ------------------------------------ | ------: | -------: |
@@ -26,7 +26,7 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | packages/wallet/src/keys.ts          |  96.6 % |   85.7 % |
 | packages/wallet/src/payee.ts         | 100.0 % |  100.0 % |
 | packages/wallet/src/agents.ts        | 100.0 % |  100.0 % |
-| packages/wallet/src/register.ts      |  92.8 % |   81.8 % |
+| packages/wallet/src/register.ts      |  93.3 % |   83.3 % |
 | services/gateway/src/asp.ts          | 100.0 % |   95.5 % |
 | services/gateway/src/facts.ts        | 100.0 % |   74.5 % |
 | services/gateway/src/provider-log.ts | 100.0 % |   87.5 % |
@@ -37,4 +37,4 @@ Written by `node scripts/test-summary.mjs` after `pnpm test:ci`; CI prints the s
 | apps/web/src/lib/timing.ts           | 100.0 % |  100.0 % |
 | apps/web/src/lib/vault.ts            | 100.0 % |  100.0 % |
 | harness/src/linkage.ts               |  88.5 % |   96.4 % |
-| harness/src/routing-report.ts        |  82.0 % |   88.0 % |
+| harness/src/routing-report.ts        |  86.5 % |   90.4 % |

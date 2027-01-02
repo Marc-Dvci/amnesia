@@ -16,7 +16,7 @@ import type { EchoRun } from './echo.js';
 import type { LinkageReport } from './linkage.js';
 import { crowdAfter, hoursUntilFollowed, type MainnetRun } from './mainnet.js';
 import type { SessionResult } from './session.js';
-import type { NamedRun } from './who-named.js';
+import { loggedBy, type NamedRun } from './who-named.js';
 import type { Firewall, WireRun } from './wire.js';
 
 /** One echo comparison, as `echo` saves it. */
@@ -376,22 +376,31 @@ export function renderNamed(inputs: RoutingInputs): string {
   const browser = inputs.browser?.at === named.at ? inputs.browser : undefined;
   const ends = { deposit: 'deposit', payment: 'payment', "agent's own": 'agent' } as const;
   const sentBy = (tunnel: keyof typeof ends): number =>
-    (browser?.sent ?? [])
-      .filter((s) => s.end === ends[tunnel] && s.route === 'mixnet' && !['echo', 'provider.log', 'paymaster.ask', 'paymaster.send'].includes(s.kind))
-      .reduce((n, s) => n + s.calls, 0);
+    (browser?.sent ?? []).filter((s) => s.end === ends[tunnel] && s.route === 'mixnet' && loggedBy(s.kind)).reduce((n, s) => n + s.calls, 0);
   const both = (browser?.sent ?? []).length > 0;
   const rows = [...named.rows]
-    .sort((a, b) => order.indexOf(a.tunnel) - order.indexOf(b.tunnel))
+    .sort((a, b) => order.indexOf(a.tunnel) - order.indexOf(b.tunnel) || Number(a.replaced ?? false) - Number(b.replaced ?? false))
     .map(
       (r) =>
-        `| ${tunnels[r.tunnel]} | ${r.source} |${both ? ` ${sentBy(r.tunnel)} |` : ''} ${r.viaMixnet} of ${r.requests} | ${r.depositor} | ${r.agent} | ${r.payment} |`,
+        `| ${tunnels[r.tunnel]}${r.replaced ? ', an earlier tunnel' : ''} | ${r.source} |${both ? ` ${r.replaced ? 'counted above' : sentBy(r.tunnel)} |` : ''} ${r.viaMixnet} of ${r.requests} | ${r.depositor} | ${r.agent} | ${r.payment} |`,
     );
+  const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0);
+  const agreement = (): string => {
+    const sent = sum((Object.keys(ends) as (keyof typeof ends)[]).map(sentBy));
+    const logged = sum(named.rows.map((r) => r.requests));
+    const nym = sum(named.rows.map((r) => r.viaMixnet));
+    const replaced = named.rows.some((r) => r.replaced)
+      ? " One Nym exit stopped answering during the run, and the page replaced that tunnel: the address it used is the one whose requests are, service by service, exactly those missing from that end's last tunnel."
+      : '';
+    return `The wallet's own record holds ${sent} requests to these services, and the services logged ${logged} from its tunnels, ${nym === logged ? 'every one' : `${nym} of them`} from a listed Nym exit.${replaced}`;
+  };
   return [
     `The services' log of the payment to agent ${named.agentId} on ${named.at.slice(0, 10)}, by the address each request came from:`,
     '',
     `| Tunnel | Address, as a tag |${both ? " Sent, by the wallet's record |" : ''} ${both ? 'Logged, from a listed Nym exit' : 'Requests from a listed Nym exit'} | Naming the depositor | Naming the agent | Naming the payment |`,
     `|---|---|${both ? '---:|' : ''}---:|---:|---:|---:|`,
     ...rows,
+    ...(both ? ['', agreement()] : []),
   ].join('\n');
 }
 
