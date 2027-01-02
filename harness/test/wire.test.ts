@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { renderWire, type RoutingInputs } from '../src/routing-report.js';
-import { WIRE_FIELDS, compareWires, readWire, roleOf, serviceHosts, traceOf } from '../src/wire.js';
+import { WIRE_FIELDS, compareWires, readWire, roleOf, sentOverUdp, serviceHosts, traceOf } from '../src/wire.js';
 
 const OWN = '172.17.0.2';
 const DNS = '1.1.1.1';
@@ -104,5 +104,19 @@ describe('renderWire', () => {
     expect(text).toContain(`| ${GATEWAY_HOST} | the payment | 0 | 0 | 0 |`);
     expect(text).toContain(`| ${GATEWAY_HOST} | the control | 1 | 1 | 1 |`);
     expect(renderWire({} as RoutingInputs)).toBe('No packet capture saved yet.');
+  });
+});
+
+describe('sentOverUdp', () => {
+  const packet = (from: string, to: string, udpTo: string) => [from, to, '', '', '', '', '5000', udpTo, '1292', '', '', ''].join('\t');
+
+  it('names the page when the browser offers it HTTP/3, and leaves name lookups out', () => {
+    const wire = readWire(payment, OWN);
+    const tsv = [packet(OWN, PAGE, '443'), packet(OWN, '1.1.1.1', '53'), packet(PAGE, OWN, '443')].join('\n');
+    expect(sentOverUdp(tsv, OWN, wire)).toEqual([{ host: 'wallet.test', port: 443, packets: 1 }]);
+  });
+
+  it('shows the bare address of a host the capture never named', () => {
+    expect(sentOverUdp(packet(OWN, '203.0.113.9', '3478'), OWN, { remotes: [] })).toEqual([{ host: '203.0.113.9', port: 3478, packets: 1 }]);
   });
 });

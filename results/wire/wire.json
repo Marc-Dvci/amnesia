@@ -1,9 +1,76 @@
 {
-  "at": "2026-12-28T23:11:49.011Z",
+  "at": "2027-01-02T10:30:50.760Z",
   "url": "https://amnesia-wallet.pages.dev",
-  "seconds": 294,
+  "seconds": 266,
   "probes": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
-  "packets": 168409,
+  "paid": "one-time",
+  "agentId": "3642",
+  "firewall": {
+    "nymNodes": 874,
+    "refused": 1,
+    "up": [
+      {
+        "name": "RPC",
+        "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+        "reached": false
+      },
+      {
+        "name": "ASP",
+        "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+        "reached": false
+      },
+      {
+        "name": "Relayer",
+        "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+        "reached": false
+      },
+      {
+        "name": "Gas sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "reached": false
+      },
+      {
+        "name": "BNB Chain's public node",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "reached": false
+      }
+    ],
+    "down": [
+      {
+        "name": "RPC",
+        "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+        "reached": true
+      },
+      {
+        "name": "ASP",
+        "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+        "reached": true
+      },
+      {
+        "name": "Relayer",
+        "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+        "reached": true
+      },
+      {
+        "name": "Gas sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "reached": true
+      },
+      {
+        "name": "BNB Chain's public node",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "reached": true
+      }
+    ],
+    "overUdp": [
+      {
+        "host": "amnesia-wallet.pages.dev",
+        "port": 443,
+        "packets": 1
+      }
+    ]
+  },
+  "packets": 121317,
   "remotes": [
     {
       "host": "amnesia-wallet.pages.dev",
@@ -11,46 +78,46 @@
       "addresses": [
         "172.66.44.74"
       ],
-      "packetsOut": 5707,
-      "packetsIn": 55338,
-      "bytesOut": 524628,
-      "bytesIn": 68526047,
+      "packetsOut": 2128,
+      "packetsIn": 5951,
+      "bytesOut": 146710,
+      "bytesIn": 64451273,
       "role": "the page and its circuit files"
     },
     {
-      "host": "exit-node.finland-8.nym.cat",
+      "host": "gw-se-01.nym.aethergate.org",
       "port": 9001,
       "addresses": [
-        "185.100.86.113"
+        "93.115.23.198"
       ],
-      "packetsOut": 20328,
-      "packetsIn": 31298,
-      "bytesOut": 28548152,
-      "bytesIn": 22172415,
+      "packetsOut": 25368,
+      "packetsIn": 39487,
+      "bytesOut": 35961942,
+      "bytesIn": 27569207,
       "role": "Nym entry gateway"
     },
     {
-      "host": "nym-exit.node4.vinlexnodes.xyz",
+      "host": "nym-exit.ca05.bhsysmx.st",
       "port": 9001,
       "addresses": [
-        "77.111.101.106"
+        "138.226.252.51"
       ],
-      "packetsOut": 13692,
-      "packetsIn": 20538,
-      "bytesOut": 19291679,
-      "bytesIn": 14827315,
+      "packetsOut": 9567,
+      "packetsIn": 13937,
+      "bytesOut": 13961211,
+      "bytesIn": 10480197,
       "role": "Nym entry gateway"
     },
     {
-      "host": "us1.oceanus-nym-vpn-exit.ch",
+      "host": "nym-exit.ua01.bhsysmx.st",
       "port": 9001,
       "addresses": [
-        "15.204.253.244"
+        "185.254.197.111"
       ],
-      "packetsOut": 7899,
-      "packetsIn": 11653,
-      "bytesOut": 11580193,
-      "bytesIn": 9103851,
+      "packetsOut": 7096,
+      "packetsIn": 10690,
+      "bytesOut": 9997982,
+      "bytesIn": 7546156,
       "role": "Nym entry gateway"
     },
     {
@@ -59,11 +126,23 @@
       "addresses": [
         "92.39.63.14"
       ],
-      "packetsOut": 727,
-      "packetsIn": 1217,
-      "bytesOut": 83484,
-      "bytesIn": 3566619,
+      "packetsOut": 855,
+      "packetsIn": 1580,
+      "bytesOut": 98511,
+      "bytesIn": 4759802,
       "role": "Nym directory"
+    },
+    {
+      "host": "nym-exit.nl-12.silentriver.foo",
+      "port": 9001,
+      "addresses": [
+        "185.246.188.212"
+      ],
+      "packetsOut": 1899,
+      "packetsIn": 2745,
+      "bytesOut": 2663277,
+      "bytesIn": 1701549,
+      "role": "Nym entry gateway"
     },
     {
       "host": "1.1.1.1",
@@ -71,10 +150,10 @@
       "addresses": [
         "1.1.1.1"
       ],
-      "packetsOut": 6,
-      "packetsIn": 6,
-      "bytesOut": 510,
-      "bytesIn": 622,
+      "packetsOut": 7,
+      "packetsIn": 7,
+      "bytesOut": 591,
+      "bytesIn": 719,
       "role": "name lookups"
     }
   ],
@@ -89,7 +168,20 @@
       "control": {
         "lookups": 1,
         "handshakes": 1,
-        "packets": 13
+        "packets": 18
+      }
+    },
+    {
+      "host": "bsc-megafuel-testnet.nodereal.io",
+      "payment": {
+        "lookups": 0,
+        "handshakes": 0,
+        "packets": 0
+      },
+      "control": {
+        "lookups": 1,
+        "handshakes": 1,
+        "packets": 12
       }
     }
   ]

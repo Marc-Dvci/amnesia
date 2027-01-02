@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { whoNamed } from '../src/who-named.js';
+import { numberAsWord, whoNamed } from '../src/who-named.js';
 
 const names = { depositor: ['0xDE'.padEnd(42, '1')], agent: ['0xA6'.padEnd(42, '2')], payment: ['0xFA'.padEnd(42, '3')] };
 const sources = { deposit: 'aa', payment: 'bb' };
@@ -23,6 +23,10 @@ describe('whoNamed', () => {
   it('shows a paying end that named the agent', () => {
     const [row] = whoNamed([ask('bb', names.payment[0]), ask('bb', names.agent[0])], sources, names);
     expect(row).toMatchObject({ tunnel: 'payment', agent: 1, payment: 1 });
+  });
+
+  it("knows the agent's number in a registry read as well as its wallet", () => {
+    expect(numberAsWord('3640')).toBe('0x0000000000000000000000000000000000000e38');
   });
 
   it('does not take the tag of an address for something it named', () => {

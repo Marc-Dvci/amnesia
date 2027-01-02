@@ -14,6 +14,7 @@ import { createPublicClient, http, type Hex } from 'viem';
 /** What the run has to say about itself. */
 interface AgentPayment {
   at: string;
+  seconds: number;
   agentId: string;
   paymentTx: Hex;
   sources: { deposit: string; payment: string };
@@ -42,6 +43,11 @@ export interface NamedRun {
   paidTo: string[];
   rows: Naming[];
 }
+
+const PUBLIC_NODE = 'https://bsc-testnet-dataseed.bnbchain.org';
+
+/** An agent's number as the gateway logs it: a word of calldata that could be an address. */
+export const numberAsWord = (agentId: string): string => `0x${BigInt(agentId).toString(16).padStart(40, '0')}`;
 
 const bare = (hex: string): string => hex.toLowerCase().replace(/^0x/, '');
 
@@ -86,7 +92,8 @@ async function main(): Promise<void> {
   const run = read(runPath) as AgentPayment;
   const deployment = parseDeployment(read(deploymentPath));
   const services = read(servicesPath) as ServiceEndpoints;
-  const client = createPublicClient({ chain: chainFor(deployment, services.rpcUrl), transport: http(services.rpcUrl) });
+  // Read from a public node: asking the gateway would add this script to the log it is about to read.
+  const client = createPublicClient({ chain: chainFor(deployment, PUBLIC_NODE), transport: http(PUBLIC_NODE) });
 
   const agent = await readAgent(client as never, AGENT_REGISTRY[deployment.chainId]!, run.agentId);
   const receipt = await client.getTransactionReceipt({ hash: run.paymentTx });
@@ -95,11 +102,15 @@ async function main(): Promise<void> {
   const paidTo = transfers
     .map((l) => `0x${l.topics[2]!.slice(26)}`)
     .filter((a) => ![deployment.privacyPoolRelayAddress, services.relayerAddress].some((known) => known.toLowerCase() === a));
+  // The run's own minutes: whoever looks the agent or the payment up afterwards is not part of it.
   const since = Date.parse(run.at);
+  const until = since + (run.seconds + 5) * 1_000;
   const logged: LoggedRequest[] = [];
   const ends = ['deposit', 'payment'] as const;
   const fetchLog = async (query: string): Promise<LoggedRequest[]> =>
-    ((await (await fetch(new URL(`./provider/events?since=${since}${query}`, services.echoUrl))).json()) as { events: LoggedRequest[] }).events;
+    (
+      (await (await fetch(new URL(`./provider/events?since=${since}${query}`, services.echoUrl))).json()) as { events: (LoggedRequest & { t: number })[] }
+    ).events.filter((e) => e.t <= until);
   for (const end of ends) logged.push(...(await fetchLog(`&source=src-${run.sources[end]}`)));
   const own = new Set(ends.map((end) => `src-${run.sources[end]}`));
   logged.push(...(await fetchLog('')).filter((event) => !own.has(event.source)));
@@ -110,7 +121,7 @@ async function main(): Promise<void> {
     agentId: run.agentId,
     agentWallet: agent.wallet,
     paidTo,
-    rows: whoNamed(logged, run.sources, { depositor: [depositor], agent: [agent.wallet], payment: [run.paymentTx, ...paidTo] }),
+    rows: whoNamed(logged, run.sources, { depositor: [depositor], agent: [agent.wallet, numberAsWord(run.agentId)], payment: [run.paymentTx, ...paidTo] }),
   };
   writeFileSync(at(out), `${JSON.stringify(result, null, 2)}\n`);
   console.table(result.rows);

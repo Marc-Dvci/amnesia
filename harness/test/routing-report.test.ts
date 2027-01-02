@@ -343,8 +343,22 @@ describe('the controls', () => {
     const firewall = { nymNodes: 812, refused: 0, up, down: [{ ...up[0]!, reached: true }] };
     const text = renderWire({ linkage, sessions: [], echoes: [], wire: { ...wire, firewall } });
     expect(text).toContain('one payment to agent 3632 by its number');
-    expect(text).toContain('812 nodes');
+    expect(text).toContain('812 node addresses');
     expect(text).toContain('turned back 0 packets');
     expect(text).toContain('| RPC | gw.test | no answer | answered |');
+  });
+
+  it('explains a packet turned back only when the capture accounts for it', () => {
+    const wire = { at: browser.at, url: browser.url, seconds: 200, probes: '', packets: 9, remotes: [], services: [] };
+    const of = (refused: number, host: string) =>
+      renderWire({
+        linkage,
+        sessions: [],
+        echoes: [],
+        wire: { ...wire, firewall: { nymNodes: 812, refused, overUdp: [{ host, port: 443, packets: 1 }], up: [], down: [] } },
+      });
+    expect(of(1, 'app.test')).toContain("turned back 1 packet during the payment, the browser's offer to speak HTTP/3");
+    expect(of(2, 'app.test')).not.toContain('HTTP/3');
+    expect(of(1, 'gw.test')).not.toContain('HTTP/3');
   });
 });

@@ -1,0 +1,132 @@
+{
+  "url": "https://amnesia-wallet.pages.dev",
+  "at": "2027-01-02T10:30:50.760Z",
+  "seconds": 266,
+  "paid": "one-time",
+  "agentId": "3642",
+  "gasTopUp": true,
+  "quote": "300 tUSDT reach agent 3642 (Test print shop) at 0xec3b…d471, an address made for this payment. The chain shows the amount, the time and that address. It shows neither which deposit paid nor that this agent was paid. The relayer charges 0.13 tUSDT on top. Timing: yours is still the last deposit in the pool, made 2 min ago. Anyone can bet a payment now comes from it. Waiting until others deposit makes yours harder to pick out. On BNB Chain's production pool, three more in the same asset typically take about two days. Pay ChangeWait for 3 more deposits",
+  "steps": [
+    {
+      "step": "page loaded",
+      "seconds": 1
+    },
+    {
+      "step": "bypass check done",
+      "seconds": 26
+    },
+    {
+      "step": "paid by the client",
+      "seconds": 78
+    },
+    {
+      "step": "deposited and approved",
+      "seconds": 124
+    },
+    {
+      "step": "paying end open, note found",
+      "seconds": 168
+    },
+    {
+      "step": "agent registered",
+      "seconds": 199
+    },
+    {
+      "step": "quote received",
+      "seconds": 227
+    },
+    {
+      "step": "recipient paid",
+      "seconds": 266
+    }
+  ],
+  "verdict": "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 2 min apart.",
+  "payments": [
+    "300 tUSDT to agent 3642 (Test print shop) at 0xec3b…d471, an address made for it. See the payment\nThe agent found 300 tUSDT there with its own keys. The chain does not show that they are for agent 3642, and your paying end never named it to the services."
+  ],
+  "paymentTx": "0x35b758cbecbc929e797032b5e5a267c0f279307300332ab62a2acd549f1f9065",
+  "sources": {
+    "deposit": "4dcd550d",
+    "payment": "fa3d3000"
+  },
+  "probes": {
+    "verdict": "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy.",
+    "rows": [
+      [
+        "fetch",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "XMLHttpRequest",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "WebSocket",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "EventSource",
+        "refused by the guard",
+        "refused by the guard"
+      ],
+      [
+        "sendBeacon",
+        "refused by the guard",
+        "not available here"
+      ],
+      [
+        "image load",
+        "refused by the security policy",
+        "not available here"
+      ],
+      [
+        "WebRTC peer connection",
+        "refused by the guard",
+        "not available here"
+      ]
+    ]
+  },
+  "contacts": [
+    {
+      "how": "http",
+      "host": "amnesia-gateway-jviijqrfdq-ew.a.run.app",
+      "count": 3
+    },
+    {
+      "how": "http",
+      "host": "amnesia-wallet.pages.dev",
+      "count": 29
+    },
+    {
+      "how": "http",
+      "host": "validator.nymtech.net",
+      "count": 28
+    },
+    {
+      "how": "websocket",
+      "host": "gw-se-01.nym.aethergate.org:9001",
+      "count": 2
+    },
+    {
+      "how": "websocket",
+      "host": "nym-exit.ca05.bhsysmx.st:9001",
+      "count": 2
+    },
+    {
+      "how": "websocket",
+      "host": "nym-exit.nl-12.silentriver.foo:9001",
+      "count": 2
+    },
+    {
+      "how": "websocket",
+      "host": "nym-exit.ua01.bhsysmx.st:9001",
+      "count": 2
+    }
+  ],
+  "blockedByPolicy": [
+    "amnesia-gateway-jviijqrfdq-ew.a.run.app"
+  ]
+}

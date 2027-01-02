@@ -330,7 +330,7 @@ export function renderWire(inputs: RoutingInputs): string {
       `| ${host} | the payment | ${payment.lookups} | ${payment.handshakes} | ${payment.packets} |`,
       `| ${host} | the control | ${control.lookups} | ${control.handshakes} | ${control.packets} |`,
     ]),
-    ...(wire.firewall ? ['', ...renderFirewall(wire.firewall)] : []),
+    ...(wire.firewall ? ['', ...renderFirewall(wire.firewall, new URL(wire.url).host)] : []),
   ].join('\n');
 }
 
@@ -353,9 +353,15 @@ export function renderNamed(inputs: RoutingInputs): string {
 }
 
 /** The firewall the payment ran behind, and what the services answered with it up and down. */
-function renderFirewall({ nymNodes, refused, up, down }: Firewall): string[] {
+function renderFirewall({ nymNodes, refused, overUdp = [], up, down }: Firewall, pageHost: string): string[] {
+  const udp = overUdp.reduce((n, row) => n + row.packets, 0);
+  // Named only when it accounts for every packet turned back.
+  const http3 = refused > 0 && udp === refused && overUdp.every((row) => row.host === pageHost && row.port === 443);
+  const turnedBack = http3
+    ? `It turned back ${refused.toLocaleString('en-US')} ${refused === 1 ? 'packet' : 'packets'} during the payment, the browser's offer to speak HTTP/3, which runs over UDP, with the page's own host.`
+    : `It turned back ${refused.toLocaleString('en-US')} ${refused === 1 ? 'packet' : 'packets'} during the payment.`;
   return [
-    `The payment ran behind a firewall outside the browser's container, which lets out only the page's host, the Nym directory and the entry port of the ${nymNodes.toLocaleString('en-US')} nodes in that directory. It turned back ${refused.toLocaleString('en-US')} packets during the payment. Asked directly from the same container:`,
+    `The payment ran behind a firewall outside the browser's container, which lets out only the page's host, the Nym directory and the entry port of the ${nymNodes.toLocaleString('en-US')} node addresses in that directory. ${turnedBack} Asked directly from the same container:`,
     '',
     '| Service | Host | Firewall up | Firewall down |',
     '|---|---|---|---|',
@@ -466,13 +472,14 @@ function readJsonDir<T>(dir: string): T[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
-    .sort()
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
     .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as T);
 }
 
 /** Loads the saved runs. */
 export function readInputs(results: string): RoutingInputs {
-  const browserPath = join(results, 'browser', 'live-payment.json');
+  // The latest run on the public page that made the bypass check: a payment to an agent.
+  const browserPath = join(results, 'browser', 'live-agent.json');
   const eventsPath = join(results, 'linkage', 'events.jsonl');
   const wirePath = join(results, 'wire', 'wire.json');
   const controlPath = join(results, 'browser', 'control.json');

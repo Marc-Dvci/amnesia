@@ -1,0 +1,1117 @@
+{
+  "at": "2027-01-02T10:31:44.030Z",
+  "registry": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+  "agentId": "3638",
+  "txHash": "0x21fed0307b8b23268dd9e24a052f3d54e8135c7dcf5365ec0698a6dc912542e8",
+  "gasPriceWei": "0",
+  "gasUsed": "483422",
+  "record": {
+    "agentId": "3638",
+    "wallet": "0x82f74f782Adf34085df8cfFCfE4A832eD570c7E7",
+    "name": "Test print shop",
+    "stealthMetaAddress": "0x0311c629ba6337f31bab8bd5633875da47920af4c6e1478b30de95cc5fcbe5dd2303a2499192632175827abc42f31726bcf295b57931597512af9ee6fc95169a01fa"
+  },
+  "viaMixnet": true,
+  "passes": [
+    {
+      "route": "clearnet",
+      "records": [
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885934843,
+          "durationMs": 286,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 200,
+          "bytesIn": 871,
+          "id": 1
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885935130,
+          "durationMs": 209,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 392,
+          "bytesIn": 359,
+          "id": 2
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885935130,
+          "durationMs": 213,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 200,
+          "bytesIn": 103,
+          "id": 3
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885935344,
+          "durationMs": 760,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 4
+        },
+        {
+          "kind": "rpc.read",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_blockNumber"
+          ],
+          "startedAt": 1798885936105,
+          "durationMs": 190,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 52,
+          "bytesIn": 47,
+          "id": 5
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885936296,
+          "durationMs": 178,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 6
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885936479,
+          "durationMs": 198,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 7
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885936678,
+          "durationMs": 172,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 8
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885936678,
+          "durationMs": 172,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 9
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885936851,
+          "durationMs": 186,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 10
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885937038,
+          "durationMs": 183,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 11
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885937228,
+          "durationMs": 169,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 12
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885937398,
+          "durationMs": 178,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 13
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885937398,
+          "durationMs": 218,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 14
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885937617,
+          "durationMs": 186,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 15
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885937803,
+          "durationMs": 213,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 16
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885938020,
+          "durationMs": 172,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 17
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885938193,
+          "durationMs": 172,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 18
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885938193,
+          "durationMs": 202,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 19
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885938395,
+          "durationMs": 182,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 20
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885938578,
+          "durationMs": 201,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 21
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885938783,
+          "durationMs": 169,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 22
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885938953,
+          "durationMs": 169,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 23
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885938953,
+          "durationMs": 184,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 24
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885939138,
+          "durationMs": 186,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 25
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "clearnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885939324,
+          "durationMs": 201,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 26
+        }
+      ]
+    },
+    {
+      "route": "mixnet",
+      "records": [
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885939529,
+          "durationMs": 674,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 1
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885940203,
+          "durationMs": 1040,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 2
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885940203,
+          "durationMs": 4466,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 3
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885944670,
+          "durationMs": 1829,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 4
+        },
+        {
+          "kind": "rpc.read",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_blockNumber"
+          ],
+          "startedAt": 1798885946499,
+          "durationMs": 628,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 52,
+          "bytesIn": 47,
+          "id": 5
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885947128,
+          "durationMs": 1099,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 6
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885948231,
+          "durationMs": 787,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 7
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885949019,
+          "durationMs": 740,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 8
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885949019,
+          "durationMs": 2243,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 9
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885951262,
+          "durationMs": 2287,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 10
+        },
+        {
+          "kind": "rpc.read",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_blockNumber"
+          ],
+          "startedAt": 1798885953550,
+          "durationMs": 658,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 52,
+          "bytesIn": 47,
+          "id": 11
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885954209,
+          "durationMs": 1176,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 12
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885955388,
+          "durationMs": 819,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 13
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885956208,
+          "durationMs": 711,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 14
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885956208,
+          "durationMs": 3284,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 15
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885959493,
+          "durationMs": 1874,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 16
+        },
+        {
+          "kind": "rpc.read",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_blockNumber"
+          ],
+          "startedAt": 1798885961368,
+          "durationMs": 494,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 52,
+          "bytesIn": 47,
+          "id": 17
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885961862,
+          "durationMs": 1104,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 18
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885962969,
+          "durationMs": 758,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 19
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885963728,
+          "durationMs": 727,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 20
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885963728,
+          "durationMs": 3665,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 21
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885967393,
+          "durationMs": 1923,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 22
+        },
+        {
+          "kind": "rpc.read",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_blockNumber"
+          ],
+          "startedAt": 1798885969316,
+          "durationMs": 778,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 52,
+          "bytesIn": 47,
+          "id": 23
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885970094,
+          "durationMs": 714,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 24
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885970811,
+          "durationMs": 609,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 872,
+          "id": 25
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885971420,
+          "durationMs": 633,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 201,
+          "bytesIn": 104,
+          "id": 26
+        },
+        {
+          "kind": "rpc.agent",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_call"
+          ],
+          "startedAt": 1798885971420,
+          "durationMs": 2172,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 393,
+          "bytesIn": 360,
+          "id": 27
+        },
+        {
+          "kind": "paymaster.ask",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://bsc-megafuel-testnet.nodereal.io",
+          "path": "/",
+          "rpcMethods": [
+            "pm_isSponsorable"
+          ],
+          "startedAt": 1798885973592,
+          "durationMs": 1927,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 1753,
+          "bytesIn": 99,
+          "id": 28
+        },
+        {
+          "kind": "rpc.read",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_blockNumber"
+          ],
+          "startedAt": 1798885975519,
+          "durationMs": 817,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 52,
+          "bytesIn": 47,
+          "id": 29
+        },
+        {
+          "kind": "rpc.logs",
+          "route": "mixnet",
+          "side": "shared",
+          "method": "POST",
+          "origin": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app",
+          "path": "/rpc",
+          "rpcMethods": [
+            "eth_getLogs"
+          ],
+          "startedAt": 1798885976337,
+          "durationMs": 933,
+          "status": 200,
+          "ok": true,
+          "bytesOut": 318,
+          "bytesIn": 1122,
+          "id": 30
+        }
+      ]
+    }
+  ],
+  "mainnet": {
+    "registry": "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432",
+    "record": {
+      "agentId": "1",
+      "wallet": "0x89E9E1ab11dD1B138b1dcE6d6A4a0926aaFD5029",
+      "name": "ClawNews"
+    },
+    "records": [
+      {
+        "kind": "rpc.agent",
+        "route": "mixnet",
+        "side": "shared",
+        "method": "POST",
+        "origin": "https://bsc-rpc.publicnode.com",
+        "path": "/",
+        "rpcMethods": [
+          "eth_call"
+        ],
+        "startedAt": 1798885977274,
+        "durationMs": 6574,
+        "status": 200,
+        "ok": true,
+        "bytesOut": 201,
+        "bytesIn": 4520,
+        "id": 1
+      },
+      {
+        "kind": "rpc.agent",
+        "route": "mixnet",
+        "side": "shared",
+        "method": "POST",
+        "origin": "https://bsc-rpc.publicnode.com",
+        "path": "/",
+        "rpcMethods": [
+          "eth_call"
+        ],
+        "startedAt": 1798885983849,
+        "durationMs": 676,
+        "status": 200,
+        "ok": true,
+        "bytesOut": 201,
+        "bytesIn": 104,
+        "id": 2
+      },
+      {
+        "kind": "rpc.agent",
+        "route": "mixnet",
+        "side": "shared",
+        "method": "POST",
+        "origin": "https://bsc-rpc.publicnode.com",
+        "path": "/",
+        "rpcMethods": [
+          "eth_call"
+        ],
+        "startedAt": 1798885983849,
+        "durationMs": 2142,
+        "status": 200,
+        "ok": true,
+        "bytesOut": 393,
+        "bytesIn": 168,
+        "id": 3
+      },
+      {
+        "kind": "rpc.read",
+        "route": "mixnet",
+        "side": "shared",
+        "method": "POST",
+        "origin": "https://bsc-rpc.publicnode.com",
+        "path": "/",
+        "rpcMethods": [
+          "eth_call"
+        ],
+        "startedAt": 1798885985992,
+        "durationMs": 752,
+        "status": 200,
+        "ok": true,
+        "bytesOut": 265,
+        "bytesIn": 168,
+        "id": 4
+      }
+    ]
+  }
+}

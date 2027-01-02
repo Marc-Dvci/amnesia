@@ -69,6 +69,8 @@ export interface Firewall {
   nymNodes: number;
   /** Packets it turned back during the payment. */
   refused: number;
+  /** What those were, from the capture: everything the browser sent over UDP except name lookups, by host. */
+  overUdp?: { host: string; port: number; packets: number }[];
   /** The services asked directly from the same container, with the firewall up and after it was taken down. */
   up: Reach[];
   down: Reach[];
@@ -156,6 +158,23 @@ export function readWire(tsv: string, own: string): Wire {
   return { packets, remotes: [...byHost.values()].sort((a, b) => b.bytesIn + b.bytesOut - a.bytesIn - a.bytesOut), answers, lookups, handshakes };
 }
 
+/**
+ * Packets sent over UDP, other than name lookups, by host and port. The firewall lets no UDP out, and a browser offers
+ * HTTP/3 over UDP to any host that advertises it.
+ */
+export function sentOverUdp(tsv: string, own: string, wire: Pick<Wire, 'remotes'>): { host: string; port: number; packets: number }[] {
+  const counts = new Map<string, { host: string; port: number; packets: number }>();
+  for (const line of tsv.split('\n')) {
+    const [src, dst, , , , , , udpTo] = line.split('\t');
+    if (src !== own || !udpTo || udpTo === '53') continue;
+    const host = wire.remotes.find((r) => r.addresses.includes(dst!))?.host ?? dst!;
+    const row = counts.get(`${host} ${udpTo}`) ?? { host, port: Number(udpTo), packets: 0 };
+    row.packets += 1;
+    counts.set(`${host} ${udpTo}`, row);
+  }
+  return [...counts.values()];
+}
+
 /** What `wire` shows of one name, by lookup, by TLS handshake, and by packets to any of its known addresses. */
 export function traceOf(wire: Wire, host: string, addresses: readonly string[]): WireTraceOf {
   const known = new Set([...addresses, ...(wire.answers[host] ?? [])]);
@@ -213,7 +232,9 @@ function main(): void {
   const hosts = serviceHosts(JSON.parse(read(servicesPath)) as ServiceEndpoints);
   const firewall = firewallPath ? (JSON.parse(read(firewallPath)) as Firewall) : undefined;
   const run = JSON.parse(read(livePath)) as BrowserRun;
-  const result = compareWires(readWire(read(paymentTsv), own), readWire(read(controlTsv), own), hosts, run, firewall);
+  const payment = readWire(read(paymentTsv), own);
+  if (firewall) firewall.overUdp = sentOverUdp(read(paymentTsv), own, payment);
+  const result = compareWires(payment, readWire(read(controlTsv), own), hosts, run, firewall);
   writeFileSync(at(outPath), `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify(result, null, 2));
 }

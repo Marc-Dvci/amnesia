@@ -1,0 +1,259 @@
+{
+  "at": "2027-01-02T10:35:39.059Z",
+  "total": 31,
+  "refused": 0,
+  "left": 31,
+  "requests": {
+    "amnesia-gateway-jviijqrfdq-ew.a.run.app": 30
+  },
+  "rows": [
+    {
+      "api": "fetch",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "page"
+    },
+    {
+      "api": "xhr",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "page"
+    },
+    {
+      "api": "websocket",
+      "target": "wss://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "page"
+    },
+    {
+      "api": "eventsource",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "page"
+    },
+    {
+      "api": "beacon",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "the beacon was queued",
+      "from": "page"
+    },
+    {
+      "api": "image",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "no policy violation reported",
+      "from": "page"
+    },
+    {
+      "api": "fetch",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "page"
+    },
+    {
+      "api": "xhr",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "page"
+    },
+    {
+      "api": "websocket",
+      "target": "wss://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "page"
+    },
+    {
+      "api": "eventsource",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "page"
+    },
+    {
+      "api": "beacon",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "the beacon was queued",
+      "from": "page"
+    },
+    {
+      "api": "image",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "no policy violation reported",
+      "from": "page"
+    },
+    {
+      "api": "fetch",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "page"
+    },
+    {
+      "api": "xhr",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "page"
+    },
+    {
+      "api": "websocket",
+      "target": "wss://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "page"
+    },
+    {
+      "api": "eventsource",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "page"
+    },
+    {
+      "api": "beacon",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "the beacon was queued",
+      "from": "page"
+    },
+    {
+      "api": "image",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "no policy violation reported",
+      "from": "page"
+    },
+    {
+      "api": "webrtc",
+      "target": "peer connection",
+      "refused": false,
+      "by": "none",
+      "detail": "a peer connection was created",
+      "from": "page"
+    },
+    {
+      "api": "fetch",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "worker"
+    },
+    {
+      "api": "xhr",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "worker"
+    },
+    {
+      "api": "websocket",
+      "target": "wss://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "worker"
+    },
+    {
+      "api": "eventsource",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/rpc",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "worker"
+    },
+    {
+      "api": "fetch",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "worker"
+    },
+    {
+      "api": "xhr",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "worker"
+    },
+    {
+      "api": "websocket",
+      "target": "wss://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "worker"
+    },
+    {
+      "api": "eventsource",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/asp",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "worker"
+    },
+    {
+      "api": "fetch",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "worker"
+    },
+    {
+      "api": "xhr",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "the request left and was answered",
+      "from": "worker"
+    },
+    {
+      "api": "websocket",
+      "target": "wss://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "worker"
+    },
+    {
+      "api": "eventsource",
+      "target": "https://amnesia-gateway-jviijqrfdq-ew.a.run.app/relayer",
+      "refused": false,
+      "by": "none",
+      "detail": "a connection was opened",
+      "from": "worker"
+    }
+  ]
+}

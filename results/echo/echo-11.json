@@ -1,0 +1,24 @@
+{
+  "at": "2027-01-02T10:32:08.133Z",
+  "plain": {
+    "route": "clearnet",
+    "ip": "20.59.237.145",
+    "viaMixnet": false,
+    "ms": [
+      181,
+      123,
+      109
+    ]
+  },
+  "mixnet": {
+    "route": "mixnet",
+    "ip": "57.131.34.216",
+    "viaMixnet": true,
+    "ms": [
+      9178,
+      1075,
+      920
+    ]
+  },
+  "tunnelSetupMs": 5229
+}

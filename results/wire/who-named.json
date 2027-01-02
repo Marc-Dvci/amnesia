@@ -1,0 +1,37 @@
+{
+  "at": "2027-01-02T10:30:50.760Z",
+  "agentId": "3642",
+  "agentWallet": "0xbE492cf9e4f1fF9C5074aEC46E0BAa471b8eF741",
+  "paidTo": [
+    "0xec3b8b91de2a1ab71511e9b7357f32dd0444d471"
+  ],
+  "rows": [
+    {
+      "source": "e47f21f1",
+      "tunnel": "agent's own",
+      "requests": 9,
+      "viaMixnet": 9,
+      "depositor": 0,
+      "agent": 4,
+      "payment": 0
+    },
+    {
+      "source": "4dcd550d",
+      "tunnel": "deposit",
+      "requests": 43,
+      "viaMixnet": 43,
+      "depositor": 19,
+      "agent": 0,
+      "payment": 0
+    },
+    {
+      "source": "fa3d3000",
+      "tunnel": "payment",
+      "requests": 40,
+      "viaMixnet": 40,
+      "depositor": 0,
+      "agent": 0,
+      "payment": 2
+    }
+  ]
+}

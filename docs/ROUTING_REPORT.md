@@ -10,17 +10,17 @@ The tables between the `generated` markers are written by
 `pnpm --filter @amnesia/harness routing-report results docs/ROUTING_REPORT.md` from the saved runs in
 [`results/`](../results). Nothing in them is typed by hand.
 
-| Source                                                                      | What it holds                                                              | How it was made                                                                                  |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`results/linkage/sessions/`](../results/linkage/sessions)                  | Every request of every experiment payment, with its route and latency      | [Linkage experiment](../.github/workflows/linkage.yml) on GitHub runners, one runner per payment |
-| [`results/linkage/linkage.json`](../results/linkage/linkage.json)           | Linkage scores and latency per setup                                       | `pnpm --filter @amnesia/harness linkage results/linkage`                                         |
-| [`results/echo/`](../results/echo)                                          | Echo readings, plain network and Nym, from three runners                   | [Echo comparison](../.github/workflows/echo.yml)                                                 |
-| [`results/mainnet/`](../results/mainnet)                                    | Reads of the production pool on BNB Chain, both routes, from three runners | [Mainnet reads](../.github/workflows/mainnet.yml)                                                |
-| [`results/browser/live-payment.json`](../results/browser/live-payment.json) | Bypass probes and every host the browser contacted, on the live page       | `LIVE_URL=https://amnesia-wallet.pages.dev pnpm --filter @amnesia/web e2e:live`                  |
-| [`results/wire/wire.json`](../results/wire/wire.json)                       | Every packet of a browser during one payment, by host, with a control      | [Packet capture](../.github/workflows/wire.yml) on a GitHub runner                               |
-| [`results/wire/who-named.json`](../results/wire/who-named.json) | The services' log of that payment: which address named the depositor, the agent and the payment | the same run |
-| [`results/browser/control.json`](../results/browser/control.json) | The bypass attempts from a page without the wallet's guard and policy | the same run |
-| [`results/agent/`](../results/agent) | Agents registered over Nym, and every request of paying one, on both routes | [Paying an agent](../.github/workflows/agent.yml) on three GitHub runners |
+| Source                                                                  | What it holds                                                                                   | How it was made                                                                                                      |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`results/linkage/sessions/`](../results/linkage/sessions)              | Every request of every experiment payment, with its route and latency                           | [Linkage experiment](../.github/workflows/linkage.yml) on GitHub runners, one runner per payment                     |
+| [`results/linkage/linkage.json`](../results/linkage/linkage.json)       | Linkage scores and latency per setup                                                            | `pnpm --filter @amnesia/harness linkage results/linkage`                                                             |
+| [`results/echo/`](../results/echo)                                      | Echo readings, plain network and Nym, from twelve runners                                       | [Echo comparison](../.github/workflows/echo.yml)                                                                     |
+| [`results/mainnet/`](../results/mainnet)                                | Reads of the production pool on BNB Chain, both routes, from three runners                      | [Mainnet reads](../.github/workflows/mainnet.yml)                                                                    |
+| [`results/browser/live-agent.json`](../results/browser/live-agent.json) | Bypass probes and every host the browser contacted, on the live page                            | `AGENT=1 LIVE_URL=https://amnesia-wallet.pages.dev pnpm --filter @amnesia/web e2e:live`, in the packet capture below |
+| [`results/wire/wire.json`](../results/wire/wire.json)                   | Every packet of a browser during one payment, by host, with a control                           | [Packet capture](../.github/workflows/wire.yml) on a GitHub runner                                                   |
+| [`results/wire/who-named.json`](../results/wire/who-named.json)         | The services' log of that payment: which address named the depositor, the agent and the payment | the same run                                                                                                         |
+| [`results/browser/control.json`](../results/browser/control.json)       | The bypass attempts from a page without the wallet's guard and policy                           | the same run                                                                                                         |
+| [`results/agent/`](../results/agent)                                    | Agents registered over Nym, and every request of paying one, on both routes                     | [Paying an agent](../.github/workflows/agent.yml) on three GitHub runners                                            |
 
 ## How Amnesia routes a payment
 
@@ -47,28 +47,31 @@ the tunnel.
 
 Over 6 Amnesia payments, 668 of 668 service requests left by the mixnet (100 %). The rest of this table lists the browser's own requests, which the harness does not make.
 
-| Flow                                                 | Route                               | Requests in the Amnesia payments                         | What the receiving service learns                                                       |
-| ---------------------------------------------------- | ----------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| RPC reads (balances, keys, gas, nonces)              | Mixnet                              | 254 of 254 by mixnet                                     | The RPC learns which accounts and contracts the client reads.                           |
-| RPC event sync (pool logs)                           | Mixnet                              | 309 of 309 by mixnet                                     | The RPC learns the block range the client scans.                                        |
-| RPC transaction broadcast                            | Mixnet                              | 24 of 24 by mixnet                                       | The RPC learns the signed transaction, so the sending address.                          |
-| RPC receipt polling                                  | Mixnet                              | none: confirmations come from the bulk event reads above | The RPC learns which transaction the client waits for.                                  |
-| ASP association-set root                             | Mixnet                              | not called in these payments                             | The ASP learns that a client is about to prove.                                         |
-| ASP association-set leaves                           | Mixnet                              | 23 of 23 by mixnet                                       | The ASP learns that a client is syncing the association set.                            |
-| ASP status of one deposit                            | Mixnet                              | not called in these payments                             | The ASP learns which deposit the client owns.                                           |
-| ASP encryption key                                   | Mixnet                              | 6 of 6 by mixnet                                         | The ASP learns that a client is about to deposit.                                       |
-| ASP pool event snapshot                              | Mixnet                              | 11 of 11 by mixnet                                       | The ASP learns that a client is syncing pool events.                                    |
-| ASP note events                                      | Mixnet                              | 11 of 11 by mixnet                                       | The ASP learns that a client is scanning for notes.                                     |
-| Relayer details                                      | Mixnet                              | not called in these payments                             | The relayer learns that a client is about to withdraw.                                  |
-| Relayer fee quote                                    | Mixnet                              | 6 of 6 by mixnet                                         | The relayer learns the amount and the recipient of a withdrawal.                        |
-| Relayer submission                                   | Mixnet                              | 6 of 6 by mixnet                                         | The relayer learns the proof, the recipient and the amount.                             |
-| Test-money faucet                                    | Mixnet                              | 6 of 6 by mixnet                                         | The faucet learns the address it funds.                                                 |
-| Echo service (measurement only)                      | Mixnet                              | 12 of 12 by mixnet                                       | The echo service learns nothing beyond the source address it reports.                   |
-| Read-back of the services' log, for the page's panel | Mixnet                              | page only: after each step, through that step's tunnel   | The gateway learns that this source asks for its own requests since the end opened.     |
-| Circuit files                                        | Clearnet, page origin (exception 2) | loaded once per browser                                  | The host learns that the client uses Privacy Pools.                                     |
-| Page shell: HTML, scripts, styles, fonts             | Clearnet, page origin (exception 1) | loaded once per visit                                    | The host learns that someone opened Amnesia.                                            |
-| Nym directory, validator.nymtech.net                 | Clearnet (exception 3)              | before each tunnel                                       | Nym learns that this address starts a mixnet client.                                    |
-| Nym entry gateway, WebSocket on port 9001            | The mixnet itself                   | one socket per tunnel                                    | The entry gateway sees the address and encrypted Sphinx packets, never the destination. |
+| Flow                                                  | Route                               | Requests in the Amnesia payments                         | What the receiving service learns                                                          |
+| ----------------------------------------------------- | ----------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| RPC reads (balances, keys, gas, nonces)               | Mixnet                              | 254 of 254 by mixnet                                     | The RPC learns which accounts and contracts the client reads.                              |
+| Agent registry read (ERC-8004), by the agent's number | Mixnet                              | when an agent is paid: see the table below               | The RPC learns which agent the client looks up.                                            |
+| RPC event sync (pool logs)                            | Mixnet                              | 309 of 309 by mixnet                                     | The RPC learns the block range the client scans.                                           |
+| RPC transaction broadcast                             | Mixnet                              | 24 of 24 by mixnet                                       | The RPC learns the signed transaction, so the sending address.                             |
+| RPC receipt polling                                   | Mixnet                              | none: confirmations come from the bulk event reads above | The RPC learns which transaction the client waits for.                                     |
+| ASP association-set root                              | Mixnet                              | not called in these payments                             | The ASP learns that a client is about to prove.                                            |
+| ASP association-set leaves                            | Mixnet                              | 23 of 23 by mixnet                                       | The ASP learns that a client is syncing the association set.                               |
+| ASP status of one deposit                             | Mixnet                              | not called in these payments                             | The ASP learns which deposit the client owns.                                              |
+| ASP encryption key                                    | Mixnet                              | 6 of 6 by mixnet                                         | The ASP learns that a client is about to deposit.                                          |
+| ASP pool event snapshot                               | Mixnet                              | 11 of 11 by mixnet                                       | The ASP learns that a client is syncing pool events.                                       |
+| ASP note events                                       | Mixnet                              | 11 of 11 by mixnet                                       | The ASP learns that a client is scanning for notes.                                        |
+| Relayer details                                       | Mixnet                              | not called in these payments                             | The relayer learns that a client is about to withdraw.                                     |
+| Relayer fee quote                                     | Mixnet                              | 6 of 6 by mixnet                                         | The relayer learns the amount and the recipient of a withdrawal.                           |
+| Relayer submission                                    | Mixnet                              | 6 of 6 by mixnet                                         | The relayer learns the proof, the recipient and the amount.                                |
+| Gas sponsor (MegaFuel): would it pay?                 | Mixnet                              | when a test agent registers: see the table below         | The gas sponsor learns the registration it is asked to pay for, and the new agent account. |
+| Gas sponsor (MegaFuel): the signed registration       | Mixnet                              | when a test agent registers                              | The gas sponsor learns the signed registration, so the new agent account.                  |
+| Test-money faucet                                     | Mixnet                              | 6 of 6 by mixnet                                         | The faucet learns the address it funds.                                                    |
+| Echo service (measurement only)                       | Mixnet                              | 12 of 12 by mixnet                                       | The echo service learns nothing beyond the source address it reports.                      |
+| Read-back of the services' log, for the page's panel  | Mixnet                              | page only: after each step, through that step's tunnel   | The gateway learns that this source asks for its own requests since the end opened.        |
+| Circuit files                                         | Clearnet, page origin (exception 2) | loaded once per browser                                  | The host learns that the client uses Privacy Pools.                                        |
+| Page shell: HTML, scripts, styles, fonts              | Clearnet, page origin (exception 1) | loaded once per visit                                    | The host learns that someone opened Amnesia.                                               |
+| Nym directory, validator.nymtech.net                  | Clearnet (exception 3)              | before each tunnel                                       | Nym learns that this address starts a mixnet client.                                       |
+| Nym entry gateway, WebSocket on port 9001             | The mixnet itself                   | one socket per tunnel                                    | The entry gateway sees the address and encrypted Sphinx packets, never the destination.    |
 
 <!-- /generated:flows -->
 
@@ -80,6 +83,17 @@ announcements with its keys: it asks for everybody's, never for its own. The gas
 MegaFuel, BNB Chain's paymaster, which takes part only when the page registers a test agent.
 
 <!-- generated:agents -->
+
+3 runs, each on a fresh GitHub runner. Each one registered an agent over Nym from an account without any BNB, at a gas price of zero: agents [3639](https://testnet.bscscan.com/tx/0x65872a6fa6b472d33f125071df6b947fc7ea13f89dc95f8ea839f8c195654e56), [3638](https://testnet.bscscan.com/tx/0x21fed0307b8b23268dd9e24a052f3d54e8135c7dcf5365ec0698a6dc912542e8), [3641](https://testnet.bscscan.com/tx/0x3fd1955930682d950b7f737e9ae1dd9ca9a8e2a2178cdd25afce1f4a3d59e9aa). Then it made the requests below over the plain network and over Nym.
+
+| Request                                        | Plain median ms |   n | Through Nym median ms |   n | What the receiving service learns                                                          |
+| ---------------------------------------------- | --------------: | --: | --------------------: | --: | ------------------------------------------------------------------------------------------ |
+| The wallet reads the agent's record            |             208 |  45 |                   947 |  45 | The RPC learns which agent the client looks up.                                            |
+| The agent reads the payments announced lately  |             210 |  15 |                   959 |  15 | The RPC learns the block range the client scans.                                           |
+| The sponsor is asked to pay for a registration |             158 |  15 |                  2148 |  15 | The gas sponsor learns the registration it is asked to pay for, and the new agent account. |
+
+The same lookup works on BNB Chain mainnet: agent 1 (ClawNews) of the registry at 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432, read over Nym in 3 of 3 runs, 2452 ms per read at the median.
+
 <!-- /generated:agents -->
 
 ### Checked from the services' side
@@ -117,7 +131,7 @@ The table above counts what the client's own recorder saw. This one comes from t
    the setup itself: it allows these hosts only until the tunnel is open, then nothing but the worker's
    own origin. Nym learns that this address starts a mixnet client; the entry gateway sees the address and
    encrypted Sphinx packets, never the destination. In the recorded run below, the browser contacted the
-   directory and two entry gateways, and none of the fallback hosts.
+   directory and the entry gateways of its tunnels, and none of the fallback hosts.
 
 ### What the mixnet itself sees
 
@@ -167,6 +181,15 @@ Each row is a fresh GitHub runner. It asks the echo service for its own address 
 |   1 | 20.64.183.36                | no        |       199 | 185.100.84.191            | yes       |       559 |
 |   2 | 52.224.247.69               | no        |       112 | 51.159.103.135            | yes       |       819 |
 |   3 | 135.119.237.89              | no        |       127 | 85.17.180.17              | yes       |       690 |
+|   4 | 172.172.205.221             | no        |       103 | 185.243.217.200           | yes       |      1798 |
+|   5 | 20.55.95.136                | no        |       103 | 172.232.238.161           | yes       |      1082 |
+|   6 | 172.172.152.69              | no        |       106 | 54.37.231.74              | yes       |       683 |
+|   7 | 20.55.86.56                 | no        |       110 | 185.100.84.184            | yes       |       749 |
+|   8 | 3.42.157.125                | no        |       189 | 217.156.93.141            | yes       |      1101 |
+|   9 | 20.169.62.135               | no        |       164 | 13.140.146.241            | yes       |       914 |
+|  10 | 68.220.172.164              | no        |       123 | 80.97.27.98               | yes       |       556 |
+|  11 | 20.59.237.145               | no        |       123 | 57.131.34.216             | yes       |      1075 |
+|  12 | 3.42.157.135                | no        |       179 | 128.127.180.121           | yes       |       941 |
 
 The same check runs at both ends of every payment in the linkage experiment. The echo service keeps a keyed tag of each address, never the address.
 
@@ -188,9 +211,9 @@ Six layers stop a request from leaving outside the tunnel, or from linking the t
 | Page Content-Security-Policy, `connect-src 'self'`, `img-src 'self' data:`                                                    | [`apps/web/public/_headers`](../apps/web/public/_headers)                                                                                                                                                                                                                                                                                                                              | Any request from the page to another origin: scripts' requests by `connect-src`, images by `img-src`                                                                                                  | [`apps/web/test/headers.test.ts`](../apps/web/test/headers.test.ts), [`apps/web/e2e/page.e2e.ts`](../apps/web/e2e/page.e2e.ts)           |
 | Worker Content-Security-Policy                                                                                                | same file, `/workers/*`                                                                                                                                                                                                                                                                                                                                                                | Any request from a worker except its own origin, four Nym hosts and WebSockets (the entry gateway comes from the live directory, so this layer lets any `wss:` host through and the guard narrows it) | same                                                                                                                                     |
 | Network guard on `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and `sendBeacon`, and no WebRTC peer connection at all | [`packages/mixnet/src/guard.ts`](../packages/mixnet/src/guard.ts), installed in the page at load and in each worker before any other module loads ([`worker/guard.ts`](../apps/web/src/worker/guard.ts); the worker's rule is tested in [`worker-allow.test.ts`](../apps/web/test/worker-allow.test.ts)): Nym's hosts only while a tunnel is set up, then the worker's own origin only | A script, a dependency or the SDK reaching a service directly; a peer connection revealing the device's address                                                                                       | [`packages/mixnet/test/guard.test.ts`](../packages/mixnet/test/guard.test.ts), [`apps/web/e2e/page.e2e.ts`](../apps/web/e2e/page.e2e.ts) |
-| Requests that name the depositor are refused                                                                                  | [`packages/mixnet/src/routed-fetch.ts`](../packages/mixnet/src/routed-fetch.ts) (`neverName`)                                                                                                                                                                                                                                                                                          | The paying end naming the deposit account, whatever the route; after an agent is given a one-time address, its public wallet as well | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
+| Requests that name the depositor are refused                                                                                  | [`packages/mixnet/src/routed-fetch.ts`](../packages/mixnet/src/routed-fetch.ts) (`neverName`)                                                                                                                                                                                                                                                                                          | The paying end naming the deposit account, whatever the route; after an agent is given a one-time address, its public wallet as well                                                                  | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
 | Key reads answered on the device                                                                                              | [`packages/mixnet/src/sdk.ts`](../packages/mixnet/src/sdk.ts) (`PrivateRpcInteractor`)                                                                                                                                                                                                                                                                                                 | The SDK reading `nullifyingKeys(owner)` and `viewingKeys(owner)` from the RPC before each proof                                                                                                       | [`packages/mixnet/test/depositor.test.ts`](../packages/mixnet/test/depositor.test.ts)                                                    |
-| Two ends, two exits, and a third for an agent                                                                                                           | [`apps/web/src/lib/wallet.ts`](../apps/web/src/lib/wallet.ts) (`open`)                                                                                                                                                                                                                                                                                                                 | Two tunnels leaving through one exit: the page opens a new tunnel, and after four tunnels through the same exit it stops and says so                                                 | the echo tags in every session                                                                                                           |
+| Two ends, two exits, and a third for an agent                                                                                 | [`apps/web/src/lib/wallet.ts`](../apps/web/src/lib/wallet.ts) (`open`)                                                                                                                                                                                                                                                                                                                 | Two tunnels leaving through one exit: the page opens a new tunnel, and after four tunnels through the same exit it stops and says so                                                                  | the echo tags in every session                                                                                                           |
 
 The page also runs the check on demand: **Can anything go around the tunnel?** tries `fetch`,
 `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, an image load and a WebRTC peer connection
@@ -202,7 +225,7 @@ refusal. `XMLHttpRequest` is refused at `open()`, so no request can be sent from
 
 <!-- generated:bypass -->
 
-Live page, 2026-12-24: "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy."
+Live page, 2027-01-02: "31 of 31 refused before leaving the browser: 28 by the wallet's guard, 3 by the page's security policy."
 
 | API                    | From the page                  | From the tunnel worker |
 | ---------------------- | ------------------------------ | ---------------------- |
@@ -214,15 +237,19 @@ Live page, 2026-12-24: "31 of 31 refused before leaving the browser: 28 by the w
 | image load             | refused by the security policy | not available here     |
 | WebRTC peer connection | refused by the guard           | not available here     |
 
-Every host the browser contacted during that visit, which also made one full payment (171 s, "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 1 min apart."):
+The control, 2027-01-02: the same attempts, by the same code in the same browser, from a page without the guard and the policy. 31 of 31 left the browser and 0 were refused; the browser's own network record counts 30 requests to the services.
+
+Every host the browser contacted during that visit, which also made one full payment (266 s, "The network joins nothing. Two sources, and no request from the second names the first. Timing still can: yours was the last deposit before this payment, 2 min apart."):
 
 | Kind      | Host                                    | Requests | Role                                   |
 | --------- | --------------------------------------- | -------: | -------------------------------------- |
 | http      | amnesia-gateway-jviijqrfdq-ew.a.run.app |        3 | refused by the page policy, never sent |
-| http      | amnesia-wallet.pages.dev                |       22 | the page and its circuit files         |
-| http      | validator.nymtech.net                   |       14 | Nym directory                          |
-| websocket | nym-exit-fi01.hermes-stakepool.de:9001  |        2 | Nym entry gateway                      |
-| websocket | nym-exit.ua14.bhsysmx.st:9001           |        2 | Nym entry gateway                      |
+| http      | amnesia-wallet.pages.dev                |       29 | the page and its circuit files         |
+| http      | validator.nymtech.net                   |       28 | Nym directory                          |
+| websocket | gw-se-01.nym.aethergate.org:9001        |        2 | Nym entry gateway                      |
+| websocket | nym-exit.ca05.bhsysmx.st:9001           |        2 | Nym entry gateway                      |
+| websocket | nym-exit.nl-12.silentriver.foo:9001     |        2 | Nym entry gateway                      |
+| websocket | nym-exit.ua01.bhsysmx.st:9001           |        2 | Nym entry gateway                      |
 
 <!-- /generated:bypass -->
 
@@ -239,34 +266,56 @@ fail; if it tried anything else, the firewall would count it, and the capture wo
 
 <!-- generated:wire -->
 
-Live page, 2026-12-28, one payment in 294 s with the bypass check before it: 168,409 packets, and where they went.
+Live page, 2027-01-02, one payment to agent 3642 by its number in 266 s with the bypass check before it: 121,317 packets, and where they went.
 
 | Host                           | Port | Packets out | Packets in |    Data | Role                           |
 | ------------------------------ | ---: | ----------: | ---------: | ------: | ------------------------------ |
-| amnesia-wallet.pages.dev       |  443 |       5,707 |     55,338 | 69.1 MB | the page and its circuit files |
-| exit-node.finland-8.nym.cat    | 9001 |      20,328 |     31,298 | 50.7 MB | Nym entry gateway              |
-| nym-exit.node4.vinlexnodes.xyz | 9001 |      13,692 |     20,538 | 34.1 MB | Nym entry gateway              |
-| us1.oceanus-nym-vpn-exit.ch    | 9001 |       7,899 |     11,653 | 20.7 MB | Nym entry gateway              |
-| validator.nymtech.net          |  443 |         727 |      1,217 |  3.7 MB | Nym directory                  |
-| 1.1.1.1                        |   53 |           6 |          6 |    1 kB | name lookups                   |
+| amnesia-wallet.pages.dev       |  443 |       2,128 |      5,951 | 64.6 MB | the page and its circuit files |
+| gw-se-01.nym.aethergate.org    | 9001 |      25,368 |     39,487 | 63.5 MB | Nym entry gateway              |
+| nym-exit.ca05.bhsysmx.st       | 9001 |       9,567 |     13,937 | 24.4 MB | Nym entry gateway              |
+| nym-exit.ua01.bhsysmx.st       | 9001 |       7,096 |     10,690 | 17.5 MB | Nym entry gateway              |
+| validator.nymtech.net          |  443 |         855 |      1,580 |  4.9 MB | Nym directory                  |
+| nym-exit.nl-12.silentriver.foo | 9001 |       1,899 |      2,745 |  4.4 MB | Nym entry gateway              |
+| 1.1.1.1                        |   53 |           7 |          7 |    1 kB | name lookups                   |
 
 The same capture, searched for the host that serves the RPC, the ASP and the relayer, next to a control in which the same machine asks that host directly:
 
 | Host of the services                    | Capture     | Name lookups | TLS handshakes naming it | Packets to its addresses |
 | --------------------------------------- | ----------- | -----------: | -----------------------: | -----------------------: |
 | amnesia-gateway-jviijqrfdq-ew.a.run.app | the payment |            0 |                        0 |                        0 |
-| amnesia-gateway-jviijqrfdq-ew.a.run.app | the control |            1 |                        1 |                       13 |
+| amnesia-gateway-jviijqrfdq-ew.a.run.app | the control |            1 |                        1 |                       18 |
+| bsc-megafuel-testnet.nodereal.io        | the payment |            0 |                        0 |                        0 |
+| bsc-megafuel-testnet.nodereal.io        | the control |            1 |                        1 |                       12 |
+
+The payment ran behind a firewall outside the browser's container, which lets out only the page's host, the Nym directory and the entry port of the 874 node addresses in that directory. It turned back 1 packet during the payment, the browser's offer to speak HTTP/3, which runs over UDP, with the page's own host. Asked directly from the same container:
+
+| Service                 | Host                                    | Firewall up | Firewall down |
+| ----------------------- | --------------------------------------- | ----------- | ------------- |
+| RPC                     | amnesia-gateway-jviijqrfdq-ew.a.run.app | no answer   | answered      |
+| ASP                     | amnesia-gateway-jviijqrfdq-ew.a.run.app | no answer   | answered      |
+| Relayer                 | amnesia-gateway-jviijqrfdq-ew.a.run.app | no answer   | answered      |
+| Gas sponsor             | bsc-megafuel-testnet.nodereal.io        | no answer   | answered      |
+| BNB Chain's public node | bsc-testnet-dataseed.bnbchain.org       | no answer   | answered      |
 
 <!-- /generated:wire -->
 
 ### Which address named what
 
 Hiding the address is half of it. The other half is what the requests say, so this table reads the services' own log of the
-payment above and counts, for each address, the requests that name the account that deposited, the agent (by its public wallet) and the
+payment above and counts, for each address, the requests that name the account that deposited, the agent (by its number or its public wallet) and the
 payment (by its transaction or the address it paid). An address that named two of them would let the services join them, and
 [the script](../harness/src/who-named.ts) fails when one does.
 
 <!-- generated:named -->
+
+The services' log of the payment to agent 3642 on 2027-01-02, by the address each request came from:
+
+| Tunnel             | Address, as a tag | Requests from a listed Nym exit | Naming the depositor | Naming the agent | Naming the payment |
+| ------------------ | ----------------- | ------------------------------: | -------------------: | ---------------: | -----------------: |
+| Deposit end        | 4dcd550d          |                        43 of 43 |                   19 |                0 |                  0 |
+| Paying end         | fa3d3000          |                        40 of 40 |                    0 |                0 |                  2 |
+| The agent's tunnel | e47f21f1          |                          9 of 9 |                    0 |                4 |                  0 |
+
 <!-- /generated:named -->
 
 ## 4. Latency, plain network against the mixnet
@@ -274,8 +323,7 @@ payment (by its transaction or the address it paid). An address that named two o
 Medians and 90th percentiles over every request of every experiment payment, plain network against
 Amnesia (two Nym tunnels per payment), for every flow measured in both. Failed attempts count in `n` and
 are left out of the times. The echo is the first request through each new tunnel, so its time includes
-the tunnel's first round trip: in the echo comparison above, the first of three readings through Nym took
-3.8 to 7.9 s and the next two 0.42 to 0.82 s.
+the tunnel's first round trip: in the echo comparison above, the first of three readings through Nym took 3.8 to 11.6 s and the next two 0.42 to 1.80 s.
 
 <!-- generated:latency -->
 
